@@ -1,18 +1,52 @@
-// Placeholder; the public site is built in src/public/.
-import { useEffect, useState } from "react";
-import { fetchSite } from "./api";
+// The public face of Nithin's Notes: no sign-in, no supabase-js, one payload shared by every page.
+import { Route, Routes } from "react-router-dom";
+import { LoadError, PageSkeleton } from "./components/Bits";
+import { Layout } from "./components/Layout";
+import Ask from "./pages/Ask";
+import BookPage from "./pages/Book";
+import Home from "./pages/Home";
+import { JournalEntryPage, JournalList } from "./pages/Journal";
+import NotFound from "./pages/NotFound";
+import Shelf from "./pages/Shelf";
+import UpNextPage from "./pages/UpNextPage";
+import { SiteProvider, useSiteState } from "./site";
 import type { PublicSite } from "./types";
+import "./styles/base.css";
+import "./styles/components.css";
+import "./styles/pages.css";
+import "./styles/motion.css";
 
-export default function PublicApp() {
-  const [site, setSite] = useState<PublicSite | null>(null);
-  useEffect(() => {
-    void fetchSite().then(setSite).catch(() => setSite(null));
-  }, []);
+type Skeleton = "home" | "shelf" | "book" | "text";
+
+/** Renders a page once the payload is here; until then a skeleton in the page's shape, or a retry. */
+function Page({ skeleton, render }: { skeleton: Skeleton; render: (site: PublicSite) => JSX.Element }) {
+  const { site, status, refreshing, retry } = useSiteState();
+  if (site) return render(site);
+  if (status === "error") return <LoadError onRetry={retry} busy={refreshing} />;
+  return <PageSkeleton variant={skeleton} />;
+}
+
+function PublicRoutes() {
   return (
-    <main className="content">
-      <h1>{site?.profile.name ?? "Nithin's Notes"}</h1>
-      <p>{site?.profile.tagline}</p>
-      <p><a href={`${import.meta.env.BASE_URL}desk`}>Desk</a></p>
-    </main>
+    <Layout>
+      <Routes>
+        <Route index element={<Page skeleton="home" render={(site) => <Home site={site} />} />} />
+        <Route path="books" element={<Page skeleton="shelf" render={(site) => <Shelf site={site} />} />} />
+        <Route path="books/:slug" element={<Page skeleton="book" render={(site) => <BookPage site={site} />} />} />
+        <Route path="up-next/:slug" element={<Page skeleton="book" render={(site) => <UpNextPage site={site} />} />} />
+        <Route path="journal" element={<Page skeleton="text" render={(site) => <JournalList site={site} />} />} />
+        <Route path="journal/:slug" element={<Page skeleton="text" render={(site) => <JournalEntryPage site={site} />} />} />
+        <Route path="ask" element={<Page skeleton="text" render={(site) => <Ask site={site} />} />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Layout>
+  );
+}
+
+export default function PublicApp({ initialSite }: { initialSite?: PublicSite | null }) {
+  return (
+    <SiteProvider initial={initialSite}>
+      <PublicRoutes />
+    </SiteProvider>
   );
 }

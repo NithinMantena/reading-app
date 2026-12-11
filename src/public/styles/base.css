@@ -1,0 +1,593 @@
+/* Nithin's Notes, public site. Everything is scoped under .nn (or uses nn- names) because this
+   stylesheet ships in the entry chunk and must never restyle the desk. Light and warm only. */
+
+body:has(.nn) {
+  margin: 0;
+  background: #faf6ef;
+  color: #26211d;
+}
+
+.nn {
+  --paper: #faf6ef;
+  --paper-2: #f4ecdf;
+  --paper-3: #ece2d1;
+  --card: #fffdf8;
+  --ink: #26211d;
+  --ink-2: #554b42;
+  --ink-3: #6f6358;
+  --line: #e6dccb;
+  --line-2: #d3c5ae;
+  --accent: #a4432a;
+  --accent-deep: #7f3220;
+  --accent-soft: #f5e1d5;
+  --sage: #e2e9d9;
+  --sage-ink: #3d5034;
+  --sky: #dce8f0;
+  --sky-ink: #2a4d65;
+  --clay: #f4e2d6;
+  --clay-ink: #7a351f;
+
+  --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --wrap: 1120px;
+  --gutter: clamp(20px, 5vw, 48px);
+  --radius: 14px;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --spring-soft: cubic-bezier(0.25, 1.2, 0.4, 1);
+  --shadow-card: 0 1px 1px rgba(38, 33, 29, 0.04), 0 10px 24px -16px rgba(38, 33, 29, 0.25);
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--paper);
+  /* A whisper of paper grain. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .16 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  .nn {
+    /* Real springs where the browser can express them: a quick settle with one soft overshoot. */
+    --spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+    --spring-soft: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  }
+}
+
+.nn *,
+.nn *::before,
+.nn *::after {
+  box-sizing: border-box;
+}
+
+.nn :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote) {
+  margin: 0;
+}
+.nn :where(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+.nn :where(h1, h2, h3, h4) {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.nn :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+.nn a:hover {
+  text-decoration: none;
+}
+.nn :where(img, svg) {
+  display: block;
+  max-width: 100%;
+}
+.nn :where(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+.nn :where(button) {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.nn :where(em) {
+  font-style: italic;
+}
+
+.nn :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.nn-main:focus {
+  outline: none;
+}
+
+.nn-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.nn-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.nn-skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 50;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--paper) !important;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.nn-skip:focus {
+  top: 12px;
+}
+
+.nn-wrap {
+  width: 100%;
+  max-width: calc(var(--wrap) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.nn-main {
+  flex: 1;
+  display: block;
+}
+
+/* ---------- Header ---------- */
+
+.nn-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(250, 246, 239, 0.94);
+  border-bottom: 1px solid rgba(230, 220, 203, 0.7);
+  view-transition-name: nn-header;
+}
+.nn-header__in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+}
+.nn-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-family: var(--serif);
+  font-size: 1.22rem;
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.nn-brand__mark {
+  color: var(--accent);
+  flex: none;
+  transform-origin: 50% 0;
+  transition: transform 0.5s var(--spring);
+}
+.nn-brand:hover .nn-brand__mark {
+  transform: translateY(2px) scaleY(1.08);
+}
+.nn-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(2px, 1.5vw, 14px);
+}
+.nn-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: color 0.2s ease;
+}
+.nn-nav__link::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 9px;
+  height: 1.5px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--ease-out);
+}
+.nn-nav__link:hover,
+.nn-nav__link.is-active {
+  color: var(--ink);
+}
+.nn-nav__link:hover::after,
+.nn-nav__link.is-active::after {
+  transform: scaleX(1);
+}
+
+@media (max-width: 430px) {
+  .nn-header__in {
+    gap: 8px;
+  }
+  .nn-brand {
+    gap: 8px;
+    font-size: 1.08rem;
+  }
+  .nn-nav {
+    gap: 0;
+  }
+  .nn-nav__link {
+    padding: 0 7px;
+    font-size: 0.88rem;
+  }
+  .nn-nav__link::after {
+    left: 7px;
+    right: 7px;
+  }
+}
+@media (max-width: 350px) {
+  .nn-brand__mark {
+    display: none;
+  }
+  .nn-brand {
+    font-size: 1rem;
+  }
+}
+
+/* ---------- Footer ---------- */
+
+.nn-footer {
+  margin-top: clamp(56px, 9vw, 112px);
+  border-top: 1px solid var(--line);
+  background: var(--paper-2);
+}
+.nn-footer__in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 32px;
+  padding-block: 32px 40px;
+}
+.nn-footer__name {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.15rem;
+}
+.nn-footer__tag {
+  margin-top: 4px;
+  max-width: 44ch;
+  font-size: 0.86rem;
+  color: var(--ink-3);
+}
+.nn-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+.nn-footer__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+.nn .nn-footer__nav a:hover {
+  color: var(--accent-deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.nn-footer__desk {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+/* ---------- Type helpers ---------- */
+
+.nn-eyebrow {
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+.nn-eyebrow--accent {
+  color: var(--accent);
+}
+.nn-h1 {
+  font-size: clamp(2.3rem, 1.5rem + 4vw, 4rem);
+  font-weight: 350;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+.nn-h2 {
+  font-size: clamp(1.6rem, 1.25rem + 1.6vw, 2.3rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.nn-h3 {
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.nn-section {
+  margin-top: clamp(56px, 9vw, 112px);
+}
+.nn-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: clamp(20px, 3vw, 32px);
+}
+.nn-head .nn-eyebrow {
+  margin-bottom: 8px;
+}
+.nn-head__note {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--ink-3);
+}
+
+.nn-pagehead {
+  padding-block: clamp(28px, 6vw, 64px) clamp(20px, 3vw, 32px);
+}
+.nn-pagehead .nn-eyebrow {
+  margin-bottom: 12px;
+}
+.nn-pagehead__lede {
+  margin-top: 16px;
+  max-width: 58ch;
+  font-size: 1.05rem;
+  color: var(--ink-2);
+}
+
+.nn-arrow {
+  flex: none;
+  transition: transform 0.35s var(--ease-out);
+}
+.nn-arrow--back {
+  transform: scaleX(-1);
+}
+.nn a:hover > .nn-arrow:not(.nn-arrow--back),
+.nn button:hover > .nn-arrow:not(.nn-arrow--back) {
+  transform: translateX(4px);
+}
+.nn a:hover > .nn-arrow--back,
+.nn a:hover .nn-pager__dir > .nn-arrow--back {
+  transform: scaleX(-1) translateX(4px);
+}
+
+.nn-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.nn .nn-more:hover {
+  color: var(--accent-deep);
+}
+
+.nn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fffaf3;
+  font-size: 0.94rem;
+  font-weight: 550;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, transform 0.35s var(--spring);
+}
+.nn .nn-btn:hover {
+  background: var(--accent-deep);
+  color: #fffaf3;
+}
+.nn-btn:active {
+  transform: scale(0.97);
+}
+.nn-btn:disabled {
+  background: var(--paper-3);
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+.nn-btn--quiet {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.nn .nn-btn--quiet:hover {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.nn-linkbtn {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 32px;
+}
+
+/* ---------- Tags ---------- */
+
+.nn-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nn-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: transform 0.3s var(--spring);
+}
+.nn-tag--sage {
+  background: var(--sage);
+  color: var(--sage-ink);
+}
+.nn-tag--sky {
+  background: var(--sky);
+  color: var(--sky-ink);
+}
+.nn-tag--clay {
+  background: var(--clay);
+  color: var(--clay-ink);
+}
+.nn a.nn-tag:hover {
+  transform: translateY(-2px);
+}
+
+/* ---------- States and skeletons ---------- */
+
+.nn-state {
+  padding-block: clamp(48px, 10vw, 120px);
+  max-width: 640px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.nn-state--inline {
+  margin-inline: auto;
+  padding-block: 40px;
+}
+.nn-state__title {
+  font-family: var(--serif);
+  font-size: clamp(1.6rem, 1.2rem + 2vw, 2.4rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+.nn-state__text {
+  color: var(--ink-2);
+  max-width: 46ch;
+}
+.nn-state .nn-btn {
+  margin-top: 10px;
+}
+
+.nn-lost__num {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(5rem, 22vw, 9rem);
+  line-height: 0.9;
+  color: var(--accent);
+  opacity: 0.9;
+}
+.nn-lost__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 24px;
+  margin-top: 10px;
+}
+.nn-lost__links .nn-btn {
+  margin-top: 0;
+}
+
+.nn-skeleton {
+  padding-block: clamp(28px, 6vw, 64px);
+}
+.nn-sk {
+  background: var(--paper-3);
+  border-radius: 6px;
+}
+.nn-sk--title {
+  height: clamp(30px, 6vw, 48px);
+  width: min(100%, 520px);
+  margin-bottom: 14px;
+}
+.nn-sk--line {
+  height: 12px;
+  width: min(100%, 420px);
+  margin-top: 12px;
+}
+.nn-sk--short {
+  width: min(60%, 260px);
+}
+.nn-sk--cover {
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  border-radius: 3px 5px 5px 3px;
+}
+.nn-sk--big {
+  width: min(56vw, 240px);
+  margin-inline: auto;
+}
+.nn-sk-hero {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+  margin-bottom: 56px;
+}
+.nn-sk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 16px;
+  margin-top: 32px;
+}
+@media (min-width: 720px) {
+  .nn-sk-hero {
+    grid-template-columns: 1.2fr 0.8fr;
+  }
+  .nn-sk-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 32px 24px;
+  }
+}
