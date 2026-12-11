@@ -405,3 +405,30 @@ details.archive summary { cursor: pointer; color: var(--ink-2); font-weight: 500
 .rank-tier-btns { white-space: nowrap; width: 5.5rem; }
 .rank-tier-btns .btn { min-width: 2rem; padding-inline: 0.4rem; }
 .rank-score-list summary { cursor: pointer; font-weight: 600; margin: 0.5rem 0; }
+
+/* Rank my books: one draggable list with old and new scores */
+.score-board { padding-bottom: 0; }
+.score-dist { display: grid; gap: 2px; margin: 0.75rem 0 0.25rem; overflow-x: auto; }
+.score-dist-row { display: grid; grid-template-columns: 3.4rem repeat(11, minmax(1.9rem, 1fr)); gap: 2px; }
+.score-dist-row > span { text-align: center; padding: 0.25rem 0; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+.score-dist-head { text-align: left !important; color: var(--ink-3); font-size: 0.75rem !important; font-weight: 600; }
+.score-dist-score { font-weight: 700; background: var(--accent-soft); border-radius: 4px; }
+.score-dist-count { color: var(--ink-2); }
+.score-cuts { margin: 0.25rem 0 0.75rem; }
+.score-cuts summary { cursor: pointer; color: var(--ink-3); }
+.score-head, .score-row { display: grid; grid-template-columns: 2.6rem 2rem minmax(0, 1fr) 2.6rem 2.8rem; align-items: center; gap: 0.25rem; }
+.score-head { font-size: 0.75rem; font-weight: 600; color: var(--ink-3); padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
+.score-head span:nth-child(4), .score-head span:nth-child(5) { text-align: center; }
+.score-list { list-style: none; margin: 0; padding: 0; }
+.score-row { padding: 0.15rem 0; border-bottom: 1px solid var(--line); background: var(--card, #fff); position: relative; }
+.score-row.is-dragging { z-index: 2; box-shadow: 0 6px 18px rgba(42, 37, 34, 0.18); border-radius: 6px; background: #fffaf5; }
+.score-handle { touch-action: none; cursor: grab; width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border: 0; background: none; color: var(--ink-3); border-radius: 6px; }
+.score-handle:active { cursor: grabbing; background: var(--accent-soft); }
+.score-handle:focus-visible { outline: 2px solid var(--accent); }
+.score-rank { font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.score-title { color: var(--ink); font-weight: 600; line-height: 1.25; font-size: 0.95rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.score-old { text-align: center; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.score-new { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 4px; padding: 0.15rem 0; }
+.score-new.is-changed { background: var(--accent-soft); color: var(--accent); }
+.score-apply { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+  margin: 0.5rem -1.15rem 0; padding: 0.75rem 1.15rem calc(0.75rem + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); }

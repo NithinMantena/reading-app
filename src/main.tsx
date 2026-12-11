@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "
 import PublicApp from "./public/PublicApp";
 
 const DeskApp = lazy(() => import("./desk/DeskApp"));
+const RankBoardPreview = lazy(() => import("./desk/RankBoardPreview"));
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -47,6 +48,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         {(["library", "queue", "discover", "preferences"] as const).map((s) => (
           <Route key={s} path={`/${s}/*`} element={<LegacyRedirect section={s} />} />
         ))}
+        <Route path="/rank-board-preview" element={<Suspense fallback={null}><RankBoardPreview /></Suspense>} />
         <Route path="/*" element={<Root />} />
       </Routes>
     </BrowserRouter>

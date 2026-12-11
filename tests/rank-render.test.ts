@@ -20,8 +20,8 @@ vi.mock("../src/lib/cache", () => ({
   useQuery: () => ({ data: { items: books }, error: null, loading: false, refresh: async () => {} }),
 }));
 
-import { RankBooks, RankPair, RankResults, rankPool } from "../src/desk/RankBooks";
-import { consistencyReport } from "../src/desk/rankConsistency";
+import { RankBooks, RankPair, rankPool } from "../src/desk/RankBooks";
+import { RankScoreBoard } from "../src/desk/RankScores";
 import { ToastProvider } from "../src/components/Toast";
 
 const render = (el: ReturnType<typeof createElement>) =>
@@ -54,19 +54,22 @@ describe("Rank my books page", () => {
     expect(html).not.toMatch(/Rated|\b10\b|8\.5/);
   });
 
-  it("shows the final order, fine-tuning buttons and the consistency report", () => {
-    const order = ["2", "1", "4", "3", "5"];
+  it("shows one draggable list with old and new scores, the split, and Apply", () => {
+    const order = ["1", "4", "2", "3", "5"];
     const byId = new Map(books.map((b) => [b.id, b]));
-    const report = consistencyReport(order, new Map(books.map((b) => [b.id, b.rating ?? null])));
-    const html = render(createElement(RankResults, {
-      order, byId, report, busyId: null, canUndo: true, onMove: () => {}, onUseSuggested: () => {}, onUndo: () => {},
+    const html = render(createElement(RankScoreBoard, {
+      order, byId, saving: false, canUndo: true, onMove: () => {}, onUndo: () => {}, onApplied: () => {}, initial: null,
     }));
-    expect(html).toContain("Your ranking");
-    expect(html).toContain("Consistency report");
-    expect(html).toContain("Spearman");
-    expect(html).toContain("Move The Nurture Assumption down");
-    expect(html).toContain("Not rated yet (1)");
-    expect(html).toContain("Use suggested rating");
-    expect(html.indexOf("The Nurture Assumption")).toBeGreaterThan(-1);
+    expect(html).toContain("Your books and scores");
+    expect(html).toContain("Drag The Selfish Gene (now #1)");
+    expect(html).toContain("How many books get each score");
+    expect(html).toContain("Apply new scores");
+    expect(html).not.toContain("Consistency report");
+    // Five books: 10, 9.5, then 7.5s, ending at 5.
+    const news = [...html.matchAll(/class="score-new[^"]*"[^>]*>([\d.]+)</g)].map((m) => m[1]);
+    expect(news[0]).toBe("10");
+    expect(news[news.length - 1]).toBe("5");
+    const olds = [...html.matchAll(/class="score-old"[^>]*>([^<]+)</g)].map((m) => m[1]);
+    expect(olds).toEqual(["10", "9", "8.5", "8", "–"]);
   });
 });
