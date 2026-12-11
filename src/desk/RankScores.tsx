@@ -121,6 +121,17 @@ export function RankScoreBoard({ order, byId, saving, canUndo, onMove, onUndo, o
     onMove(order.indexOf(String(e.active.id)), order.indexOf(String(e.over.id)));
   };
   const onDragCancel = () => { setActiveId(null); setOverId(null); };
+  const titleOf = (id: string | number) => byId.get(String(id))?.title ?? "this book";
+  const placeOf = (id: string | number) => order.indexOf(String(id)) + 1;
+  const announcements = {
+    onDragStart: ({ active }: { active: { id: string | number } }) => `Picked up ${titleOf(active.id)}, now #${placeOf(active.id)}.`,
+    onDragOver: ({ active, over }: { active: { id: string | number }; over: { id: string | number } | null }) =>
+      over ? `${titleOf(active.id)} would move to #${placeOf(over.id)}.` : `${titleOf(active.id)} is outside the list.`,
+    onDragEnd: ({ active, over }: { active: { id: string | number }; over: { id: string | number } | null }) =>
+      over ? `${titleOf(active.id)} moved to #${placeOf(over.id)}.` : `${titleOf(active.id)} stayed where it was.`,
+    onDragCancel: ({ active }: { active: { id: string | number } }) => `Move cancelled. ${titleOf(active.id)} stayed where it was.`,
+  };
+  const screenReaderInstructions = { draggable: "Press space or enter to pick up a book, use the arrow keys to move it, and press space or enter again to drop it." };
 
   if (!counts || checkCounts(counts, n)) return <p className="muted">Loading…</p>;
   const newScore = (id: string) => scoreAt(position.get(id) ?? 0, counts);
@@ -188,7 +199,7 @@ export function RankScoreBoard({ order, byId, saving, canUndo, onMove, onUndo, o
       </details>
 
       <div className="score-head" aria-hidden="true"><span /><span>#</span><span>Book</span><span>Old</span><span>New</span></div>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={onDragCancel}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={onDragCancel} accessibility={{ announcements, screenReaderInstructions }}>
         <SortableContext items={order} strategy={verticalListSortingStrategy}>
           <ol className="score-list">
             {order.map((id) => (
