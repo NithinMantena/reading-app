@@ -234,6 +234,31 @@ details.archive summary { cursor: pointer; color: var(--ink-2); font-weight: 500
   .wish-grip, .wish-tags { display: none; }
   .wish-actions { grid-column: 1 / -1; justify-content: flex-end; }
 }
+/* Tidy details */
+.tidy-tabs { margin: 0 0 1rem; gap: 0.4rem; flex-wrap: wrap; }
+.tidy-list { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.tidy-row { display: grid; grid-template-columns: 56px 1fr; gap: 0.9rem; padding: 0.8rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.tidy-cover { width: 56px; height: 84px; border-radius: 3px; background: var(--paper-2); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.tidy-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tidy-nocover { font-size: 0.65rem; color: var(--ink-3); text-align: center; padding: 0.2rem; }
+.tidy-main { min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; }
+.tidy-main p { margin: 0; }
+.tidy-head { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.tidy-title { color: var(--ink); font-weight: 600; }
+.tidy-found { display: flex; flex-direction: column; gap: 0.7rem; width: 100%; margin-top: 0.2rem; }
+.tidy-found fieldset { border: 0; padding: 0; margin: 0; }
+.tidy-found legend { font-weight: 600; color: var(--ink-2); margin-bottom: 0.35rem; }
+.tidy-cover-list { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-end; }
+.tidy-cover-pick { position: relative; display: block; width: 64px; height: 96px; border-radius: 4px; overflow: hidden; border: 2px solid transparent; cursor: pointer; background: var(--paper-2); }
+.tidy-cover-pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tidy-cover-pick input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tidy-cover-pick.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.tidy-cover-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tidy-chips { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.tidy-chips .chip { border: 1px solid var(--line); cursor: pointer; font: inherit; font-size: 0.8rem; }
+.tidy-chips .chip.on { background: var(--accent-soft); border-color: var(--accent-2); color: var(--ink); }
+.tidy-extra { margin-top: 0.45rem; gap: 0.35rem; }
+.tidy-extra input { max-width: 14rem; }
 .public-panel textarea { font-family: var(--serif); font-size: 1.02rem; line-height: 1.6; }
 
 /* Journal (desk) */

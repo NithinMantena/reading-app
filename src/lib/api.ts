@@ -2,7 +2,7 @@
 // OpenClaw bot share one set of business rules.
 import { API_BASE, SUPABASE_URL, supabase } from "./supabase";
 import type {
-  AiUsage, Book, DeskAskAnswer, FeedbackEvent, JournalEntry, PublicProfileSettings, GenerationConfig, IntegrationToken, Job, JobDetail, ModelSettings, ModelSettingsUpdate, Paged, Reading, ReadingSession, Settings, Shelf, Batch,
+  AiUsage, Book, DeskAskAnswer, FeedbackEvent, JournalEntry, PublicProfileSettings, GenerationConfig, IntegrationToken, Job, JobDetail, ModelSettings, ModelSettingsUpdate, Paged, Reading, ReadingSession, Settings, Shelf, Batch, BookLookup,
 } from "./types";
 
 export class ApiClientError extends Error {
@@ -56,6 +56,7 @@ export const api = {
     create: (body: Record<string, unknown>) => call<Book & { existing?: boolean }>("POST", "/books", body, { idempotent: true }),
     patch: (id: string, body: Record<string, unknown>) => call<Book>("PATCH", `/books/${id}`, body),
     remove: (id: string) => call<{ deleted: boolean }>("DELETE", `/books/${id}`),
+    lookup: (params: { title?: string; author?: string; isbn?: string; q?: string }) => call<BookLookup>("GET", `/book-lookup${qs(params)}`),
     createSession: (id: string, body: Record<string, unknown>) =>
       call<{ session: ReadingSession; book: Book }>("POST", `/books/${id}/sessions`, body, { idempotent: true }),
     patchSession: (id: string, body: Record<string, unknown>) =>

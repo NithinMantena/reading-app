@@ -5,6 +5,7 @@ import { authorsText, fmtDate, fmtMinutes, hostOf } from "../lib/format";
 import { useRealtime } from "../lib/useRealtime";
 import { useAuth } from "../auth/AuthProvider";
 import { useQuery } from "../lib/cache";
+import { tidyCounts } from "../desk/tidy";
 import { filterBooks, queries } from "../lib/queries";
 import { AccessBadge, Badge, Empty } from "../components/ui";
 
@@ -28,6 +29,7 @@ export function Home() {
       .sort((a, b) => (b.finished_on ?? "").localeCompare(a.finished_on ?? "")) : null),
     [books.data],
   );
+  const tidy = useMemo(() => (books.data ? tidyCounts(books.data.items) : null), [books.data]);
   const shelves = recs.data?.shelves ?? null;
   const queueCount = readings.data ? readings.data.items.filter((r) => r.queue_status === "saved").length : null;
 
@@ -124,6 +126,13 @@ export function Home() {
                   </Link>
                 ))}
               </>
+            )}
+            {tidy && (tidy.cover > 0 || tidy.topics > 0) && (
+              <p className="small muted" style={{ marginBottom: 0 }}>
+                {tidy.cover > 0 ? `${tidy.cover} ${tidy.cover === 1 ? "book has" : "books have"} no cover` : ""}
+                {tidy.cover > 0 && tidy.topics > 0 ? " and " : ""}
+                {tidy.topics > 0 ? `${tidy.topics} no topics` : ""}. <Link to="/desk/tidy">Tidy details</Link>
+              </p>
             )}
           </section>
 

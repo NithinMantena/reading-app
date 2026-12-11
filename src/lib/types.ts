@@ -268,3 +268,19 @@ export interface DeskAskAnswer {
   books: string[];
   book_ids: string[];
 }
+
+/** GET /v1/book-lookup: Open Library candidates and the topics already in use. */
+export interface BookLookup {
+  lookup: "ok" | "no_match" | "unavailable";
+  candidates: Array<{
+    title: string;
+    subtitle: string | null;
+    authors: string[];
+    first_publish_year: number | null;
+    isbn: string | null;
+    cover_url: string | null;
+    subjects: string[];
+    open_library_url: string;
+  }>;
+  topics_in_use: { topic: string; books: number }[];
+}

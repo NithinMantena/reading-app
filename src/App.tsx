@@ -12,6 +12,7 @@ import { Preferences } from "./views/Preferences";
 import { Wishlist } from "./desk/Wishlist";
 import { JournalList, JournalEditor } from "./desk/Journal";
 import { DeskAsk } from "./desk/DeskAsk";
+import { Tidy } from "./desk/Tidy";
 
 export default function App() {
   const { status, settings } = useAuth();
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="journal" element={<JournalList />} />
         <Route path="journal/:id" element={<JournalEditor />} />
         <Route path="ask" element={<DeskAsk />} />
+        <Route path="tidy" element={<Tidy />} />
         <Route path="*" element={<Navigate to="/desk" replace />} />
       </Route>
     </Routes>

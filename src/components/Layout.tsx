@@ -8,6 +8,7 @@ const links = [
   { to: "/desk/wishlist", label: "Wishlist" },
   { to: "/desk/journal", label: "Journal" },
   { to: "/desk/ask", label: "Ask" },
+  { to: "/desk/tidy", label: "Tidy" },
   { to: "/desk/discover", label: "Discover" },
   { to: "/desk/queue", label: "Reading queue" },
   { to: "/desk/preferences", label: "Preferences" },
