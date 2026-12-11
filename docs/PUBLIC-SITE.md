@@ -108,6 +108,9 @@ New, no sign-in, CORS open, cacheable for 60 seconds:
   estimate against the same `ai_usage` ledger before they start and settle at real cost, so
   a run is refused when today's budget has no room. Their monthly cap in Preferences still
   applies as well.
+- Visitors' questions may use at most 60% of the day's cap, so the owner's desk Ask and
+  article finds always keep room. The database clamps the cap to $5, and a reservation that
+  never settles is counted at its worst-case estimate until a late settle records the real cost.
 - Draft previews: the desk's Preview buttons write the draft to the owner's browser storage
   and open `/preview/books/:slug` or `/preview/journal/:slug`, which lay it over the live
   payload under a banner. Nothing is sent to the server.

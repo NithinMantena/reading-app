@@ -230,6 +230,11 @@ export const patch: Handler = async (ctx, p, body) => {
   const session = sessionFields(body);
   const version = optVersion(body.version);
 
+  // A review can only go public on a finished book (the same rule the MCP tool applies).
+  if (fields.review_published_at) {
+    const status = (fields.library_status as LibraryStatus | undefined) ?? existing.library_status;
+    if (status !== "finished") throw new ApiError(422, "not_finished", "Only a finished book's review can be published");
+  }
   // Keep the original publish date when an already-published review is saved again.
   if (fields.review_published_at && existing.review_published_at && body.republish !== true) delete fields.review_published_at;
 
