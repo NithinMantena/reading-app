@@ -157,7 +157,7 @@ function PublicSettings({ initial, onSaved }: { initial: PublicProfileSettings; 
       </label>
       <div className="field">
         <label htmlFor="pp-cap">Daily AI budget: {money(s.ai_daily_cap_usd)}</label>
-        <input id="pp-cap" type="range" min={0} max={5} step={0.5} value={s.ai_daily_cap_usd} onChange={(e) => setS({ ...s, ai_daily_cap_usd: Number(e.target.value) })} />
+        <input id="pp-cap" type="range" min={0} max={5} step={0.5} aria-valuetext={money(s.ai_daily_cap_usd) + " a day"} value={s.ai_daily_cap_usd} onChange={(e) => setS({ ...s, ai_daily_cap_usd: Number(e.target.value) })} />
         <span className="hint">Shared by you and visitors. It can't go above $5 a day.</span>
       </div>
       <div className="row">
