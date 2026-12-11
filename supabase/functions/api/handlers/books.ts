@@ -126,12 +126,17 @@ export function publicFields(body: Record<string, unknown>): Record<string, unkn
   return out;
 }
 
+const FINISH_PRECISIONS = ["day", "month", "year"] as const;
+
 function sessionFields(body: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const s = optDate(body.started_on !== undefined ? body.started_on : body.start_date, "started_on");
   if (s !== undefined) out.started_on = s;
   const f = optDate(body.finished_on !== undefined ? body.finished_on : body.finish_date, "finished_on");
   if (f !== undefined) out.finished_on = f;
+  const fp = optEnum(body.finished_precision, "finished_precision", FINISH_PRECISIONS);
+  // Without an explicit precision, a changed finish date becomes a real day (database trigger).
+  if (fp !== undefined) out.finished_precision = fp;
   const r = optRating(body.rating);
   if (r !== undefined) out.rating = r;
   const n = optString(body.session_notes !== undefined ? body.session_notes : body.what_stayed, "session_notes", 20000);

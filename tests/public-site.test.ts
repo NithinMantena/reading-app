@@ -154,6 +154,20 @@ describe("public site shaping", () => {
     expect(site.finished.map((b) => b.slug).sort()).toEqual(["same", "same-2"]);
   });
 
+  it("shows only the year for a year-only finish, after that year's dated books", () => {
+    const site = shape([
+      book({ title: "Year only", finished_on: "2025-01-01", finished_precision: "year", rating: 9 }),
+      book({ title: "Dated 2025", finished_on: "2025-03-04" }),
+      book({ title: "Dated 2024", finished_on: "2024-12-30" }),
+    ]);
+    expect(site.finished.map((b) => b.title)).toEqual(["Dated 2025", "Year only", "Dated 2024"]);
+    const y = site.finished[1];
+    expect(y.finished_on).toBeNull();
+    expect(y.finished_year).toBe(2025);
+    expect(y.news_at).toBeNull();
+    expect(JSON.stringify(site)).not.toContain("2025-01-01");
+  });
+
   it("orders finished books newest first and computes stats", () => {
     const site = shape([
       book({ title: "Old", finished_on: "2024-05-01", rating: 7 }),

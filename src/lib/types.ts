@@ -10,6 +10,7 @@ export interface ReadingSession {
   book_id: string;
   started_on: string | null;
   finished_on: string | null;
+  finished_precision?: DatePrecision;
   status: SessionStatus;
   rating: number | null;
   notes: string | null;
@@ -52,6 +53,7 @@ export interface Book {
   session_id?: string | null;
   started_on?: string | null;
   finished_on?: string | null;
+  finished_precision?: DatePrecision | null;
   session_status?: SessionStatus | null;
   rating?: number | null;
   session_notes?: string | null;

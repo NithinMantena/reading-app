@@ -263,7 +263,7 @@ export function PublicFeatured() {
         <ul className="pub-list card">
           {list.map((b) => (
             <BookRowItem key={b.id} book={b} place={view?.books.get(b.id)}
-              meta={<>{b.rating !== null && b.rating !== undefined ? `${fmtRating(b.rating)}/10` : "Unrated"}{b.finished_on ? ` · finished ${fmtDate(b.finished_on)}` : ""}</>}>
+              meta={<>{b.rating !== null && b.rating !== undefined ? `${fmtRating(b.rating)}/10` : "Unrated"}{b.finished_on ? ` · finished ${fmtDate(b.finished_on, b.finished_precision ?? "day")}` : ""}</>}>
               {b.public_hidden && <Badge tone="amber">Hidden</Badge>}
               <ReviewBadge state={reviewState(b)} />
               <label className="row pub-toggle">
@@ -324,7 +324,7 @@ export function PublicReviews() {
             return (
               <BookRowItem key={b.id} book={b} place={view?.books.get(b.id)}
                 meta={<>
-                  {b.finished_on ? `Finished ${fmtDate(b.finished_on)}` : "Finish date unknown"}
+                  {b.finished_on ? `Finished ${fmtDate(b.finished_on, b.finished_precision ?? "day")}` : "Finish date unknown"}
                   {b.rating !== null && b.rating !== undefined ? ` · ${fmtRating(b.rating)}/10` : ""}
                   {s === "published" ? ` · published ${fmtDate(b.review_published_at)}` : ""}
                   {s !== "none" && n > 0 ? ` · ${n} words` : ""}

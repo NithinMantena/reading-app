@@ -29,6 +29,8 @@ export interface BookRow {
   updated_at?: string;
   started_on: string | null;
   finished_on: string | null;
+  /** 'year' when only the finish year is known; the stored day is then a stand-in and never shown. */
+  finished_precision?: string | null;
   rating: number | string | null;
   finished_sessions?: number;
   // Present on the row but never copied: recommended_by, why_read, notes, session_notes, owner_id, import_source.
@@ -172,9 +174,18 @@ function uniqueSlugger() {
   };
 }
 
+/** Newest first; a year-only finish sorts after the dated finishes of that year. */
+function finishSortKey(b: BookRow): string {
+  const d = day(b.finished_on);
+  if (!d) return "";
+  return b.finished_precision === "year" ? `${d.slice(0, 4)}-00` : d;
+}
+
 function toPublicBook(b: BookRow, slug: string, status: "finished" | "reading"): PublicBook {
   const { title, subtitle } = splitTitle(b.title);
-  const finished = status === "finished" ? day(b.finished_on) : null;
+  const finishedDay = status === "finished" ? day(b.finished_on) : null;
+  const yearOnly = finishedDay !== null && b.finished_precision === "year";
+  const finished = yearOnly ? null : finishedDay;
   const review = publishedReview(b);
   const news = [review.review_published_at, finished ? `${finished}T12:00:00.000Z` : null, status === "reading" && day(b.started_on) ? `${day(b.started_on)}T12:00:00.000Z` : null]
     .filter(Boolean)
@@ -192,7 +203,7 @@ function toPublicBook(b: BookRow, slug: string, status: "finished" | "reading"):
     status,
     started_on: day(b.started_on),
     finished_on: finished,
-    finished_year: finished ? Number(finished.slice(0, 4)) : null,
+    finished_year: finishedDay ? Number(finishedDay.slice(0, 4)) : null,
     times_read: status === "finished" ? Math.max(1, b.finished_sessions ?? 1) : 0,
     rating: status === "finished" ? num(b.rating) : null,
     ...review,
@@ -215,8 +226,8 @@ export function shapePublicSite({ books, journal, profile, aiAvailable, now = ne
   const slug = uniqueSlugger();
 
   const finishedRows = dedupe(visible.filter((b) => b.library_status === "finished")).sort((a, b) => {
-    const fa = day(a.finished_on) ?? "";
-    const fb = day(b.finished_on) ?? "";
+    const fa = finishSortKey(a);
+    const fb = finishSortKey(b);
     return fb.localeCompare(fa) || b.created_at.localeCompare(a.created_at);
   });
   const finished = finishedRows.map((b) => toPublicBook(b, slug(b.title), "finished"));
@@ -288,5 +299,5 @@ export function shapePublicSite({ books, journal, profile, aiAvailable, now = ne
 export const PUBLIC_BOOK_COLUMNS = [
   "id", "title", "authors", "isbn", "topics", "cover_url", "description", "library_status", "archived_at",
   "public_hidden", "review_headline", "review", "key_ideas", "review_published_at", "review_placeholder", "favorite", "queue_rank",
-  "created_at", "updated_at", "started_on", "finished_on", "rating",
+  "created_at", "updated_at", "started_on", "finished_on", "finished_precision", "rating",
 ] as const;

@@ -157,7 +157,7 @@ export function Library() {
                   <td>{authorsText(b.authors, b.author_unknown)}</td>
                   <td><StatusBadge status={b.library_status} /></td>
                   <td className="small">{fmtDate(b.started_on)}</td>
-                  <td className="small">{fmtDate(b.finished_on)}</td>
+                  <td className="small">{fmtDate(b.finished_on, b.finished_precision ?? "day")}</td>
                   <td className="num">{fmtRating(b.rating)}</td>
                 </tr>
               ))}
