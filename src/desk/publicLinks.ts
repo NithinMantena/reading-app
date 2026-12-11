@@ -13,6 +13,11 @@ export const publicBookUrl = (title: string, upNext = false) =>
   `${BASE}/${upNext ? "up-next" : "books"}/${slugify(splitTitle(title).title)}`;
 export const publicJournalUrl = `${BASE}/journal`;
 
+/** A public page by its exact slug, as worked out by publicView (preferred over the title guess). */
+export const publicPlaceUrl = (place: { section: "books" | "up-next"; slug: string }) => `${BASE}/${place.section}/${place.slug}`;
+/** A published journal entry's public page by its exact slug. */
+export const publicJournalSlugUrl = (slug: string) => `${BASE}/journal/${slug}`;
+
 /** A published journal entry's public page (same slug rule as the public payload). */
 export function publicJournalEntryUrl(title: string): string {
   return `${BASE}/journal/${slugify(title)}`;

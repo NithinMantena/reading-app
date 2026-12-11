@@ -6,7 +6,9 @@ import type { Book } from "../lib/types";
 import { useToast } from "../components/Toast";
 import { ChipsInput } from "../components/ui";
 import { fmtDate } from "../lib/format";
-import { openBookPreview, publicBookUrl } from "./publicLinks";
+import { Link } from "react-router-dom";
+import { openBookPreview, publicBookUrl, publicPlaceUrl } from "./publicLinks";
+import { usePublicView } from "./usePublicView";
 
 type Draft = { review_headline: string; review: string; key_ideas: string[] };
 const fromBook = (b: Book): Draft => ({ review_headline: b.review_headline ?? "", review: b.review ?? "", key_ideas: b.key_ideas ?? [] });
@@ -14,6 +16,8 @@ const same = (a: Draft, b: Draft) => a.review_headline === b.review_headline && 
 
 export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Promise<unknown> | void }) {
   const toast = useToast();
+  const { view } = usePublicView();
+  const place = view?.books.get(book.id);
   const [draft, setDraft] = useState<Draft>(() => fromBook(book));
   const [busy, setBusy] = useState(false);
   const saved = fromBook(book);
@@ -71,9 +75,11 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
               Favourite
             </label>
           )}
-          {!hidden && (
-            <a href={publicBookUrl(book.title, book.library_status === "want_to_read")} target="_blank" rel="noreferrer">View public page ↗</a>
+          {!hidden && (place || (view === null && book.library_status !== "want_to_read")) && (
+            <a className="public-link" href={place ? publicPlaceUrl(place) : publicBookUrl(book.title)} target="_blank" rel="noreferrer">View on public site ↗</a>
           )}
+          {!hidden && view && !place && book.library_status === "want_to_read" && <span className="muted">Not in the top ten, so not on the public site yet.</span>}
+          <Link to="/desk/public">Public site overview</Link>
         </div>
       ) : (
         <p className="small muted">Only finished books, books you are reading and your top ten wishlist books appear on the public site.</p>

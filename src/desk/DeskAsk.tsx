@@ -1,13 +1,11 @@
 // Ask: a private chat about your own library (all books, notes and queue), plus the controls
-// for the public Ask box and the daily spending cap. The server enforces the cap; this page shows it.
+// daily spending meter. The server enforces the cap; the public Ask switch lives under Public site.
 import { useEffect, useRef, useState } from "react";
 import { AnswerText } from "../public/components/AnswerText";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
-import type { PublicProfileSettings } from "../lib/types";
 import { useQuery, invalidate } from "../lib/cache";
 import { queries } from "../lib/queries";
-import { useToast } from "../components/Toast";
 
 type Msg = { role: "user" | "assistant"; content: string; bookIds?: string[] };
 
@@ -21,9 +19,8 @@ const SUGGESTIONS = [
 const money = (n: number) => `$${n.toFixed(2)}`;
 
 export function DeskAsk() {
-  const toast = useToast();
   const usage = useQuery("ai:usage", () => api.ai.usage());
-  const profile = useQuery("ai:profile", () => api.publicProfile.get());
+  const profile = useQuery(queries.publicProfile.key, queries.publicProfile.fetch);
   const books = useQuery(queries.books.key, queries.books.fetch).data?.items ?? [];
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [q, setQ] = useState("");
@@ -121,49 +118,15 @@ export function DeskAsk() {
               </>
             )}
           </section>
-          {profile.data && <PublicSettings initial={profile.data} onSaved={() => { void profile.refresh(); invalidate("ai:usage"); toast.notify("Saved"); }} />}
+          <section className="card public-tint">
+            <h3>Visitor Ask</h3>
+            <p className="small" style={{ marginTop: 0 }}>
+              {profile.data ? (profile.data.ai_public_enabled ? "On: visitors can ask about your published books." : "Off: visitors don't see the Ask box.") : "…"}
+            </p>
+            <p className="small muted" style={{ marginBottom: 0 }}>The public Ask switch, the site name and the daily budget are under <Link to="/desk/public/settings">Public site → Settings</Link>.</p>
+          </section>
         </aside>
       </div>
     </>
-  );
-}
-
-function PublicSettings({ initial, onSaved }: { initial: PublicProfileSettings; onSaved: () => void }) {
-  const toast = useToast();
-  const [s, setS] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => setS(initial), [initial]);
-  const dirty = JSON.stringify(s) !== JSON.stringify(initial);
-  const save = async () => {
-    setBusy(true);
-    try {
-      await api.publicProfile.patch({ name: s.name.trim(), tagline: s.tagline.trim(), ai_daily_cap_usd: s.ai_daily_cap_usd, ai_public_enabled: s.ai_public_enabled });
-      onSaved();
-    } catch (e) { toast.fail(e); } finally { setBusy(false); }
-  };
-  return (
-    <section className="card stack">
-      <h3>Public site</h3>
-      <div className="field">
-        <label htmlFor="pp-name">Site name</label>
-        <input id="pp-name" value={s.name} maxLength={80} onChange={(e) => setS({ ...s, name: e.target.value })} />
-      </div>
-      <div className="field">
-        <label htmlFor="pp-tag">Tagline</label>
-        <input id="pp-tag" value={s.tagline} maxLength={200} onChange={(e) => setS({ ...s, tagline: e.target.value })} />
-      </div>
-      <label className="row small">
-        <input type="checkbox" checked={s.ai_public_enabled} onChange={(e) => setS({ ...s, ai_public_enabled: e.target.checked })} />
-        Let visitors use Ask (answers come only from published books)
-      </label>
-      <div className="field">
-        <label htmlFor="pp-cap">Daily AI budget: {money(s.ai_daily_cap_usd)}</label>
-        <input id="pp-cap" type="range" min={0} max={5} step={0.5} aria-valuetext={money(s.ai_daily_cap_usd) + " a day"} value={s.ai_daily_cap_usd} onChange={(e) => setS({ ...s, ai_daily_cap_usd: Number(e.target.value) })} />
-        <span className="hint">Covers all AI in the app: your questions, visitors' questions and article searches. It can't go above $5 a day.</span>
-      </div>
-      <div className="row">
-        <button className="btn primary" disabled={!dirty || busy} onClick={() => void save()}>Save</button>
-      </div>
-    </section>
   );
 }

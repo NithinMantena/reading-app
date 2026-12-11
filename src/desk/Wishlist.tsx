@@ -9,7 +9,8 @@ import { queries } from "../lib/queries";
 import { useToast } from "../components/Toast";
 import { Badge, Empty } from "../components/ui";
 import { authorsText } from "../lib/format";
-import { publicHome } from "./publicLinks";
+import { publicBookUrl, publicHome, publicPlaceUrl } from "./publicLinks";
+import { PublicLink, usePublicView } from "./usePublicView";
 
 const PUBLIC_COUNT = 10;
 
@@ -22,6 +23,7 @@ function ordered(books: Book[]): Book[] {
 export function Wishlist() {
   const toast = useToast();
   const { data, refresh } = useQuery(queries.books.key, queries.books.fetch);
+  const { view: pub } = usePublicView();
   const serverOrder = useMemo(() => ordered(data?.items ?? []), [data]);
   const [order, setOrder] = useState<Book[] | null>(null);
   const [saving, setSaving] = useState(false);
@@ -74,7 +76,7 @@ export function Wishlist() {
       <div className="page-head">
         <div>
           <h1>Wishlist</h1>
-          <p>Your reading order. The first {PUBLIC_COUNT} books that aren't hidden appear as “The next ten” on <a href={publicHome} target="_blank" rel="noreferrer">your public site ↗</a>.</p>
+          <p>Your reading order. The first {PUBLIC_COUNT} books that aren't hidden appear as “The next ten” on <a href={publicHome} target="_blank" rel="noreferrer">your public site ↗</a>. See everything visitors see under <Link to="/desk/public/shows">Public site → What shows</Link>.</p>
         </div>
         <div className="row">
           <span className="small muted" aria-live="polite">{saving ? "Saving order…" : order ? "Order changed" : ""}</span>
@@ -111,6 +113,10 @@ export function Wishlist() {
                 <span className="wish-main">
                   <Link to={`/desk/library/${b.id}`} className="wish-title">{b.title}</Link>
                   <span className="small muted">{authorsText(b.authors, b.author_unknown)}</span>
+                  {isPublic && (() => {
+                    const place = pub?.books.get(b.id);
+                    return <PublicLink compact href={place ? publicPlaceUrl(place) : publicBookUrl(b.title, true)} />;
+                  })()}
                 </span>
                 <span className="wish-tags">
                   {b.public_hidden ? <Badge tone="amber">Hidden</Badge> : isPublic ? <Badge tone="green">Public</Badge> : null}

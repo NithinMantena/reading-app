@@ -2,17 +2,28 @@ import { NavLink, Link, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { publicHome } from "../desk/publicLinks";
 
-const links = [
-  { to: "/desk", label: "Desk", end: true },
+// The desk has two halves: managing my own reading, and running the public site.
+const mine = [
+  { to: "/desk", label: "Today", end: true },
   { to: "/desk/library", label: "Library" },
+  { to: "/desk/queue", label: "Reading queue" },
   { to: "/desk/wishlist", label: "Wishlist" },
-  { to: "/desk/journal", label: "Journal" },
+  { to: "/desk/discover", label: "Discover" },
   { to: "/desk/ask", label: "Ask" },
   { to: "/desk/tidy", label: "Tidy" },
-  { to: "/desk/discover", label: "Discover" },
-  { to: "/desk/queue", label: "Reading queue" },
   { to: "/desk/preferences", label: "Preferences" },
 ];
+
+const publicSite = [
+  { to: "/desk/public", label: "Overview", end: true },
+  { to: "/desk/public/reviews", label: "Reviews" },
+  { to: "/desk/public/featured", label: "Featured" },
+  { to: "/desk/journal", label: "Journal" },
+  { to: "/desk/public/shows", label: "What shows" },
+  { to: "/desk/public/settings", label: "Settings" },
+];
+
+const cls = ({ isActive }: { isActive: boolean }) => (isActive ? "active" : "");
 
 export function Layout() {
   const { user, signOut } = useAuth();
@@ -22,23 +33,30 @@ export function Layout() {
     <>
       <header className="app-header">
         <div className="inner">
-          <Link to="/desk" className="brand" aria-label="Reading home">
+          <Link to="/desk" className="brand" aria-label="Desk home">
             <span aria-hidden>📖</span> Desk
           </Link>
-          <nav className="nav" aria-label="Main">
-            {links.map((l) => (
-              <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive ? "active" : "")}>
-                {l.label}
-              </NavLink>
-            ))}
-            <a href={publicHome} target="_blank" rel="noreferrer">Public site ↗</a>
-          </nav>
           <div className="user-menu">
             {avatar && <img className="avatar" src={avatar} alt="" />}
             <span className="small muted">{name}</span>
             <button className="btn ghost sm" onClick={() => void signOut()}>Sign out</button>
           </div>
         </div>
+        <nav className="inner desk-nav" aria-label="Desk">
+          <div className="nav-group" role="group" aria-labelledby="nav-mine">
+            <span className="nav-label" id="nav-mine">My reading</span>
+            <div className="nav">
+              {mine.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={cls}>{l.label}</NavLink>)}
+            </div>
+          </div>
+          <div className="nav-group public" role="group" aria-labelledby="nav-public">
+            <span className="nav-label" id="nav-public">Public site</span>
+            <div className="nav">
+              {publicSite.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={cls}>{l.label}</NavLink>)}
+              <a href={publicHome} target="_blank" rel="noreferrer" className="nav-out">View site ↗</a>
+            </div>
+          </div>
+        </nav>
       </header>
       <main className="content">
         <Outlet />

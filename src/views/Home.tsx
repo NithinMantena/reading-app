@@ -8,10 +8,13 @@ import { useQuery } from "../lib/cache";
 import { tidyCounts } from "../desk/tidy";
 import { filterBooks, queries } from "../lib/queries";
 import { AccessBadge, Badge, Empty } from "../components/ui";
+import { publicHome } from "../desk/publicLinks";
+import { reviewQueue, reviewState } from "../desk/publicView";
+import { BookPublicLink, usePublicView } from "../desk/usePublicView";
 
 export function Home() {
   const { settings } = useAuth();
-  const books = useQuery(queries.books.key, queries.books.fetch);
+  const { books, view: pub } = usePublicView({ journal: true });
   const recs = useQuery(queries.recommendations.key, queries.recommendations.fetch);
   const readings = useQuery(queries.readings.key, queries.readings.fetch);
 
@@ -23,12 +26,12 @@ export function Home() {
     () => (books.data ? filterBooks(books.data.items, { status: "reading", sort: "updated", asc: false }).slice(0, 6) : null),
     [books.data],
   );
+  // Drafts first, then the most recent finishes that still show "No review yet" to visitors.
   const toReview = useMemo(
-    () => (books.data ? books.data.items
-      .filter((b) => b.library_status === "finished" && !b.archived_at && !b.review_published_at && !b.public_hidden)
-      .sort((a, b) => (b.finished_on ?? "").localeCompare(a.finished_on ?? "")) : null),
+    () => (books.data ? reviewQueue(books.data.items).filter((b) => reviewState(b) !== "published" && !b.public_hidden) : null),
     [books.data],
   );
+  const featuredCount = books.data ? books.data.items.filter((b) => b.favorite && b.library_status === "finished" && !b.archived_at && !b.public_hidden).length : null;
   const tidy = useMemo(() => (books.data ? tidyCounts(books.data.items) : null), [books.data]);
   const shelves = recs.data?.shelves ?? null;
   const queueCount = readings.data ? readings.data.items.filter((r) => r.queue_status === "saved").length : null;
@@ -58,6 +61,7 @@ export function Home() {
         </div>
       </div>
 
+      <div className="half-label"><h2>My reading</h2><span className="small muted">Books, articles and what to read next</span></div>
       <div className="hero">
         <section className="section">
           <div className="section-head">
@@ -99,42 +103,29 @@ export function Home() {
             {reading === null ? <p className="muted small">Loading…</p> : reading.length === 0 ? (
               <p className="muted small">Nothing in progress. <Link to="/desk/library">Pick something from your wishlist.</Link></p>
             ) : reading.map((b) => (
-              <Link key={b.id} to={`/desk/library/${b.id}`} className="continue-item" style={{ color: "inherit" }}>
-                {b.cover_url ? <img className="cover-sm" src={b.cover_url} alt="" /> : <div className="cover-sm" />}
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, lineHeight: 1.25 }}>{b.title}</div>
+              <div key={b.id} className="continue-item">
+                <Link to={`/desk/library/${b.id}`} tabIndex={-1} aria-hidden>
+                  {b.cover_url ? <img className="cover-sm" src={b.cover_url} alt="" /> : <div className="cover-sm" />}
+                </Link>
+                <div className="continue-text">
+                  <Link to={`/desk/library/${b.id}`} style={{ fontWeight: 600, lineHeight: 1.25, color: "var(--ink)" }}>{b.title}</Link>
                   <div className="small muted">{authorsText(b.authors, b.author_unknown)}{b.started_on ? ` · since ${fmtDate(b.started_on)}` : ""}</div>
+                  <BookPublicLink place={pub?.books.get(b.id)} />
                 </div>
-              </Link>
+              </div>
             ))}
           </section>
 
-          <section className="card">
-            <h3>Reviews to write</h3>
-            {toReview === null ? <p className="muted small">Loading…</p> : toReview.length === 0 ? (
-              <p className="muted small">Every finished book has a published review.</p>
-            ) : (
-              <>
-                <p className="small muted" style={{ marginTop: 0 }}>{toReview.length} finished {toReview.length === 1 ? "book shows" : "books show"} “No review yet” on your public site.</p>
-                {toReview.slice(0, 4).map((b) => (
-                  <Link key={b.id} to={`/desk/library/${b.id}`} className="continue-item" style={{ color: "inherit" }}>
-                    {b.cover_url ? <img className="cover-sm" src={b.cover_url} alt="" /> : <div className="cover-sm" />}
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, lineHeight: 1.25 }}>{b.title}</div>
-                      <div className="small muted">{b.review ? "Draft saved" : "Not started"}{b.finished_on ? ` · finished ${fmtDate(b.finished_on)}` : ""}</div>
-                    </div>
-                  </Link>
-                ))}
-              </>
-            )}
-            {tidy && (tidy.cover > 0 || tidy.topics > 0) && (
-              <p className="small muted" style={{ marginBottom: 0 }}>
+          {tidy && (tidy.cover > 0 || tidy.topics > 0) && (
+            <section className="card">
+              <h3>Library details</h3>
+              <p className="small muted" style={{ margin: 0 }}>
                 {tidy.cover > 0 ? `${tidy.cover} ${tidy.cover === 1 ? "book has" : "books have"} no cover` : ""}
                 {tidy.cover > 0 && tidy.topics > 0 ? " and " : ""}
                 {tidy.topics > 0 ? `${tidy.topics} no topics` : ""}. <Link to="/desk/tidy">Tidy details</Link>
               </p>
-            )}
-          </section>
+            </section>
+          )}
 
           {deeper && (
             <section className="card">
@@ -155,6 +146,63 @@ export function Home() {
           </section>
         </aside>
       </div>
+
+      <section className="public-half" aria-labelledby="home-public">
+        <div className="half-label public">
+          <h2 id="home-public">Public site</h2>
+          <span className="row small">
+            <Link to="/desk/public">Manage the public site</Link>
+            <a href={publicHome} target="_blank" rel="noreferrer">View public site ↗</a>
+          </span>
+        </div>
+        <div className="pub-stats" role="list" aria-label="On the public site now">
+          {[
+            { n: pub?.site.finished.length, l: "Finished books shown", to: "/desk/public/reviews" },
+            { n: pub?.site.reading_now.length, l: "Reading now", to: "/desk/public/shows" },
+            { n: pub ? `${pub.site.up_next.length}/10` : undefined, l: "Up next", to: "/desk/public/shows" },
+            { n: pub?.site.stats.reviews_count, l: "Reviews published", to: "/desk/public/reviews" },
+            { n: pub?.site.journal.length, l: "Journal entries", to: "/desk/journal" },
+            { n: featuredCount ?? undefined, l: "Featured", to: "/desk/public/featured" },
+          ].map((x) => (
+            <Link key={x.l} to={x.to} className="pub-stat" role="listitem">
+              <span className="pub-stat-n">{x.n ?? "…"}</span>
+              <span className="pub-stat-l">{x.l}</span>
+            </Link>
+          ))}
+        </div>
+        <div className="hero">
+          <section className="card">
+            <div className="section-head"><h3 style={{ margin: 0 }}>Reviews to write</h3><Link className="small" to="/desk/public/reviews">All reviews</Link></div>
+            {toReview === null ? <p className="muted small">Loading…</p> : toReview.length === 0 ? (
+              <p className="muted small">Every finished book has a published review.</p>
+            ) : (
+              <>
+                <p className="small muted" style={{ marginTop: 0 }}>{toReview.length} finished {toReview.length === 1 ? "book shows" : "books show"} “No review yet” on your public site. You write every review yourself.</p>
+                {toReview.slice(0, 4).map((b) => (
+                  <div key={b.id} className="continue-item">
+                    {b.cover_url ? <img className="cover-sm" src={b.cover_url} alt="" /> : <div className="cover-sm" />}
+                    <div className="continue-text">
+                      <Link to={`/desk/library/${b.id}?review=1`} style={{ fontWeight: 600, lineHeight: 1.25, color: "var(--ink)" }}>{b.title}</Link>
+                      <div className="small muted">{reviewState(b) === "draft" ? "Draft saved" : "Not started"}{b.finished_on ? ` · finished ${fmtDate(b.finished_on)}` : ""}</div>
+                      <BookPublicLink place={pub?.books.get(b.id)} />
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+          </section>
+          <section className="card">
+            <h3>Quick changes</h3>
+            <ul className="pub-todo">
+              <li><Link to="/desk/public/featured">Feature books</Link> on the Favourites shelf</li>
+              <li><Link to="/desk/wishlist">Reorder the next ten</Link> visitors see</li>
+              <li><Link to="/desk/journal/new">Write a journal entry</Link></li>
+              <li><Link to="/desk/public/shows">Hide or show books</Link></li>
+              <li><Link to="/desk/public/settings">Site name and visitor Ask</Link></li>
+            </ul>
+          </section>
+        </div>
+      </section>
     </>
   );
 }

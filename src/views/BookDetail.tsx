@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Book, Paged, ReadingSession, SessionStatus } from "../lib/types";
 import { authorsText, fmtDate, fmtRating, todayLocal } from "../lib/format";
@@ -43,6 +43,20 @@ export function BookDetail() {
     return find(queries.books.key) ?? find(queries.booksArchived.key) ?? null;
   }, [id]);
   const book = fetched ?? listed;
+
+  // Links from the Public site pages (?review=1) open straight at the review editor.
+  const [params, setParams] = useSearchParams();
+  const wantsReview = params.get("review") === "1";
+  useEffect(() => {
+    if (!wantsReview || !book) return;
+    const t = window.setTimeout(() => {
+      const panel = document.querySelector(".public-panel");
+      panel?.scrollIntoView({ behavior: "auto", block: "start" });
+      (panel?.querySelector("#pp-review") as HTMLTextAreaElement | null)?.focus({ preventScroll: true });
+      setParams({}, { replace: true });
+    }, 150);
+    return () => window.clearTimeout(t);
+  }, [wantsReview, book, setParams]);
 
   if (!book) return <p className="muted">Loading…</p>;
   const latest = book.sessions?.[0] ?? null;
@@ -109,7 +123,7 @@ export function BookDetail() {
 
   return (
     <>
-      <p className="small"><Link to="/desk/library">← Library</Link></p>
+      <p className="small"><Link to="/desk/library">← Library</Link>{book.library_status === "finished" && <> · <Link to="/desk/public/reviews">All reviews</Link></>}</p>
       <div className="two-col">
         <div>
           <div className="cover" style={{ maxWidth: 220 }}>

@@ -9,6 +9,8 @@ import { queries } from "../lib/queries";
 import { useToast } from "../components/Toast";
 import { Badge, Empty } from "../components/ui";
 import { authorsText } from "../lib/format";
+import type { PublicPlace } from "./publicView";
+import { BookPublicLink, usePublicView } from "./usePublicView";
 import { isbnCover, suggestTopics, tidyCandidates, tidyCounts, type TidyFilter } from "./tidy";
 
 const PAGE = 12;
@@ -18,7 +20,7 @@ function coverToSave(url: string): string {
   return url.replace(/\?default=false$/, "");
 }
 
-function TidyRow({ book, onSaved }: { book: Book; onSaved: () => Promise<void> }) {
+function TidyRow({ book, place, onSaved }: { book: Book; place?: PublicPlace; onSaved: () => Promise<void> }) {
   const toast = useToast();
   const [found, setFound] = useState<BookLookup | null>(null);
   const [looking, setLooking] = useState(false);
@@ -90,6 +92,7 @@ function TidyRow({ book, onSaved }: { book: Book; onSaved: () => Promise<void> }
         <div className="tidy-head">
           <Link to={`/desk/library/${book.id}`} className="tidy-title">{book.title}</Link>
           <Badge>{STATUS[book.library_status] ?? book.library_status}</Badge>
+          <BookPublicLink place={place} />
         </div>
         <p className="small muted">{authorsText(book.authors, book.author_unknown)}{book.isbn ? ` · ISBN ${book.isbn}` : ""}</p>
         {(book.topics ?? []).length > 0 && !found && <p className="small">Topics: {book.topics.join(", ")}</p>}
@@ -145,6 +148,7 @@ function TidyRow({ book, onSaved }: { book: Book; onSaved: () => Promise<void> }
 
 export function Tidy() {
   const { data, refresh } = useQuery(queries.books.key, queries.books.fetch);
+  const { view: pub } = usePublicView();
   const books = data?.items ?? [];
   const [filter, setFilter] = useState<TidyFilter>("cover");
   const [limit, setLimit] = useState(PAGE);
@@ -179,7 +183,7 @@ export function Tidy() {
       ) : (
         <>
           <ul className="tidy-list">
-            {list.slice(0, limit).map((b) => <TidyRow key={`${b.id}-${b.version}`} book={b} onSaved={refreshAll} />)}
+            {list.slice(0, limit).map((b) => <TidyRow key={`${b.id}-${b.version}`} book={b} place={pub?.books.get(b.id)} onSaved={refreshAll} />)}
           </ul>
           {list.length > limit && <button className="btn ghost" onClick={() => setLimit(limit + PAGE)}>Show more ({list.length - limit} left)</button>}
         </>

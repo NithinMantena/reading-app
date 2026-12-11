@@ -8,21 +8,25 @@ import { queries } from "../lib/queries";
 import { useToast } from "../components/Toast";
 import { Badge, Empty } from "../components/ui";
 import { fmtDate } from "../lib/format";
-import { openJournalPreview, publicJournalEntryUrl } from "./publicLinks";
+import { openJournalPreview, publicJournalEntryUrl, publicJournalSlugUrl } from "./publicLinks";
+import { publicView } from "./publicView";
+import { JournalPublicLink } from "./usePublicView";
 
-const listKey = (archived: boolean) => `journal:${archived ? "archived" : "active"}`;
+const listKey = (archived: boolean) => (archived ? "journal:archived" : queries.journal.key);
 
 export function JournalList() {
   const [archived, setArchived] = useState(false);
   const { data, error } = useQuery(listKey(archived), () => api.journal.list(archived));
   const books = useQuery(queries.books.key, queries.books.fetch).data?.items ?? [];
   const titleOf = (id: string | null) => (id ? books.find((b) => b.id === id)?.title : undefined);
+  // Exact public slugs for published entries (archived entries are never public).
+  const slugs = useMemo(() => (data && !archived ? publicView([], data.items).journal : new Map<string, string>()), [data, archived]);
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Journal</h1>
-          <p>Notes and short essays. Drafts stay private until you publish them.</p>
+          <p>Notes and short essays for the public journal. Drafts stay private until you publish them.</p>
         </div>
         <div className="row">
           <button className="btn ghost sm" onClick={() => setArchived((a) => !a)}>{archived ? "Show current" : "Show archived"}</button>
@@ -42,6 +46,7 @@ export function JournalList() {
                 <span>{fmtDate(e.published_at ?? e.created_at)}</span>
                 {e.published_at ? <Badge tone="green">Published</Badge> : <Badge>Draft</Badge>}
                 {titleOf(e.book_id) && <span>· {titleOf(e.book_id)}</span>}
+                <JournalPublicLink slug={slugs.get(e.id)} />
               </div>
               {e.body && <p className="journal-item-excerpt">{e.body.slice(0, 220)}{e.body.length > 220 ? "…" : ""}</p>}
             </li>
@@ -59,6 +64,8 @@ export function JournalEditor() {
   const toast = useToast();
   const { data: entry, refresh } = useQuery(isNew ? null : `journal:entry:${id}`, () => api.journal.get(id!));
   const books = useQuery(queries.books.key, queries.books.fetch).data?.items ?? [];
+  const active = useQuery(queries.journal.key, queries.journal.fetch).data?.items;
+  const publicSlug = useMemo(() => (active && id ? publicView([], active).journal.get(id) : undefined), [active, id]);
   const bookOptions = useMemo(() => books.filter((b) => !b.archived_at).sort((a, b) => a.title.localeCompare(b.title)), [books]);
 
   const [title, setTitle] = useState("");
@@ -124,7 +131,7 @@ export function JournalEditor() {
         </div>
         <div className="row">
           {published ? <Badge tone="green">Published {fmtDate(entry!.published_at)}</Badge> : !isNew && <Badge>Draft</Badge>}
-          {published && <a className="btn ghost sm" href={publicJournalEntryUrl(entry!.title)} target="_blank" rel="noreferrer">View public page ↗</a>}
+          {published && !entry!.archived_at && <a className="btn ghost sm" href={publicSlug ? publicJournalSlugUrl(publicSlug) : publicJournalEntryUrl(entry!.title)} target="_blank" rel="noreferrer">View on public site ↗</a>}
         </div>
       </div>
       <div className="card journal-editor">

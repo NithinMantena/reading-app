@@ -11,6 +11,7 @@ import { filterBooks, queries } from "../lib/queries";
 import { Empty, Modal, StatusBadge } from "../components/ui";
 import { BookForm, fromBook, toPayload, type BookFormValues } from "../components/BookForm";
 import { fillMissingCovers } from "../lib/covers";
+import { BookPublicLink, usePublicView } from "../desk/usePublicView";
 
 type Tab = "all" | LibraryStatus | "archived";
 const TABS: { id: Tab; label: string }[] = [
@@ -45,6 +46,8 @@ export function Library() {
   // One list per archive state; tabs, search, and sort are applied locally so they are instant.
   const source = tab === "archived" ? queries.booksArchived : queries.books;
   const { data, error, refresh } = useQuery(source.key, source.fetch);
+  // Which books visitors can see (always from the current, not-archived list).
+  const { view: pub } = usePublicView();
   useEffect(() => { if (error) toast.fail(error); }, [error, toast]);
   const tables = useMemo(() => ["books", "reading_sessions"], []);
   useRealtime(tables, refresh);
@@ -147,6 +150,7 @@ export function Library() {
                       <div>
                         <Link to={`/desk/library/${b.id}`} style={{ fontWeight: 600, color: "var(--ink)" }}>{b.title}</Link>
                         {b.topics.length > 0 && <div className="small muted">{b.topics.join(" · ")}</div>}
+                        <BookPublicLink place={pub?.books.get(b.id)} />
                       </div>
                     </div>
                   </td>
@@ -163,7 +167,8 @@ export function Library() {
       ) : (
         <div className="grid-covers">
           {books.map((b) => (
-            <Link key={b.id} to={`/desk/library/${b.id}`} className="cover-tile">
+            <div key={b.id} className="cover-cell">
+            <Link to={`/desk/library/${b.id}`} className="cover-tile">
               <div className="cover">
                 {b.cover_url ? <img src={b.cover_url} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <span className="placeholder">{b.title}</span>}
               </div>
@@ -171,6 +176,8 @@ export function Library() {
               <span className="a">{authorsText(b.authors, b.author_unknown)}</span>
               <span className="row small"><StatusBadge status={b.library_status} />{b.rating !== null && b.rating !== undefined && <span className="muted">{fmtRating(b.rating)}</span>}</span>
             </Link>
+            <BookPublicLink place={pub?.books.get(b.id)} />
+            </div>
           ))}
         </div>
       )}

@@ -1,7 +1,19 @@
+import { useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
+import { RETURN_KEY } from "../auth/returnTo";
 
 export function SignIn() {
   const { status, signIn, signOut, error, user } = useAuth();
+  const location = useLocation();
+  const start = () => {
+    // Come back to the page that asked for sign-in (for example a link from the public site).
+    try {
+      if (location.pathname.startsWith("/desk/")) sessionStorage.setItem(RETURN_KEY, location.pathname + location.search);
+    } catch {
+      // Private mode: sign-in still works, it just lands on the desk home.
+    }
+    void signIn();
+  };
   return (
     <main className="content">
       <div className="signin">
@@ -14,7 +26,7 @@ export function SignIn() {
           </div>
         )}
         {status === "signed_out" && (
-          <button className="btn primary" onClick={() => void signIn()}>Sign in with GitHub</button>
+          <button className="btn primary" onClick={start}>Sign in with GitHub</button>
         )}
         {status === "not_owner" && (
           <>

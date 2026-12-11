@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth/AuthProvider";
 import { Layout } from "./components/Layout";
 import { SignIn } from "./views/SignIn";
@@ -13,9 +14,25 @@ import { Wishlist } from "./desk/Wishlist";
 import { JournalList, JournalEditor } from "./desk/Journal";
 import { DeskAsk } from "./desk/DeskAsk";
 import { Tidy } from "./desk/Tidy";
+import { PublicShell, PublicOverview, PublicFeatured, PublicReviews, PublicShows, PublicSettingsPage } from "./desk/PublicSite";
+import { DeskFind } from "./desk/DeskFind";
+import { RETURN_KEY } from "./auth/returnTo";
 
 export default function App() {
   const { status, settings } = useAuth();
+  const navigate = useNavigate();
+  const ready = status !== "unconfigured" && status !== "signed_out" && status !== "not_owner" && status !== "loading" && !!settings;
+  useEffect(() => {
+    if (!ready) return;
+    let to: string | null = null;
+    try {
+      to = sessionStorage.getItem(RETURN_KEY);
+      sessionStorage.removeItem(RETURN_KEY);
+    } catch {
+      // Private mode: nothing was stored.
+    }
+    if (to && to.startsWith("/desk/")) navigate(to, { replace: true });
+  }, [ready, navigate]);
 
   if (status === "unconfigured" || status === "signed_out" || status === "not_owner") return <SignIn />;
   if (status === "loading" || !settings) {
@@ -30,6 +47,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
+        {/* My reading */}
         <Route index element={<Home />} />
         <Route path="library" element={<Library />} />
         <Route path="library/:id" element={<BookDetail />} />
@@ -39,10 +57,27 @@ export default function App() {
         <Route path="queue/:id" element={<Queue />} />
         <Route path="preferences" element={<Preferences />} />
         <Route path="wishlist" element={<Wishlist />} />
-        <Route path="journal" element={<JournalList />} />
-        <Route path="journal/:id" element={<JournalEditor />} />
         <Route path="ask" element={<DeskAsk />} />
         <Route path="tidy" element={<Tidy />} />
+
+        {/* Public site: everything that changes what visitors see */}
+        <Route path="public" element={<PublicShell />}>
+          <Route index element={<PublicOverview />} />
+          <Route path="featured" element={<PublicFeatured />} />
+          <Route path="reviews" element={<PublicReviews />} />
+          <Route path="shows" element={<PublicShows />} />
+          <Route path="settings" element={<PublicSettingsPage />} />
+          <Route path="journal" element={<Navigate to="/desk/journal" replace />} />
+        </Route>
+        <Route path="journal" element={<PublicShell />}>
+          <Route index element={<JournalList />} />
+          <Route path=":id" element={<JournalEditor />} />
+        </Route>
+
+        {/* Links from the public site to the desk page behind it */}
+        <Route path="find/books/:slug" element={<DeskFind kind="books" />} />
+        <Route path="find/up-next/:slug" element={<DeskFind kind="up-next" />} />
+        <Route path="find/journal/:slug" element={<DeskFind kind="journal" />} />
         <Route path="*" element={<Navigate to="/desk" replace />} />
       </Route>
     </Routes>

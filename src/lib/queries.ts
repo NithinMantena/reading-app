@@ -19,6 +19,10 @@ export const queries = {
   tokens: { key: "tokens", fetch: () => api.tokens.list() },
   feedback: { key: "feedback:list", fetch: () => api.feedback.list({}) },
   feedbackSummary: { key: "feedback:summary", fetch: () => api.preferences.summary() },
+  /** Current (not archived) journal entries; the same key the Journal page uses. */
+  journal: { key: "journal:active", fetch: () => api.journal.list(false) },
+  /** Public site name, tagline and visitor Ask settings. */
+  publicProfile: { key: "ai:profile", fetch: () => api.publicProfile.get() },
 };
 
 /** Warm everything the main tabs need, right after sign-in, so the first click is instant. */
