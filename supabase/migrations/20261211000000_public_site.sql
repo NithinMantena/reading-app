@@ -28,7 +28,7 @@ create index if not exists books_owner_queue_idx on public.books (owner_id, queu
 with ranked as (
   select id, row_number() over (
     partition by owner_id
-    order by coalesce((import_source ->> 'want_order')::int, 1000000), created_at, id
+    order by case when (import_source ->> 'want_order') ~ '^[0-9]{1,6}$' then (import_source ->> 'want_order')::int else 1000000 end, created_at, id
   ) as rn
   from public.books
   where library_status = 'want_to_read' and archived_at is null and queue_rank is null
