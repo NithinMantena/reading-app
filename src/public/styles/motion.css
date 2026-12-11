@@ -1,0 +1,285 @@
+/* Motion. Paper and ink, not tech: transforms and opacity only (one small exception: the
+   hand-drawn "New" loop draws with stroke-dashoffset on a tiny SVG). Every hidden-until-revealed
+   state lives inside a no-preference query, so reduced motion means content is simply there. */
+
+/* ---------- Page change ---------- */
+
+@keyframes nn-page-in {
+  from {
+    opacity: 0;
+  }
+}
+.nn-page {
+  animation: nn-page-in 0.4s ease both;
+}
+html.nn-vt .nn-page {
+  animation: none;
+}
+
+/* Open the book: the pressed cover travels to the hero while the page crossfades beneath it. */
+html.nn-vt::view-transition-old(root),
+html.nn-vt::view-transition-new(root) {
+  animation-duration: 0.34s;
+  animation-timing-function: ease;
+}
+html.nn-vt::view-transition-group(nn-cover) {
+  animation-duration: 0.56s;
+  animation-timing-function: cubic-bezier(0.3, 0.85, 0.25, 1);
+}
+html.nn-vt::view-transition-old(nn-cover),
+html.nn-vt::view-transition-new(nn-cover) {
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 0.3s;
+}
+html.nn-vt::view-transition-group(nn-header) {
+  animation: none;
+}
+html.nn-vt::view-transition-old(nn-header) {
+  display: none;
+}
+html.nn-vt::view-transition-new(nn-header) {
+  animation: none;
+}
+
+/* ---------- Scroll reveals ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .nn-reveal {
+    --d: 0ms;
+  }
+
+  /* Shelf reveal: covers and cards rise into place, staggered by the observer. */
+  .nn-reveal--rise {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  .nn-reveal--rise.is-in {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.6s ease var(--d), transform 0.9s var(--spring) var(--d);
+  }
+
+  .nn-reveal--fade {
+    opacity: 0;
+  }
+  .nn-reveal--fade.is-in {
+    opacity: 1;
+    transition: opacity 0.9s ease var(--d);
+  }
+
+  /* Journal: a sheet unfolds from its top edge, the fold's shadow lifting as it opens. */
+  .nn-reveal--unfold {
+    opacity: 0;
+    transform: perspective(1100px) rotateX(-72deg);
+    transform-origin: 50% 0;
+  }
+  .nn-reveal--unfold.is-in {
+    opacity: 1;
+    transform: perspective(1100px) rotateX(0deg);
+    transition: opacity 0.35s ease var(--d), transform 1.1s var(--spring-soft) var(--d);
+  }
+  .nn-reveal--unfold::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(rgba(38, 33, 29, 0.16), rgba(38, 33, 29, 0) 70%);
+    opacity: 1;
+  }
+  .nn-reveal--unfold.is-in::after {
+    opacity: 0;
+    transition: opacity 0.9s ease calc(var(--d) + 0.15s);
+  }
+
+  /* "New" draws itself once its tile has arrived. */
+  .nn-reveal.is-in .nn-new__loop path {
+    animation: nn-draw 0.7s ease-out calc(var(--d) + 0.45s) both;
+  }
+  .nn-reveal.is-in .nn-new__text {
+    animation: nn-ink-in 0.4s ease calc(var(--d) + 0.3s) both;
+  }
+
+  /* ---------- New arrival ---------- */
+
+  .nn-arrival__link {
+    animation: nn-ink-in 0.5s ease both;
+  }
+  .nn-arrival .nn-book3d {
+    animation: nn-book-rise 1s var(--ease-out) both;
+  }
+  /* The book lands turned away, then its cover swings open from the spine, overshoots, and
+     settles slightly ajar. */
+  .nn-arrival.is-arriving .nn-book3d {
+    animation: nn-book-land 1.25s var(--ease-out) both;
+  }
+  .nn-arrival.is-arriving .nn-book3d__cover {
+    animation: nn-cover-swing 2.3s 0.75s backwards;
+  }
+  .nn-arrival.is-arriving .nn-book3d__stamp {
+    animation: nn-stamp 0.5s 1.35s var(--spring) both;
+  }
+  .nn-arrival.is-arriving .nn-arrival__new .nn-new__text {
+    animation: nn-ink-in 0.45s ease 2.05s both;
+  }
+  .nn-arrival.is-arriving .nn-arrival__new .nn-new__loop path {
+    animation: nn-draw 0.85s cubic-bezier(0.4, 0, 0.2, 1) 2.3s both;
+  }
+
+  .nn-hero__intro {
+    animation: nn-rise-in 0.9s var(--ease-out) both;
+  }
+  .nn-hero__feature {
+    animation: nn-rise-in 0.9s var(--ease-out) 0.18s both;
+  }
+  .nn-bookhero__text > * {
+    animation: nn-rise-in 0.8s var(--ease-out) 0.1s both;
+  }
+  .nn-bookhero__text > .nn-crumb {
+    animation: none;
+  }
+
+  /* ---------- Reading now ---------- */
+
+  .nn-ribbon {
+    animation: nn-breathe 5.6s ease-in-out infinite alternate;
+  }
+
+  /* ---------- Waiting ---------- */
+
+  .nn-sk {
+    animation: nn-pulse 1.5s ease-in-out infinite alternate;
+  }
+  .nn-dots span {
+    animation: nn-dot 1.3s ease-in-out infinite;
+  }
+  .nn-dots span:nth-child(2) {
+    animation-delay: 0.16s;
+  }
+  .nn-dots span:nth-child(3) {
+    animation-delay: 0.32s;
+  }
+  .nn-exchange {
+    animation: nn-rise-in 0.6s var(--ease-out) both;
+  }
+  .nn-exchange__a .nn-prose p,
+  .nn-answerbooks > li {
+    animation: nn-rise-in 0.7s var(--ease-out) both;
+  }
+  .nn-exchange__a .nn-prose p:nth-child(2),
+  .nn-answerbooks > li:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .nn-exchange__a .nn-prose p:nth-child(3),
+  .nn-answerbooks > li:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+  .nn-exchange__a .nn-prose p:nth-child(n + 4),
+  .nn-answerbooks > li:nth-child(n + 4) {
+    animation-delay: 0.36s;
+  }
+}
+
+@keyframes nn-ink-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes nn-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes nn-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes nn-book-rise {
+  from {
+    transform: translateY(26px) rotateX(-6deg) rotateY(-34deg);
+  }
+}
+@keyframes nn-book-land {
+  from {
+    transform: translateY(46px) rotateX(4deg) rotateY(-58deg) scale(0.92);
+  }
+  62% {
+    transform: translateY(-4px) rotateX(-7deg) rotateY(-20deg) scale(1.01);
+  }
+}
+@keyframes nn-cover-swing {
+  0% {
+    transform: rotateY(0deg);
+    animation-timing-function: cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+  34% {
+    transform: rotateY(-78deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  66% {
+    transform: rotateY(-2deg);
+    animation-timing-function: ease-in-out;
+  }
+  82% {
+    transform: rotateY(-13deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: rotateY(-9deg);
+  }
+}
+@keyframes nn-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.5);
+  }
+}
+@keyframes nn-breathe {
+  from {
+    transform: scaleY(0.97) rotate(-1.2deg);
+  }
+  to {
+    transform: scaleY(1.05) rotate(1.4deg);
+  }
+}
+@keyframes nn-pulse {
+  from {
+    opacity: 0.5;
+  }
+}
+@keyframes nn-dot {
+  0%,
+  70%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* ---------- Reduced motion: nothing moves, everything is shown ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .nn *,
+  .nn *::before,
+  .nn *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .nn-page {
+    animation: none;
+  }
+  .nn-arrival__link:hover .nn-book3d,
+  .nn-arrival__link:focus-visible .nn-book3d {
+    --open: -9deg;
+    transform: rotateX(-6deg) rotateY(-24deg);
+  }
+}

@@ -1,0 +1,970 @@
+/* ---------- Cover ---------- */
+
+.nn-cover {
+  --rx: 0deg;
+  --ry: 0deg;
+  --lift: 0px;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 2px 5px 5px 2px;
+  transform: translateY(var(--lift));
+  transition: transform 0.7s var(--spring);
+}
+.nn-cover:not([data-tilt]) {
+  transform: none;
+}
+.nn-cover.is-tilting {
+  --lift: -7px;
+  transform: perspective(900px) translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.16s ease-out;
+}
+/* Paper shadow at rest, and a deeper one that fades in as the cover lifts (opacity only). */
+.nn-cover::before,
+.nn-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.nn-cover::before {
+  box-shadow: 0 1px 1.5px rgba(38, 33, 29, 0.18), 0 7px 14px -7px rgba(38, 33, 29, 0.36), 0 16px 26px -18px rgba(38, 33, 29, 0.42);
+}
+.nn-cover::after {
+  box-shadow: 0 26px 36px -16px rgba(38, 33, 29, 0.46);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.nn-cover.is-tilting::after,
+.nn a:focus-visible .nn-cover[data-tilt]::after {
+  opacity: 1;
+}
+.nn a:focus-visible .nn-cover[data-tilt] {
+  --lift: -5px;
+}
+.nn-cover__face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  container-type: inline-size;
+  background: hsl(var(--ph-h, 20) var(--ph-s, 40%) 26%);
+  isolation: isolate;
+}
+/* Spine highlight and a soft edge, like light catching a real jacket. */
+.nn-cover__face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(20, 14, 8, 0.22) 0, rgba(255, 255, 255, 0.3) 1.6%, rgba(255, 255, 255, 0.06) 3.6%, rgba(20, 14, 8, 0.1) 5.4%, rgba(20, 14, 8, 0) 8.5%, rgba(20, 14, 8, 0) 96%, rgba(20, 14, 8, 0.08) 100%);
+  box-shadow: inset 0 0 0 1px rgba(38, 33, 29, 0.08);
+  border-radius: inherit;
+}
+.nn-cover__img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.nn-cover.is-ok .nn-cover__img,
+.nn-cover__img--low {
+  opacity: 1;
+}
+.nn-cover__img--low {
+  z-index: 0;
+}
+.nn-cover__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0) 58%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.nn-cover.is-tilting .nn-cover__sheen {
+  opacity: 1;
+}
+
+/* The designed placeholder: a cloth-bound book with the title set on it. */
+.nn-cover__ph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 26px 18px 20px 22px;
+  padding: 14cqw 10cqw 11cqw 14cqw;
+  color: #fff8ec;
+  background: linear-gradient(155deg, hsl(var(--ph-h, 20) var(--ph-s, 40%) 32%), hsl(var(--ph-h, 20) var(--ph-s, 40%) 21%));
+  text-align: left;
+}
+.nn-cover__ph::before {
+  content: "";
+  position: absolute;
+  inset: 8px 8px 8px 12px;
+  inset: 5cqw 5cqw 5cqw 8cqw;
+  border: 1px solid rgba(255, 248, 236, 0.34);
+  border-radius: 2px;
+}
+.nn-cover__ph-title {
+  position: relative;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 1rem;
+  font-size: 11.5cqw;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.nn-cover__ph-author {
+  position: relative;
+  font-family: var(--sans);
+  font-size: 0.6rem;
+  font-size: max(5.4cqw, 7px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  opacity: 0.92;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* ---------- Colour wash ---------- */
+
+.nn-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+  background:
+    radial-gradient(56% 62% at var(--wx, 50%) var(--wy, 40%), hsl(var(--tone-h) var(--tone-s) 81% / 0.72) 0%, hsl(var(--tone-h) var(--tone-s) 87% / 0.46) 42%, hsl(var(--tone-h) var(--tone-s) 90% / 0) 76%),
+    radial-gradient(46% 56% at 4% 96%, hsl(calc(var(--tone-h) + 32) var(--tone-s) 88% / 0.6), hsl(calc(var(--tone-h) + 32) var(--tone-s) 90% / 0) 72%);
+  -webkit-mask-image: linear-gradient(#000 62%, transparent);
+  mask-image: linear-gradient(#000 62%, transparent);
+}
+.nn-wash.is-settled {
+  opacity: 1;
+}
+
+/* ---------- "New", circled by hand ---------- */
+
+.nn-new {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 5px 14px 6px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: var(--accent);
+  transform: rotate(-8deg);
+}
+.nn-new__loop {
+  position: absolute;
+  inset: -3px -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 6px);
+  overflow: visible;
+}
+.nn-new__loop path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.nn-new__text {
+  position: relative;
+}
+
+/* ---------- Book tile ---------- */
+
+.nn-grid {
+  display: grid;
+  gap: clamp(22px, 3.4vw, 40px) clamp(14px, 2.4vw, 28px);
+}
+.nn-grid--shelf {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.nn-grid--recent {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px clamp(18px, 4vw, 28px);
+}
+@media (min-width: 560px) {
+  .nn-grid--shelf {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .nn-grid--recent {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 820px) {
+  .nn-grid--shelf {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1000px) {
+  .nn-grid--shelf,
+  .nn-grid--recent {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.nn-tile {
+  min-width: 0;
+}
+.nn-tile__link {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  border-radius: 6px;
+}
+.nn-tile__cover {
+  position: relative;
+  display: block;
+}
+.nn-tile__new {
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  z-index: 4;
+  background: var(--card);
+  border-radius: 999px;
+  box-shadow: 0 4px 10px -4px rgba(38, 33, 29, 0.4);
+  font-size: 0.86rem;
+}
+.nn-tile__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.nn-tile__title {
+  font-family: var(--serif);
+  font-size: 0.98rem;
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.005em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  transition: color 0.2s ease;
+}
+.nn-tile__link:hover .nn-tile__title {
+  color: var(--accent-deep);
+}
+.nn-tile__author {
+  font-size: 0.8rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nn-tile__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin-top: 3px;
+  font-size: 0.74rem;
+  color: var(--ink-3);
+}
+.nn-tile__meta:empty {
+  display: none;
+}
+.nn-tile__reviewed {
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.64rem;
+  color: var(--sage-ink);
+  background: var(--sage);
+  border-radius: 999px;
+  padding: 2px 8px;
+  align-self: center;
+}
+.nn-tile__headline {
+  margin-top: 6px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.nn-mark {
+  display: inline-flex;
+  align-items: baseline;
+}
+.nn-mark__num {
+  font-family: var(--serif);
+  font-size: 1.12rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  color: var(--accent);
+}
+
+/* ---------- Big rating: ink fill ---------- */
+
+.nn-rating {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  margin-top: 22px;
+}
+.nn-rating__num {
+  position: relative;
+  display: inline-block;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(4.2rem, 3rem + 7vw, 6.4rem);
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.nn-rating__ghost {
+  display: block;
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(164, 67, 42, 0.32);
+}
+/* The inked numeral sits in a window that slides up while its content slides down by the same
+   amount, so the ink appears to rise through the outline. Two transforms, nothing else. */
+.nn-rating__ink {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: translateY(101%);
+}
+.nn-rating__ink > span {
+  display: block;
+  color: var(--accent);
+  transform: translateY(-101%);
+}
+.nn-rating.is-inked .nn-rating__ink,
+.nn-rating.is-inked .nn-rating__ink > span {
+  transform: none;
+  transition: transform 1.25s cubic-bezier(0.35, 0.1, 0.2, 1) 0.15s;
+}
+.nn-rating__side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 0.9rem;
+}
+.nn-rating__of {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.nn-rating__scale {
+  position: relative;
+  display: block;
+  width: clamp(120px, 34vw, 210px);
+  height: 14px;
+  background: repeating-linear-gradient(90deg, var(--line-2) 0 1px, transparent 1px 10%);
+  border-right: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+}
+.nn-rating__stroke-wrap {
+  position: absolute;
+  inset: 2px 0 3px;
+  filter: url(#nn-ink);
+}
+.nn-rating__stroke {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 1px 3px 4px 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.nn-rating.is-inked .nn-rating__stroke {
+  transform: scaleX(var(--fill, 0));
+  transition: transform 1.3s cubic-bezier(0.3, 0.6, 0.15, 1) 0.35s;
+}
+
+/* ---------- The 3D book ---------- */
+
+.nn-arrival {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 26px 0 34px;
+}
+.nn-arrival__link {
+  display: block;
+  perspective: 1500px;
+  /* The eye sits a little above the book, so the top of the page block shows. */
+  perspective-origin: 50% -30%;
+  border-radius: 8px;
+}
+.nn-book3d {
+  --bw: clamp(158px, 44vw, 236px);
+  --bd: calc(var(--bw) * 0.14);
+  --open: -9deg;
+  position: relative;
+  display: block;
+  width: var(--bw);
+  aspect-ratio: 2 / 3;
+  transform-style: preserve-3d;
+  transform: rotateX(-6deg) rotateY(-24deg);
+  transition: transform 0.9s var(--spring);
+}
+.nn-arrival__link:hover .nn-book3d,
+.nn-arrival__link:focus-visible .nn-book3d {
+  --open: -42deg;
+  transform: rotateX(-5deg) rotateY(-18deg);
+}
+.nn-book3d > *,
+.nn-book3d__pages > *,
+.nn-book3d__cover > * {
+  position: absolute;
+  display: block;
+}
+.nn-book3d__shadow {
+  inset: 10% -10% -7% 12%;
+  transform: translateZ(calc(var(--bd) * -1 - 4px));
+  background: radial-gradient(closest-side, rgba(38, 33, 29, 0.5), rgba(38, 33, 29, 0.18) 60%, rgba(38, 33, 29, 0));
+  filter: blur(12px);
+}
+.nn-book3d__back {
+  inset: 0;
+  transform: translateZ(calc(var(--bd) * -1));
+  border-radius: 2px 5px 5px 2px;
+  background: hsl(var(--ph-h, 20) var(--ph-s, 40%) 22%);
+}
+.nn-book3d__pages {
+  inset: 1.6% 2.4% 1.6% 0;
+  transform-style: preserve-3d;
+}
+.nn-book3d__leaf {
+  inset: 0;
+  transform: translateZ(-1px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14% 12%;
+  text-align: center;
+  color: var(--ink);
+  background: linear-gradient(90deg, #e9dfcc 0, #fbf6ea 9%, #fdf9ef 100%);
+  border-radius: 0 3px 3px 0;
+}
+.nn-book3d__leaf-title {
+  font-family: var(--serif);
+  font-size: calc(var(--bw) * 0.074);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+.nn-book3d__leaf-author {
+  font-size: calc(var(--bw) * 0.04);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.nn-book3d__stamp {
+  margin-top: 10%;
+  padding: 4px 8px;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  font-size: calc(var(--bw) * 0.038);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  transform: rotate(-6deg);
+  opacity: 0.85;
+}
+/* Fore-edge and top edge of the page block. */
+.nn-book3d__fore {
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: var(--bd);
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+  background: repeating-linear-gradient(90deg, #f6efdf 0 1.5px, #e2d7c2 1.5px 3px);
+  box-shadow: inset 0 0 12px rgba(38, 33, 29, 0.1);
+}
+.nn-book3d__top {
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: var(--bd);
+  transform-origin: 50% 100%;
+  transform: rotateX(90deg);
+  background: repeating-linear-gradient(0deg, #f6efdf 0 1.5px, #e2d7c2 1.5px 3px);
+}
+.nn-book3d__cover {
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 0 50%;
+  transform: rotateY(var(--open));
+  transition: transform 0.9s var(--spring-soft);
+}
+.nn-book3d__front,
+.nn-book3d__inside {
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  border-radius: 2px 5px 5px 2px;
+}
+.nn-book3d__front .nn-cover::before {
+  box-shadow: none;
+}
+.nn-book3d__inside {
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.35), transparent 50%),
+    hsl(var(--ph-h, 20) calc(var(--ph-s, 40%) * 0.7) 84%);
+  box-shadow: inset 0 0 0 6px hsl(var(--ph-h, 20) var(--ph-s, 40%) 24%);
+}
+.nn-arrival__new {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 3;
+  margin-left: calc(clamp(158px, 44vw, 236px) * -0.86);
+  font-size: 1.5rem;
+  padding: 8px 20px 10px;
+  transform: rotate(-11deg);
+  pointer-events: none;
+}
+@media (min-width: 900px) {
+  .nn-book3d {
+    --bw: clamp(220px, 21vw, 272px);
+  }
+  .nn-arrival__new {
+    margin-left: calc(clamp(220px, 21vw, 272px) * -0.9);
+    font-size: 1.8rem;
+  }
+}
+
+/* ---------- Bookmark ribbon (reading now) ---------- */
+
+.nn-ribbon {
+  position: absolute;
+  top: -7px;
+  right: 16%;
+  z-index: 4;
+  width: 13px;
+  height: 46%;
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent) 45%, #b9573c);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%);
+  transform-origin: 50% 0;
+}
+
+/* ---------- Book chip (journal, answers) ---------- */
+
+.nn-bookchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 7px 16px 7px 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.4s var(--spring), border-color 0.2s ease;
+  max-width: 100%;
+}
+.nn .nn-bookchip:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-2);
+}
+.nn-bookchip__cover {
+  flex: none;
+  width: 30px;
+}
+.nn-bookchip__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.nn-bookchip__label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.nn-bookchip__title {
+  font-family: var(--serif);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.nn-bookchip__author {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+.nn-bookchip--wide {
+  display: flex;
+  padding: 12px 18px 12px 12px;
+  gap: 16px;
+}
+.nn-bookchip--wide .nn-bookchip__cover {
+  width: 48px;
+}
+.nn-bookchip--wide .nn-bookchip__text {
+  flex: 1;
+  gap: 2px;
+}
+.nn-bookchip--wide .nn-arrow {
+  color: var(--accent);
+}
+.nn .nn-bookchip--wide:hover .nn-arrow {
+  transform: translateX(4px);
+}
+
+/* ---------- Journal note (a sheet of paper) ---------- */
+
+.nn-notes {
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 760px) {
+  .nn-notes:not(.nn-notes--list) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.nn-notes--list {
+  max-width: 720px;
+  gap: 24px;
+}
+.nn-note {
+  position: relative;
+  transform-origin: 50% 0;
+}
+.nn-note__link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: clamp(22px, 3vw, 30px);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 3px 3px 10px 3px;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.45s var(--spring);
+}
+/* A faint crease where the sheet was folded. */
+.nn-note__link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 22px;
+  margin-top: -11px;
+  background: linear-gradient(rgba(38, 33, 29, 0), rgba(38, 33, 29, 0.035) 48%, rgba(255, 255, 255, 0.7) 52%, rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.nn .nn-note__link:hover {
+  transform: translateY(-3px) rotate(-0.3deg);
+}
+.nn-note__date {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.nn-note__title {
+  font-family: var(--serif);
+  font-size: 1.32rem;
+  font-weight: 450;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+}
+.nn-note__excerpt {
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+.nn-note__book {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  font-size: 0.84rem;
+  color: var(--ink-3);
+}
+.nn-note__book-cover {
+  flex: none;
+  width: 24px;
+}
+
+/* ---------- Filter chips and switch ---------- */
+
+.nn-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nn-filters__row > .nn-chips {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.nn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.3s var(--spring);
+}
+.nn-chip:hover {
+  transform: translateY(-1px);
+  color: var(--ink);
+}
+.nn-chip[aria-pressed="true"] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--paper);
+}
+.nn-chip__count {
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+.nn-chip[aria-pressed="true"] .nn-chip__count {
+  color: inherit;
+  opacity: 0.8;
+}
+.nn-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.nn-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.nn-switch__track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--paper-3);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  transition: background-color 0.25s ease;
+}
+.nn-switch__track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(38, 33, 29, 0.35);
+  transition: transform 0.4s var(--spring);
+}
+.nn-switch input:checked + .nn-switch__track {
+  background: var(--accent);
+  box-shadow: none;
+}
+.nn-switch input:checked + .nn-switch__track::after {
+  transform: translateX(18px);
+}
+.nn-switch input:focus-visible + .nn-switch__track {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Starter questions ---------- */
+
+.nn-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.nn-starter {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.8);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.98rem;
+  line-height: 1.25;
+  color: var(--ink);
+  text-align: left;
+  transition: transform 0.35s var(--spring), box-shadow 0.2s ease, color 0.2s ease;
+}
+.nn-starter:hover:not(:disabled) {
+  transform: translateY(-2px);
+  color: var(--accent-deep);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.nn-starter:disabled {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+.nn-starters--column {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* ---------- Pager ---------- */
+
+.nn-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: clamp(48px, 8vw, 96px);
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.nn-pager__link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 8px;
+}
+.nn-pager__link--older {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.nn-pager__cover {
+  flex: none;
+  width: clamp(44px, 12vw, 60px);
+  transition: transform 0.45s var(--spring);
+}
+.nn-pager__link:hover .nn-pager__cover {
+  transform: translateY(-4px);
+}
+.nn-pager__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.nn-pager__dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.nn-pager__link--older .nn-pager__dir {
+  justify-content: flex-end;
+}
+.nn a:hover .nn-pager__dir > .nn-arrow:not(.nn-arrow--back) {
+  transform: translateX(4px);
+}
+.nn-pager__title {
+  font-family: var(--serif);
+  font-size: clamp(0.95rem, 0.85rem + 0.5vw, 1.15rem);
+  line-height: 1.2;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* ---------- Crumb ---------- */
+
+.nn-crumb {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.nn-crumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.nn .nn-crumb a:hover {
+  color: var(--accent-deep);
+}
+.nn-crumb__new {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--accent);
+}
