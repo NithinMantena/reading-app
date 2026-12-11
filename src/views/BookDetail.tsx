@@ -74,6 +74,8 @@ export function BookDetail() {
   const confirmFinish = async () => {
     await setStatus("finished", { finished_on: finishDate, rating: finishRating, session_notes: finishNotes || null });
     setFinishing(false);
+    // The public review is the natural next step; bring its panel into view.
+    window.setTimeout(() => document.querySelector(".public-panel")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 400);
   };
 
   const saveEdit = async () => {

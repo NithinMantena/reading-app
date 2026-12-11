@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { LibraryStatus } from "../lib/types";
 import { authorsText, fmtDate, fmtRating, LIBRARY_STATUS_LABEL } from "../lib/format";
@@ -31,7 +31,10 @@ export function Library() {
   const [view, setView] = useState<"table" | "covers">(() => (localStorage.getItem("lib.view") as "table" | "covers") || "table");
   const [sort, setSort] = useState("updated");
   const [q, setQ] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [adding, setAdding] = useState(() => params.get("add") === "1");
+  // "+ Book" elsewhere links here with ?add=1; drop it once the form is open.
+  useEffect(() => { if (params.get("add")) setParams({}, { replace: true }); }, [params, setParams]);
   const [form, setForm] = useState<BookFormValues>(fromBook());
   const [saving, setSaving] = useState(false);
   const [coverRun, setCoverRun] = useState<{ done: number; total: number; found: number } | null>(null);

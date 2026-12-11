@@ -51,7 +51,7 @@ export function Home() {
           <p>{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", timeZone: settings?.time_zone })}</p>
         </div>
         <div className="row">
-          <Link className="btn" to="/desk/library">+ Book</Link>
+          <Link className="btn" to="/desk/library?add=1">+ Book</Link>
           <Link className="btn" to="/desk/queue">+ Reading</Link>
         </div>
       </div>

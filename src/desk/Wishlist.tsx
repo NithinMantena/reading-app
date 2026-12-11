@@ -78,7 +78,7 @@ export function Wishlist() {
         </div>
         <div className="row">
           <span className="small muted" aria-live="polite">{saving ? "Saving order…" : order ? "Order changed" : ""}</span>
-          <Link className="btn" to="/desk/library">Add a book</Link>
+          <Link className="btn" to="/desk/library?add=1">Add a book</Link>
         </div>
       </div>
 
