@@ -54,7 +54,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          supabase secrets set --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" \
+          supabase secrets set --yes --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" \
             APP_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}" \
             OWNER_GITHUB_LOGIN="${{ github.repository_owner }}"
       - name: Forward provider secrets that are present
@@ -76,7 +76,7 @@ jobs:
           [ -n "$BRAVE_API_KEY" ] && args+=("BRAVE_API_KEY=$BRAVE_API_KEY")
           [ -n "$OPENALEX_MAILTO" ] && args+=("OPENALEX_MAILTO=$OPENALEX_MAILTO")
           if [ ${#args[@]} -gt 0 ]; then
-            supabase secrets set --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" "${args[@]}"
+            supabase secrets set --yes --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" "${args[@]}"
             echo "Forwarded ${#args[@]} provider secret(s)."
           else
             echo "::notice::No provider secrets set; add model keys in the app (Preferences → AI models)."
@@ -86,5 +86,5 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          supabase functions deploy api --no-verify-jwt --use-api --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
-          supabase functions deploy worker --no-verify-jwt --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          supabase functions deploy api --yes --no-verify-jwt --use-api --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          supabase functions deploy worker --yes --no-verify-jwt --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
