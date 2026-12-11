@@ -6,8 +6,8 @@ export function SignIn() {
     <main className="content">
       <div className="signin">
         <div style={{ fontSize: "3rem" }} aria-hidden>📖</div>
-        <h1>Reading</h1>
-        <p className="muted">A private reading home: what was read, what to read next, and worthwhile readings from the last day, week, month, year, and decade.</p>
+        <h1>Nithin's desk</h1>
+        <p className="muted">The private side of Nithin's Notes: the full wishlist, notes, reviews in progress and daily readings. Only the owner can sign in.</p>
         {status === "unconfigured" && (
           <div className="notice" style={{ textAlign: "left" }}>
             <b>Not configured yet.</b> Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (repository variables for the Pages build, or a local <code>.env</code>), then rebuild. See <code>docs/DEPLOY.md</code>.
@@ -26,7 +26,7 @@ export function SignIn() {
         )}
         {error && <p className="small" style={{ color: "var(--red)" }}>{error}</p>}
         <p className="small muted" style={{ marginTop: "2rem" }}>
-          Source: <a href="https://github.com/NithinMantena/reading-app">github.com/NithinMantena/reading-app</a>
+          <a href={import.meta.env.BASE_URL}>Visit the public site</a> · Source: <a href="https://github.com/NithinMantena/reading-app">github.com/NithinMantena/reading-app</a>
         </p>
       </div>
     </main>

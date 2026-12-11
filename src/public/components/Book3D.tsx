@@ -31,6 +31,7 @@ export function Book3D({ book, to, isNew = false, arriving = false, stamp }: Boo
         <span className="nn-book3d">
           <span className="nn-book3d__shadow" aria-hidden="true" />
           <span className="nn-book3d__back" aria-hidden="true" />
+          <span className="nn-book3d__spine" aria-hidden="true" />
           <span className="nn-book3d__pages" aria-hidden="true">
             <span className="nn-book3d__top" />
             <span className="nn-book3d__fore" />

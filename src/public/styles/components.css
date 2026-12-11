@@ -469,6 +469,17 @@
   border-radius: 2px 5px 5px 2px;
   background: hsl(var(--ph-h, 20) var(--ph-s, 40%) 22%);
 }
+/* The spine closes the left side, which the page's perspective shows when the book sits right of centre. */
+.nn-book3d__spine {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--bd);
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+  border-radius: 2px;
+  background: linear-gradient(90deg, hsl(var(--ph-h, 20) var(--ph-s, 40%) 18%), hsl(var(--ph-h, 20) var(--ph-s, 40%) 27%) 45%, hsl(var(--ph-h, 20) var(--ph-s, 40%) 19%));
+}
 .nn-book3d__pages {
   inset: 1.6% 2.4% 1.6% 0;
   transform-style: preserve-3d;
@@ -552,11 +563,15 @@
   backface-visibility: hidden;
   border-radius: 2px 5px 5px 2px;
 }
+/* A hair apart, so the cover's two faces never fight over the same depth near the hinge. */
+.nn-book3d__front {
+  transform: translateZ(0.6px);
+}
 .nn-book3d__front .nn-cover::before {
   box-shadow: none;
 }
 .nn-book3d__inside {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(0.6px);
   background:
     radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.35), transparent 50%),
     hsl(var(--ph-h, 20) calc(var(--ph-s, 40%) * 0.7) 84%);
