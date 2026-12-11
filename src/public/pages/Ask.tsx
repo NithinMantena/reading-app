@@ -4,7 +4,8 @@ import { askLibrary, PublicApiError } from "../api";
 import { Arrow } from "../components/Bits";
 import { Cover } from "../components/Cover";
 import { TLink } from "../components/TLink";
-import { lastTurns, paragraphs, resolveSlugs, starterQuestions } from "../lib/books";
+import { AnswerText } from "../components/AnswerText";
+import { lastTurns, resolveSlugs, starterQuestions } from "../lib/books";
 import { prefersReducedMotion } from "../lib/motion";
 import { useTitle } from "../site";
 import type { PublicAskTurn, PublicSite } from "../types";
@@ -172,9 +173,7 @@ export default function Ask({ site }: { site: PublicSite }) {
             {x.status === "done" && (
               <div className="nn-exchange__a">
                 <div className="nn-prose nn-prose--answer">
-                  {paragraphs(x.answer).map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
+                  <AnswerText text={x.answer} />
                 </div>
                 <AnswerBooks site={site} slugs={x.books} />
               </div>

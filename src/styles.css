@@ -255,6 +255,8 @@ details.archive summary { cursor: pointer; color: var(--ink-2); font-weight: 500
 .ask-bubble { padding: 0.6rem 0.85rem; border-radius: 14px; background: var(--paper-2); line-height: 1.55; }
 .ask-msg.user .ask-bubble { background: var(--accent); color: #fff; }
 .ask-bubble p { margin: 0 0 0.5em; }
+.ask-bubble ul, .ask-bubble ol { margin: 0 0 0.5em; padding-left: 1.2em; }
+.ask-bubble > :last-child { margin-bottom: 0; }
 .ask-bubble p:last-child { margin: 0; }
 .ask-books { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
 .ask-book { font-size: 0.8rem; padding: 0.15rem 0.5rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }

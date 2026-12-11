@@ -167,19 +167,19 @@ html.nn-vt::view-transition-new(nn-header) {
   .nn-exchange {
     animation: nn-rise-in 0.6s var(--ease-out) both;
   }
-  .nn-exchange__a .nn-prose p,
+  .nn-exchange__a .nn-prose > *,
   .nn-answerbooks > li {
     animation: nn-rise-in 0.7s var(--ease-out) both;
   }
-  .nn-exchange__a .nn-prose p:nth-child(2),
+  .nn-exchange__a .nn-prose > :nth-child(2),
   .nn-answerbooks > li:nth-child(2) {
     animation-delay: 0.12s;
   }
-  .nn-exchange__a .nn-prose p:nth-child(3),
+  .nn-exchange__a .nn-prose > :nth-child(3),
   .nn-answerbooks > li:nth-child(3) {
     animation-delay: 0.24s;
   }
-  .nn-exchange__a .nn-prose p:nth-child(n + 4),
+  .nn-exchange__a .nn-prose > :nth-child(n + 4),
   .nn-answerbooks > li:nth-child(n + 4) {
     animation-delay: 0.36s;
   }

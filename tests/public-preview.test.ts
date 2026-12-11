@@ -39,3 +39,19 @@ describe("draft preview overlay", () => {
     expect(excerptOf("short")).toBe("short");
   });
 });
+
+import { answerBlocks } from "../src/public/components/AnswerText";
+
+describe("AI answer text", () => {
+  it("turns dash and numbered lines into lists and keeps paragraphs", () => {
+    const blocks = answerBlocks("Top rated:\n- Thinking, Fast and Slow\n- Relativity\n\nThen:\n1. One\n2. Two\n\nPlain paragraph\nsoft wrapped.");
+    expect(blocks).toEqual([
+      { kind: "p", text: "Top rated:" },
+      { kind: "ul", items: ["Thinking, Fast and Slow", "Relativity"] },
+      { kind: "p", text: "Then:" },
+      { kind: "ol", items: ["One", "Two"] },
+      { kind: "p", text: "Plain paragraph soft wrapped." },
+    ]);
+    expect(answerBlocks("")).toEqual([]);
+  });
+});

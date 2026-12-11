@@ -1,6 +1,7 @@
 // Ask: a private chat about your own library (all books, notes and queue), plus the controls
 // for the public Ask box and the daily spending cap. The server enforces the cap; this page shows it.
 import { useEffect, useRef, useState } from "react";
+import { AnswerText } from "../public/components/AnswerText";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { PublicProfileSettings } from "../lib/types";
@@ -77,7 +78,7 @@ export function DeskAsk() {
             )}
             {msgs.map((m, i) => (
               <div key={i} className={`ask-msg ${m.role}`}>
-                <div className="ask-bubble">{m.content.split(/\n{2,}/).map((p, j) => <p key={j}>{p}</p>)}</div>
+                <div className="ask-bubble">{m.role === "assistant" ? <AnswerText text={m.content} /> : <p>{m.content}</p>}</div>
                 {m.bookIds && m.bookIds.length > 0 && (
                   <div className="ask-books">
                     {m.bookIds.map((id) => {
