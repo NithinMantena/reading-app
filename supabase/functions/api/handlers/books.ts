@@ -324,5 +324,20 @@ export const queueOrder: Handler = async (ctx, _p, body) => {
     const r = await ctx.db.from("books").update({ queue_rank: i + 1 }).eq("owner_id", ctx.ownerId).eq("id", ids[i]);
     if (r.error) throw fromPgError(r.error);
   }
+  // Keep the rest of the wishlist after the given books, in their current order, so a
+  // partial list never leaves two books sharing a rank.
+  const given = new Set(ids);
+  const rest = await ctx.db.from("books").select("id, queue_rank")
+    .eq("owner_id", ctx.ownerId).eq("library_status", "want_to_read").is("archived_at", null)
+    .order("queue_rank", { ascending: true, nullsFirst: false }).order("created_at", { ascending: true }).limit(2000);
+  if (rest.error) throw fromPgError(rest.error);
+  let next = ids.length;
+  for (const row of rest.data ?? []) {
+    if (given.has(row.id)) continue;
+    next += 1;
+    if (row.queue_rank === next) continue;
+    const r = await ctx.db.from("books").update({ queue_rank: next }).eq("owner_id", ctx.ownerId).eq("id", row.id);
+    if (r.error) throw fromPgError(r.error);
+  }
   return { status: 200, body: { ok: true, count: ids.length } };
 };
