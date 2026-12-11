@@ -34,7 +34,7 @@ export default function App() {
         <Route path="queue" element={<Queue />} />
         <Route path="queue/:id" element={<Queue />} />
         <Route path="preferences" element={<Preferences />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/desk" replace />} />
       </Route>
     </Routes>
   );

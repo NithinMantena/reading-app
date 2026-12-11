@@ -73,7 +73,7 @@ export function Library() {
       setAdding(false);
       setForm(fromBook());
       invalidate("books");
-      navigate(`/library/${res.id}`);
+      navigate(`/desk/library/${res.id}`);
     } catch (e) {
       toast.fail(e);
     } finally {
@@ -142,7 +142,7 @@ export function Library() {
                     <div className="row" style={{ flexWrap: "nowrap", alignItems: "center" }}>
                       {b.cover_url ? <img className="cover-sm" style={{ width: 30, height: 44 }} src={b.cover_url} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /> : <span className="cover-sm" style={{ width: 30, height: 44 }} aria-hidden="true" />}
                       <div>
-                        <Link to={`/library/${b.id}`} style={{ fontWeight: 600, color: "var(--ink)" }}>{b.title}</Link>
+                        <Link to={`/desk/library/${b.id}`} style={{ fontWeight: 600, color: "var(--ink)" }}>{b.title}</Link>
                         {b.topics.length > 0 && <div className="small muted">{b.topics.join(" · ")}</div>}
                       </div>
                     </div>
@@ -160,7 +160,7 @@ export function Library() {
       ) : (
         <div className="grid-covers">
           {books.map((b) => (
-            <Link key={b.id} to={`/library/${b.id}`} className="cover-tile">
+            <Link key={b.id} to={`/desk/library/${b.id}`} className="cover-tile">
               <div className="cover">
                 {b.cover_url ? <img src={b.cover_url} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <span className="placeholder">{b.title}</span>}
               </div>

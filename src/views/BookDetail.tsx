@@ -30,7 +30,7 @@ export function BookDetail() {
   useEffect(() => {
     if (error) {
       toast.fail(error);
-      navigate("/library");
+      navigate("/desk/library");
     }
   }, [error, navigate, toast]);
   const tables = useMemo(() => ["books", "reading_sessions"], []);
@@ -96,7 +96,7 @@ export function BookDetail() {
       await api.books.remove(book.id);
       toast.notify("Deleted");
       invalidate("books:all", "books:archived");
-      navigate("/library");
+      navigate("/desk/library");
     } catch (e) {
       toast.fail(e);
     } finally {
@@ -106,7 +106,7 @@ export function BookDetail() {
 
   return (
     <>
-      <p className="small"><Link to="/library">← Library</Link></p>
+      <p className="small"><Link to="/desk/library">← Library</Link></p>
       <div className="two-col">
         <div>
           <div className="cover" style={{ maxWidth: 220 }}>

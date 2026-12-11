@@ -2,11 +2,11 @@ import { NavLink, Link, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 
 const links = [
-  { to: "/", label: "Home", end: true },
-  { to: "/library", label: "Library" },
-  { to: "/discover", label: "Discover" },
-  { to: "/queue", label: "Reading queue" },
-  { to: "/preferences", label: "Preferences" },
+  { to: "/desk", label: "Desk", end: true },
+  { to: "/desk/library", label: "Library" },
+  { to: "/desk/discover", label: "Discover" },
+  { to: "/desk/queue", label: "Reading queue" },
+  { to: "/desk/preferences", label: "Preferences" },
 ];
 
 export function Layout() {
@@ -17,7 +17,7 @@ export function Layout() {
     <>
       <header className="app-header">
         <div className="inner">
-          <Link to="/" className="brand" aria-label="Reading home">
+          <Link to="/desk" className="brand" aria-label="Reading home">
             <span aria-hidden>📖</span> Reading
           </Link>
           <nav className="nav" aria-label="Main">

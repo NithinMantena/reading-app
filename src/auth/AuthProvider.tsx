@@ -67,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session, refreshSettings]);
 
   const signIn = useCallback(async () => {
-    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
+    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`; // root forwards ?code= to /desk
     const { error } = await supabase.auth.signInWithOAuth({ provider: "github", options: { redirectTo } });
     if (error) setError(error.message);
   }, []);

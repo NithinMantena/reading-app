@@ -1,0 +1,97 @@
+// The public site's data contract. Everything here may be shown to anyone on the internet.
+// Shaped on the server by publicSite.ts from an explicit allowlist; never add a field that
+// carries private notes, who recommended a book, why it was added, or owner ids.
+
+export interface PublicProfile {
+  name: string;
+  tagline: string;
+}
+
+export interface PublicBook {
+  /** Stable, URL-safe, unique within the payload. */
+  slug: string;
+  title: string;
+  /** Text after the first colon of the title, split out for display. */
+  subtitle: string | null;
+  authors: string[];
+  cover_url: string | null;
+  isbn: string | null;
+  topics: string[];
+  /** The book's short description (what it is about), not his review. */
+  description: string | null;
+  status: "finished" | "reading";
+  started_on: string | null;
+  finished_on: string | null;
+  /** Year finished, for grouping; null when the finish date is unknown. */
+  finished_year: number | null;
+  times_read: number;
+  /** 0–10, one decimal. Null when unrated. */
+  rating: number | null;
+  /** His published review. Null when there is none or it is a draft. */
+  review_headline: string | null;
+  review: string | null;
+  key_ideas: string[];
+  review_published_at: string | null;
+  favorite: boolean;
+  /** When this book last changed in a way worth announcing (finished or review published). */
+  news_at: string | null;
+}
+
+export interface PublicUpNext {
+  slug: string;
+  rank: number;
+  title: string;
+  subtitle: string | null;
+  authors: string[];
+  cover_url: string | null;
+  topics: string[];
+  description: string | null;
+  added_at: string;
+}
+
+export interface PublicJournalEntry {
+  slug: string;
+  title: string;
+  /** Plain text; blank line between paragraphs. */
+  body: string;
+  excerpt: string;
+  /** Slug of a book in `finished` or `reading_now`, when the entry is about one. */
+  book_slug: string | null;
+  published_at: string;
+}
+
+export interface PublicStats {
+  finished_count: number;
+  finished_this_year: number;
+  average_rating: number | null;
+  reviews_count: number;
+  first_year: number | null;
+}
+
+export interface PublicSite {
+  profile: PublicProfile;
+  reading_now: PublicBook[];
+  finished: PublicBook[];
+  up_next: PublicUpNext[];
+  journal: PublicJournalEntry[];
+  topics: string[];
+  stats: PublicStats;
+  ai_enabled: boolean;
+  generated_at: string;
+}
+
+export interface PublicAskTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface PublicAskRequest {
+  question: string;
+  history?: PublicAskTurn[];
+}
+
+export interface PublicAskResponse {
+  answer: string;
+  /** Slugs of books the answer mentions, for cover chips. */
+  books: string[];
+}

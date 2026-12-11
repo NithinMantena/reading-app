@@ -1,21 +1,54 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
-import App from "./App";
-import { AuthProvider } from "./auth/AuthProvider";
-import { ToastProvider } from "./components/Toast";
-import "./styles.css";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import PublicApp from "./public/PublicApp";
+
+const DeskApp = lazy(() => import("./desk/DeskApp"));
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+/** Old desk links (bot, MCP, bookmarks) used to live at the site root. */
+function LegacyRedirect({ section }: { section: string }) {
+  const { "*": rest } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/desk/${section}${rest ? `/${rest}` : ""}${search}`} replace />;
+}
+
+/** GitHub sign-in returns to the site root with ?code=...; hand it to the desk. */
+function Root() {
+  const { search, hash } = useLocation();
+  const params = new URLSearchParams(search);
+  if (params.has("code") || params.has("error_description") || hash.includes("access_token")) {
+    return <Navigate to={`/desk${search}${hash}`} replace />;
+  }
+  return <PublicApp />;
+}
+
+function DeskFallback() {
+  return (
+    <main className="content">
+      <p className="muted">Loading your desk…</p>
+    </main>
+  );
+}
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter basename={basename}>
-      <ToastProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </ToastProvider>
+      <Routes>
+        <Route
+          path="/desk/*"
+          element={
+            <Suspense fallback={<DeskFallback />}>
+              <DeskApp />
+            </Suspense>
+          }
+        />
+        {(["library", "queue", "discover", "preferences"] as const).map((s) => (
+          <Route key={s} path={`/${s}/*`} element={<LegacyRedirect section={s} />} />
+        ))}
+        <Route path="/*" element={<Root />} />
+      </Routes>
     </BrowserRouter>
   </React.StrictMode>,
 );

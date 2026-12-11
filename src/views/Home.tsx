@@ -45,8 +45,8 @@ export function Home() {
           <p>{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", timeZone: settings?.time_zone })}</p>
         </div>
         <div className="row">
-          <Link className="btn" to="/library">+ Book</Link>
-          <Link className="btn" to="/queue">+ Reading</Link>
+          <Link className="btn" to="/desk/library">+ Book</Link>
+          <Link className="btn" to="/desk/queue">+ Reading</Link>
         </div>
       </div>
 
@@ -58,7 +58,7 @@ export function Home() {
           </div>
           {shelves === null ? <p className="muted">Loading…</p> : dailyEntries.length === 0 ? (
             <Empty title={daily?.activeJob ? "Today's edition is being prepared" : "No daily edition yet"}>
-              <Link to="/discover">Open Discover</Link> to generate editions or review earlier ones.
+              <Link to="/desk/discover">Open Discover</Link> to generate editions or review earlier ones.
             </Empty>
           ) : (
             <div className="stack">
@@ -80,7 +80,7 @@ export function Home() {
                   {e.why_matters && <div className="small muted">{e.why_matters}</div>}
                 </article>
               ))}
-              <Link to="/discover" className="small">All shelves →</Link>
+              <Link to="/desk/discover" className="small">All shelves →</Link>
             </div>
           )}
         </section>
@@ -89,9 +89,9 @@ export function Home() {
           <section className="card">
             <h3>Continue reading</h3>
             {reading === null ? <p className="muted small">Loading…</p> : reading.length === 0 ? (
-              <p className="muted small">Nothing in progress. <Link to="/library">Pick something from your wishlist.</Link></p>
+              <p className="muted small">Nothing in progress. <Link to="/desk/library">Pick something from your wishlist.</Link></p>
             ) : reading.map((b) => (
-              <Link key={b.id} to={`/library/${b.id}`} className="continue-item" style={{ color: "inherit" }}>
+              <Link key={b.id} to={`/desk/library/${b.id}`} className="continue-item" style={{ color: "inherit" }}>
                 {b.cover_url ? <img className="cover-sm" src={b.cover_url} alt="" /> : <div className="cover-sm" />}
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 600, lineHeight: 1.25 }}>{b.title}</div>
@@ -116,7 +116,7 @@ export function Home() {
 
           <section className="card">
             <h3>Queue</h3>
-            <p className="small muted" style={{ margin: 0 }}>{queueCount === null ? "…" : `${queueCount} saved ${queueCount === 1 ? "reading" : "readings"} waiting.`} <Link to="/queue">Open queue</Link></p>
+            <p className="small muted" style={{ margin: 0 }}>{queueCount === null ? "…" : `${queueCount} saved ${queueCount === 1 ? "reading" : "readings"} waiting.`} <Link to="/desk/queue">Open queue</Link></p>
           </section>
         </aside>
       </div>
