@@ -45,6 +45,8 @@ export function mergePreview(site: PublicSite, draft: PreviewDraft): PublicSite 
           review: d.review,
           key_ideas: d.key_ideas,
           review_published_at: d.review_published_at ?? b.review_published_at,
+          // The draft is his own text: it says so itself, whatever the live review is flagged as.
+          review_placeholder: d.review_placeholder ?? b.review_placeholder,
           favorite: d.favorite,
         }
       : b;

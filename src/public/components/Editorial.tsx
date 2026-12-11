@@ -1,7 +1,7 @@
 // The editorial pieces: loud cards for the books that earn emphasis, quiet rows and spines for
 // the rest, and the "pulled off the shelf" entrance for new arrivals.
 import type { CSSProperties, ReactNode } from "react";
-import { byline, clip, featureTier, formatDate, hasReview, type FeatureTier } from "../lib/books";
+import { byline, clip, featureTier, formatDate, hasReview, reviewPath, type FeatureTier } from "../lib/books";
 import { hashString, paletteFromSeed } from "../lib/color";
 import type { PublicBook } from "../types";
 import { Arrow, NewMark } from "./Bits";
@@ -79,7 +79,8 @@ export function FeatureCard({ book, large = false, arrival = false, lean = 0 }: 
   const finished = formatDate(book.finished_on, "month") ?? (book.finished_year ? String(book.finished_year) : null);
   return (
     <Reveal as="li" className={`nn-feature${large ? " nn-feature--large" : ""}${arrival ? " is-arrival" : ""}`} style={{ "--lean": `${lean}deg` } as CSSProperties}>
-      <TLink to={`/books/${book.slug}`} morph className="nn-feature__link">
+      {/* The card's promise is "Read the review", so a reviewed book opens on its review page. */}
+      <TLink to={hasReview(book) ? reviewPath(book.slug) : `/books/${book.slug}`} morph className="nn-feature__link">
         <span className="nn-feature__cover" data-depth="">
           {arrival ? (
             <ShelfPull book={book}>

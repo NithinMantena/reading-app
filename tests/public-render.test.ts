@@ -24,7 +24,7 @@ describe("public site pages", () => {
     expect(html).toContain("On the nightstand");
     expect(html).toContain("Recently finished");
     expect(html).toContain("Reviews and favourites");
-    expect(html).toContain("New review");
+    expect(html).toContain("My best book of");
     expect(html).toContain("From the journal");
     expect(html).toContain("Ask my library");
     expect(html).toContain("The Farmer from Merna");
@@ -45,11 +45,11 @@ describe("public site pages", () => {
     for (const b of FIXTURE.up_next) expect(strip).toContain(`href="/up-next/${b.slug}"`);
   });
 
-  it("leads with the reviewed book and keeps unreviewed books quiet", () => {
+  it("leads with his best-rated book of the year and keeps unreviewed books quiet", () => {
     const html = render("/");
     const lead = html.slice(html.indexOf('class="nn-lead"'), html.indexOf('class="nn-band"'));
-    expect(lead).toContain("The Farmer from Merna");
-    expect(lead).toContain("Placeholder headline");
+    expect(lead).toContain("Thinking, Fast and Slow");
+    expect(lead).toContain("My best book of 2026");
     // A book with no review, favourite mark or high rating is a row, not a card.
     const features = html.slice(html.indexOf('id="nn-features"'), html.indexOf('id="nn-recent"'));
     expect(features).not.toContain("Zero to One");

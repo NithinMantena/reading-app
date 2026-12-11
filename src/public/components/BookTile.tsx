@@ -1,6 +1,6 @@
-import { byline, formatDate, hasReview } from "../lib/books";
+import { byline, formatDate, hasReview, reviewPath } from "../lib/books";
 import type { PublicBook } from "../types";
-import { NewMark } from "./Bits";
+import { Arrow, NewMark } from "./Bits";
 import { TierFlag } from "./Editorial";
 import { Cover } from "./Cover";
 import { RatingMark } from "./Rating";
@@ -40,6 +40,12 @@ export function BookTile({ book, isNew = false, detail = false, flag = false, as
           {detail && book.review_headline && <span className="nn-tile__headline">{book.review_headline}</span>}
         </span>
       </TLink>
+      {reviewed && (
+        <TLink to={reviewPath(book.slug)} className="nn-tile__review" aria-label={`Read the review of ${book.title}`}>
+          Read the review
+          <Arrow />
+        </TLink>
+      )}
     </Reveal>
   );
 }

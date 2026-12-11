@@ -8,7 +8,8 @@ import { Rating } from "../components/Rating";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
 import { Wash } from "../components/Wash";
-import { byline, findBook, formatDate, hasReview, isBookArrival, isFeatured, neighbours, paragraphs, readingMinutes } from "../lib/books";
+import { byline, clip, findBook, formatDate, hasReview, isBookArrival, isFeatured, isPlaceholderReview, neighbours, paragraphs, readingMinutes, reviewPath } from "../lib/books";
+import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
 import type { PublicBook, PublicSite } from "../types";
 import NotFound from "./NotFound";
@@ -114,6 +115,7 @@ function Essay({ book }: { book: PublicBook }) {
         </p>
         <span className="nn-essay__rule" aria-hidden="true" />
       </header>
+      {isPlaceholderReview(book) && <PlaceholderNotice className="nn-ressay__notice" />}
       {standfirst && <p className="nn-essay__standfirst">{standfirst}</p>}
       <div className="nn-essay__grid">
         {opening.length > 0 && (
@@ -147,11 +149,46 @@ function Essay({ book }: { book: PublicBook }) {
           </div>
         )}
       </div>
+      <p className="nn-essay__more">
+        <TLink to={reviewPath(book.slug)} className="nn-more">
+          Open the review on its own page
+          <Arrow />
+        </TLink>
+      </p>
       <p className="nn-essay__end" aria-hidden="true">
         <svg viewBox="0 0 60 12" width="60" height="12" focusable="false">
           <path d="M2 6h18M40 6h18M30 1.5l4.5 4.5L30 10.5 25.5 6z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </p>
+    </section>
+  );
+}
+
+/**
+ * The book page's pointer to a review that lives on its own page: his headline, a few of his
+ * opening words (or the placeholder label when the text is a stand-in) and the way in.
+ */
+function ReviewTeaser({ book }: { book: PublicBook }) {
+  const placeholder = isPlaceholderReview(book);
+  const excerpt = placeholder ? "" : clip(paragraphs(book.review)[0], 240);
+  return (
+    <section className="nn-teaser" aria-labelledby="nn-teaser-title">
+      <p className="nn-eyebrow nn-eyebrow--accent">Review</p>
+      {book.review_headline ? (
+        <h2 id="nn-teaser-title" className="nn-teaser__headline">
+          {book.review_headline}
+        </h2>
+      ) : (
+        <h2 id="nn-teaser-title" className="nn-sr">
+          Review
+        </h2>
+      )}
+      {placeholder && <PlaceholderNotice compact />}
+      {excerpt && <p className="nn-teaser__excerpt">{excerpt}</p>}
+      <TLink to={reviewPath(book.slug)} className="nn-btn">
+        Read the review
+        <Arrow />
+      </TLink>
     </section>
   );
 }
@@ -204,12 +241,19 @@ export default function BookPage({ site }: { site: PublicSite }) {
             {book.rating !== null && <Rating key={book.slug} value={book.rating} />}
             <Dates book={book} />
             <Topics topics={book.topics} />
+            {reviewed && !reading && (
+              <TLink to={reviewPath(book.slug)} className="nn-btn nn-bookhero__review">
+                Read the review
+                <Arrow />
+              </TLink>
+            )}
           </div>
         </div>
       </header>
 
       <div className="nn-wrap nn-book__body">
-        {reviewed && <Essay book={book} />}
+        {/* A finished book carries its review here too; a book still being read points to the review page. */}
+        {reviewed && (reading ? <ReviewTeaser book={book} /> : <Essay book={book} />)}
 
         {!reviewed && book.key_ideas.length > 0 && (
           <section className="nn-ideas" aria-labelledby="nn-ideas-title">

@@ -8,13 +8,19 @@ import { JournalCard } from "../components/JournalCard";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
 import { Wash } from "../components/Wash";
-import { byline, featuredBooks, formatDate, formatRating, hasReview, isArrival, isBookArrival, pickLead, pluralise, starterQuestions, type LeadPick } from "../lib/books";
+import { byline, featuredBooks, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, pickLead, pluralise, reviewPath, starterQuestions, type LeadPick } from "../lib/books";
+import { useReviewDesign } from "../reviews";
+import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
 import type { PublicBook, PublicSite, PublicStats, PublicUpNext } from "../types";
 
 function leadEyebrow(pick: LeadPick, arrival: boolean): string {
   switch (pick.reason) {
+    case "best":
+      return pick.year === new Date().getFullYear() ? `My best book of ${pick.year} so far` : `My best book of ${pick.year}`;
     case "reviewed":
+      if (isPlaceholderReview(pick.book)) return pick.book.status === "reading" ? "Reading now · review to come" : "Review to come";
+      if (pick.book.status === "reading") return "Reading now · latest review";
       return arrival ? "New review" : "Latest review";
     case "favorite":
       return arrival ? "Just finished · a favourite" : "A favourite";
@@ -41,6 +47,8 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
   const finished = book ? formatDate(book.finished_on, "short") : null;
   const authors = book ? byline(book.authors) : "";
   const reviewed = book ? hasReview(book) : false;
+  // A book with a bespoke review design may lend the front page its motif. Loaded on the side.
+  const Flourish = useReviewDesign(reviewed ? book?.slug : null).design?.LeadFlourish;
   const counts = [
     site.finished.length ? pluralise(site.finished.length, "book") + " finished" : "",
     site.reading_now.length ? `${site.reading_now.length} in progress` : "",
@@ -60,7 +68,15 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
         {book && pick && (
           <div className="nn-lead__story">
             <div className="nn-lead__book" data-depth="">
-              <Book3D book={book} to={`/books/${book.slug}`} isNew={arrival} arriving={arriving} stamp={finished ? `Finished ${finished}` : null} />
+              <div className={`nn-lead__stage${arriving ? "" : " nn-lead__stage--lift"}`}>
+                {Flourish && (
+                  <span className="nn-lead__flourish" aria-hidden="true">
+                    <Flourish book={book} />
+                  </span>
+                )}
+                <Book3D book={book} to={`/books/${book.slug}`} isNew={arrival} arriving={arriving} stamp={finished ? `Finished ${finished}` : null} />
+                <span className="nn-lead__sweep" aria-hidden="true" />
+              </div>
             </div>
             <div className="nn-lead__text">
               <p className="nn-eyebrow nn-eyebrow--accent nn-lead__eyebrow">{leadEyebrow(pick, arrival)}</p>
@@ -70,6 +86,7 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
               {book.subtitle && <p className="nn-lead__subtitle">{book.subtitle}</p>}
               {authors && <p className="nn-lead__author">by {authors}</p>}
               {book.review_headline && <p className="nn-lead__headline">{book.review_headline}</p>}
+              {reviewed && isPlaceholderReview(book) && <PlaceholderNotice compact className="nn-lead__placeholder" />}
               {!reviewed && <AboutBlurb text={book.description} max={280} className="nn-lead__about" />}
               <div className="nn-lead__row">
                 {book.rating !== null && (
@@ -81,7 +98,7 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
                     </span>
                   </p>
                 )}
-                <TLink to={`/books/${book.slug}`} className="nn-btn">
+                <TLink to={reviewed ? reviewPath(book.slug) : `/books/${book.slug}`} className="nn-btn">
                   {reviewed ? "Read the review" : "Open the book"}
                   <Arrow />
                 </TLink>
@@ -296,7 +313,7 @@ function AskInvite({ site }: { site: PublicSite }) {
 export default function Home({ site }: { site: PublicSite }) {
   const { now } = useSiteState();
   useTitle(null);
-  const pick = useMemo(() => pickLead(site), [site]);
+  const pick = useMemo(() => pickLead(site, now), [site, now]);
   const leadSlug = pick?.book.slug;
   const features = useMemo(() => featuredBooks(site.finished).filter((b) => b.slug !== leadSlug).slice(0, 5), [site, leadSlug]);
   const { recent, rest } = useMemo(() => {

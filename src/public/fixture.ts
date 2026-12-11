@@ -9,6 +9,36 @@ export const FIXTURE: PublicSite = {
   },
   "reading_now": [
     {
+      "slug": "chip-war",
+      "title": "Chip War",
+      "subtitle": "The Fight for the World's Most Critical Technology",
+      "authors": [
+        "Chris Miller"
+      ],
+      "cover_url": "https://covers.openlibrary.org/b/id/12968901-M.jpg",
+      "isbn": null,
+      "topics": [
+        "Technology",
+        "History",
+        "Economics",
+        "Politics"
+      ],
+      "description": null,
+      "status": "reading",
+      "started_on": "2026-12-01",
+      "finished_on": null,
+      "finished_year": null,
+      "times_read": 1,
+      "rating": null,
+      "review_headline": "A review page in progress",
+      "review": "This is placeholder text, not a review. It marks where the review will go once it has been written.\n\nNithin is still reading this book. When his review is ready, it will replace this text.",
+      "key_ideas": [],
+      "review_published_at": "2026-12-11T12:00:00Z",
+      "review_placeholder": true,
+      "favorite": false,
+      "news_at": "2026-12-11T12:00:00Z"
+    },
+    {
       "slug": "the-coming-wave",
       "title": "The Coming Wave",
       "subtitle": "Technology, Power, and the Twenty-first Century's Greatest Dilemma",

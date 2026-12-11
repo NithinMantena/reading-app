@@ -232,7 +232,21 @@ describe("editorial emphasis", () => {
     expect(pickLead({ finished: [quiet], reading_now: [] })).toMatchObject({ reason: "finished", book: { slug: "quiet" } });
     expect(pickLead({ finished: [], reading_now: [book({ slug: "r", status: "reading" })] })?.reason).toBe("reading");
     expect(pickLead({ finished: [], reading_now: [] })).toBeNull();
-    expect(pickLead(FIXTURE)?.book.slug).toBe("the-farmer-from-merna");
+    expect(pickLead(FIXTURE, Date.parse("2026-12-11T12:00:00Z"))?.book.slug).toBe("thinking-fast-and-slow");
+  });
+
+  it("leads with the best-rated book of the year, keeps it on ties, and uses last year's until this year has one", () => {
+    const now = Date.parse("2026-12-11T12:00:00Z");
+    const early = book({ slug: "early", rating: 9.5, finished_on: "2026-02-01", finished_year: 2026 });
+    const tie = book({ slug: "tie", rating: 9.5, finished_on: "2026-11-01", finished_year: 2026 });
+    const higher = book({ slug: "higher", rating: 10, finished_on: "2026-12-01", finished_year: 2026 });
+    const lastYear = book({ slug: "last-year", rating: 10, finished_on: "2025-06-15", finished_year: 2025 });
+    const undated = book({ slug: "undated", rating: 10, finished_on: null, finished_year: null });
+    expect(pickLead({ finished: [tie, early, lastYear, undated], reading_now: [] }, now)).toMatchObject({ reason: "best", year: 2026, book: { slug: "early" } });
+    expect(pickLead({ finished: [tie, early, higher], reading_now: [] }, now)?.book.slug).toBe("higher");
+    expect(pickLead({ finished: [lastYear, book({ slug: "unrated-2026", finished_year: 2026, finished_on: "2026-03-01" })], reading_now: [] }, now)).toMatchObject({ reason: "best", year: 2025, book: { slug: "last-year" } });
+    const chip = book({ slug: "chip-war", status: "reading", review: "Placeholder", review_placeholder: true, review_published_at: "2026-12-11T20:00:00Z" });
+    expect(pickLead({ finished: [early], reading_now: [chip] }, now)?.book.slug).toBe("early");
   });
 
   it("treats the last sixty days as a new arrival", () => {

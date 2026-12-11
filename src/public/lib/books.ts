@@ -66,8 +66,21 @@ export function timesReadLabel(times: number): string | null {
   return `Read ${words[times - 3] ?? String(times)} times`;
 }
 
+/** A published review exists. True for finished books and for books still being read. */
 export function hasReview(book: Pick<PublicBook, "review" | "review_headline">): boolean {
   return Boolean(book.review?.trim() || book.review_headline?.trim());
+}
+
+/** Where a book's review lives: its own page, apart from the book's facts. */
+export function reviewPath(slug: string): string {
+  return `/books/${slug}/review`;
+}
+
+/** The visible label for a published review whose text is a stand-in until he writes the real one. */
+export const PLACEHOLDER_LABEL = "Placeholder text. Nithin's review is coming.";
+
+export function isPlaceholderReview(book: Pick<PublicBook, "review_placeholder">): boolean {
+  return book.review_placeholder === true;
 }
 
 const DAY = 86_400_000;
@@ -261,22 +274,48 @@ export function isBookArrival(book: Pick<PublicBook, "status" | "finished_on" | 
   return isArrival(book.finished_on, now) || isArrival(book.review_published_at, now) || isArrival(book.news_at, now);
 }
 
-export type LeadReason = "reviewed" | "favorite" | "top" | "finished" | "reading";
+export type LeadReason = "best" | "reviewed" | "favorite" | "top" | "finished" | "reading";
 
 export interface LeadPick {
   book: PublicBook;
   reason: LeadReason;
+  /** For "best": the year it is the best-rated book of. */
+  year?: number;
 }
 
 /**
- * The home page's lead story: the most recently reviewed book; until one exists, the most recent
- * favourite or top-rated finish; then the latest finish; then whatever is being read.
+ * The home page's lead story, which should rarely change (his rule, Dec 11): the best-rated
+ * book finished this year. Before anything is rated this year, last rated year's best keeps
+ * the spot. Ties go to a favourite, then a written review, then whichever finished first, so a
+ * later book only takes over by rating higher. With no ratings at all: the latest written
+ * review, then a placeholder review page, then a favourite or top-rated finish, then the latest
+ * finish, then whatever is being read.
  */
-export function pickLead(site: Pick<PublicSite, "finished" | "reading_now">): LeadPick | null {
-  const reviewed = site.finished
+export function pickLead(site: Pick<PublicSite, "finished" | "reading_now">, now: number = Date.now()): LeadPick | null {
+  const rated = site.finished.filter((b) => b.rating !== null && b.finished_year !== null);
+  if (rated.length) {
+    const thisYear = new Date(now).getFullYear();
+    const years = [...new Set(rated.map((b) => b.finished_year as number))].filter((y) => y <= thisYear).sort((a, b) => b - a);
+    const year = years[0];
+    if (year !== undefined) {
+      const best = rated
+        .filter((b) => b.finished_year === year)
+        .sort(
+          (a, b) =>
+            (b.rating as number) - (a.rating as number) ||
+            Number(b.favorite) - Number(a.favorite) ||
+            Number(hasReview(b) && !isPlaceholderReview(b)) - Number(hasReview(a) && !isPlaceholderReview(a)) ||
+            (a.finished_on ?? "9999").localeCompare(b.finished_on ?? "9999") ||
+            a.slug.localeCompare(b.slug),
+        )[0];
+      if (best) return { book: best, reason: "best", year };
+    }
+  }
+  const reviewed = [...site.finished, ...site.reading_now]
     .map((book, i) => ({ book, i }))
     .filter((x) => hasReview(x.book))
-    .sort((a, b) => time(b.book.review_published_at) - time(a.book.review_published_at) || a.i - b.i)[0];
+    // A written review always leads a placeholder; within each, the newest first.
+    .sort((a, b) => Number(isPlaceholderReview(a.book)) - Number(isPlaceholderReview(b.book)) || time(b.book.review_published_at) - time(a.book.review_published_at) || a.i - b.i)[0];
   if (reviewed) return { book: reviewed.book, reason: "reviewed" };
   const standout = site.finished.find((b) => b.favorite || (b.rating !== null && b.rating >= FEATURE_RATING));
   if (standout) return { book: standout, reason: standout.favorite ? "favorite" : "top" };

@@ -3,8 +3,10 @@ import { useParams } from "react-router-dom";
 import { mergePreview, readPreview } from "../preview";
 import { useTitle } from "../site";
 import type { PublicSite } from "../types";
+import { findBook, hasReview } from "../lib/books";
 import BookPage from "./Book";
 import { JournalEntryPage } from "./Journal";
+import ReviewPage from "./Review";
 
 const DESK = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/desk`;
 
@@ -19,6 +21,15 @@ function Banner({ back }: { back: string }) {
       </a>
     </div>
   );
+}
+
+/**
+ * A finished book carries its review on the book page. A book still being read only teases it
+ * there, so its draft is previewed on the review page, where the words actually show.
+ */
+function BookDraft({ site, slug }: { site: PublicSite; slug: string }) {
+  const book = findBook(site, slug);
+  return book && book.status === "reading" && hasReview(book) ? <ReviewPage site={site} /> : <BookPage site={site} />;
 }
 
 /** /preview/books/:slug and /preview/journal/:slug: the public page with the desk's draft laid over it. */
@@ -42,7 +53,7 @@ export default function PreviewPage({ site }: { site: PublicSite }) {
   return (
     <>
       <Banner back={draft.kind === "book" ? DESK : `${DESK}/journal`} />
-      {draft.kind === "book" ? <BookPage site={merged} /> : <JournalEntryPage site={merged} />}
+      {draft.kind === "book" ? <BookDraft site={merged} slug={draft.book.slug} /> : <JournalEntryPage site={merged} />}
     </>
   );
 }
