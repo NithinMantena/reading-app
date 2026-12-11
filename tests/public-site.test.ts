@@ -1,6 +1,6 @@
 /// <reference path="../supabase/functions/_shared/deno.d.ts" />
 import { describe, expect, it, vi } from "vitest";
-import { profileSettings, shapePublicSite, slugify, splitTitle, UP_NEXT_LIMIT, type BookRow, type JournalRow } from "../supabase/functions/_shared/publicSite";
+import { profileSettings, PUBLIC_BOOK_COLUMNS, shapePublicSite, slugify, splitTitle, UP_NEXT_LIMIT, type BookRow, type JournalRow } from "../supabase/functions/_shared/publicSite";
 import { estimateUsd, localDay, parseAnswer, parseAsk, publicLibraryText, runAsk, systemPrompt } from "../supabase/functions/_shared/ask";
 import { throttle } from "../supabase/functions/api/handlers/public";
 
@@ -281,5 +281,13 @@ describe("visitor Ask model", () => {
   it("prices Haiku 5.5 well under Haiku 4.5", async () => {
     const { estimateUsd } = await import("../supabase/functions/_shared/ask");
     expect(estimateUsd("claude-haiku-5-5", "x".repeat(3000), "q")).toBeLessThan(estimateUsd("claude-haiku-4-5", "x".repeat(3000), "q"));
+  });
+});
+
+describe("public book columns", () => {
+  it("selects the placeholder flag and never a private field", () => {
+    const cols: readonly string[] = PUBLIC_BOOK_COLUMNS;
+    expect(cols).toContain("review_placeholder");
+    for (const priv of ["why_read", "recommended_by", "notes", "owner_id"]) expect(cols).not.toContain(priv);
   });
 });

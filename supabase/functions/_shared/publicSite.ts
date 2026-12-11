@@ -283,3 +283,10 @@ export function shapePublicSite({ books, journal, profile, aiAvailable, now = ne
     generated_at: now.toISOString(),
   };
 }
+
+/** The only book columns the public payload reads. Private fields (why_read, recommended_by, notes) are never selected. */
+export const PUBLIC_BOOK_COLUMNS = [
+  "id", "title", "authors", "isbn", "topics", "cover_url", "description", "library_status", "archived_at",
+  "public_hidden", "review_headline", "review", "key_ideas", "review_published_at", "review_placeholder", "favorite", "queue_rank",
+  "created_at", "updated_at", "started_on", "finished_on", "rating",
+] as const;

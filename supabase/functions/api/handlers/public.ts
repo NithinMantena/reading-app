@@ -4,15 +4,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Handler } from "../index.ts";
 import { serviceClient } from "../../_shared/auth.ts";
 import { ApiError } from "../../_shared/http.ts";
-import { shapePublicSite, profileSettings, type BookRow, type JournalRow } from "../../_shared/publicSite.ts";
+import { PUBLIC_BOOK_COLUMNS, shapePublicSite, profileSettings, type BookRow, type JournalRow } from "../../_shared/publicSite.ts";
 import { aiAvailable, localDay, parseAsk, publicLibraryText, runAsk } from "../../_shared/ask.ts";
 import type { PublicSite } from "../../_shared/publicTypes.ts";
 
-const BOOK_COLUMNS = [
-  "id", "title", "authors", "isbn", "topics", "cover_url", "description", "library_status", "archived_at",
-  "public_hidden", "review_headline", "review", "key_ideas", "review_published_at", "favorite", "queue_rank",
-  "created_at", "updated_at", "started_on", "finished_on", "rating",
-].join(",");
+const BOOK_COLUMNS = PUBLIC_BOOK_COLUMNS.join(",");
 
 export interface OwnerInfo { ownerId: string; timeZone: string; profile: unknown }
 
