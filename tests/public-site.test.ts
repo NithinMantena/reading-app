@@ -248,3 +248,23 @@ describe("duplicate merge", () => {
     expect(site.finished[0]).toMatchObject({ rating: 9, cover_url: "https://covers.openlibrary.org/b/id/5-M.jpg", description: "About it", times_read: 2 });
   });
 });
+
+describe("visitor Ask model", () => {
+  it("uses Haiku 5.5 for visitors on Anthropic and the saved helper elsewhere", async () => {
+    const { askModelName } = await import("../supabase/functions/_shared/ask");
+    expect(askModelName("public", "anthropic", "claude-haiku-4-5")).toBe("claude-haiku-5-5");
+    expect(askModelName("desk", "anthropic", "claude-haiku-4-5")).toBe("claude-haiku-4-5");
+    expect(askModelName("public", "google", "gemini-3.8-flash")).toBe("gemini-3.8-flash");
+  });
+  it("sends effort and turns thinking off for Haiku 5.5, not for Haiku 4.5", async () => {
+    const { anthropicSupportsEffort, anthropicThinkingOff } = await import("../supabase/functions/_shared/pipeline/llm");
+    expect(anthropicSupportsEffort("claude-haiku-5-5")).toBe(true);
+    expect(anthropicSupportsEffort("claude-haiku-4-5")).toBe(false);
+    expect(anthropicThinkingOff("claude-haiku-5-5", "low")).toBe(true);
+    expect(anthropicThinkingOff("claude-opus-5", "low")).toBe(false);
+  });
+  it("prices Haiku 5.5 well under Haiku 4.5", async () => {
+    const { estimateUsd } = await import("../supabase/functions/_shared/ask");
+    expect(estimateUsd("claude-haiku-5-5", "x".repeat(3000), "q")).toBeLessThan(estimateUsd("claude-haiku-4-5", "x".repeat(3000), "q"));
+  });
+});

@@ -33,9 +33,17 @@ export interface TextModel {
   complete(req: TextRequest, ledger: CostLedger): Promise<TextResult>;
 }
 
-/** Effort is accepted by Opus, Sonnet and Fable-class models; Haiku 4.5 rejects it. */
+/** Effort is accepted by Opus, Sonnet, Fable-class models and Haiku 5.5; Haiku 4.5 rejects it. */
 export function anthropicSupportsEffort(model: string): boolean {
-  return /opus|sonnet|fable|mythos/i.test(model);
+  return /opus|sonnet|fable|mythos|haiku-5/i.test(model);
+}
+
+/**
+ * Haiku 5.5 thinks by default and its thinking counts against max_tokens. For short answers we
+ * turn it off, which it accepts at effort high or below.
+ */
+export function anthropicThinkingOff(model: string, effort?: Effort): boolean {
+  return /haiku-5/i.test(model) && effort !== undefined && ["low", "medium", "high"].includes(effort);
 }
 
 export class AnthropicText implements TextModel {
@@ -50,6 +58,7 @@ export class AnthropicText implements TextModel {
       model: this.model,
       max_tokens: req.maxTokens,
       ...(req.effort && anthropicSupportsEffort(this.model) ? { output_config: { effort: req.effort } } : {}),
+      ...(anthropicThinkingOff(this.model, req.effort) ? { thinking: { type: "disabled" as const } } : {}),
       system: req.cacheSystem ? [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }] : req.system,
       messages: [{ role: "user", content: req.user }],
     });

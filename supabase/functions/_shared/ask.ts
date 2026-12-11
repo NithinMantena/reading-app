@@ -18,6 +18,13 @@ export const ANSWER_TOKENS = 700;
 
 export type Surface = "public" | "desk";
 
+/** Visitors' questions run on the current Haiku when the provider is Anthropic. */
+export const PUBLIC_ANTHROPIC_MODEL = "claude-haiku-5-5";
+
+export function askModelName(surface: Surface, provider: string, helper: string): string {
+  return surface === "public" && provider === "anthropic" ? PUBLIC_ANTHROPIC_MODEL : helper;
+}
+
 export interface AskInput {
   question: string;
   history: PublicAskTurn[];
@@ -158,7 +165,7 @@ export async function runAsk(deps: AskDeps): Promise<{ answer: string; books: st
   if (!model) {
     const setup = await loadModelSetup(deps.db);
     if (!providerReady(setup)) throw new ApiError(503, "ai_unavailable", "Ask is not available right now");
-    model = makeTextModel(setup.config.provider, setup.config.helper, setup.keys[setup.config.provider]!);
+    model = makeTextModel(setup.config.provider, askModelName(deps.surface, setup.config.provider, setup.config.helper), setup.keys[setup.config.provider]!);
   }
   const system = systemPrompt(deps.surface, deps.library);
   const user = userPrompt(deps.input);
