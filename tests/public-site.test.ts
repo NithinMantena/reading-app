@@ -235,3 +235,16 @@ describe("ask my library", () => {
     expect(throttle("1.2.3.4", t0 + 11 * 60_000)).toBe(true);
   });
 });
+
+describe("duplicate merge", () => {
+  it("fills a missing cover from the other copy", () => {
+    const site = shapePublicSite({
+      books: [
+        book({ title: "Dup", authors: ["X"], isbn: "9781111111111", rating: 9, cover_url: null }),
+        book({ title: "Dup", authors: ["X"], isbn: "9781111111111", cover_url: "https://covers.openlibrary.org/b/id/5-M.jpg", description: "About it" }),
+      ],
+      journal: [], profile: null, aiAvailable: false, now: new Date("2026-12-11T00:00:00Z"),
+    });
+    expect(site.finished[0]).toMatchObject({ rating: 9, cover_url: "https://covers.openlibrary.org/b/id/5-M.jpg", description: "About it", times_read: 2 });
+  });
+});

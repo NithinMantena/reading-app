@@ -1,0 +1,162 @@
+// Journal: short notes and essays. Drafts stay private; a published entry appears on the public journal.
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { api } from "../lib/api";
+import type { JournalEntry } from "../lib/types";
+import { useQuery, invalidate } from "../lib/cache";
+import { queries } from "../lib/queries";
+import { useToast } from "../components/Toast";
+import { Badge, Empty } from "../components/ui";
+import { fmtDate } from "../lib/format";
+import { publicJournalEntryUrl } from "./publicLinks";
+
+const listKey = (archived: boolean) => `journal:${archived ? "archived" : "active"}`;
+
+export function JournalList() {
+  const [archived, setArchived] = useState(false);
+  const { data, error } = useQuery(listKey(archived), () => api.journal.list(archived));
+  const books = useQuery(queries.books.key, queries.books.fetch).data?.items ?? [];
+  const titleOf = (id: string | null) => (id ? books.find((b) => b.id === id)?.title : undefined);
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Journal</h1>
+          <p>Notes and short essays. Drafts stay private until you publish them.</p>
+        </div>
+        <div className="row">
+          <button className="btn ghost sm" onClick={() => setArchived((a) => !a)}>{archived ? "Show current" : "Show archived"}</button>
+          <Link className="btn primary" to="/desk/journal/new">New entry</Link>
+        </div>
+      </div>
+      {error ? <p className="muted">Couldn't load the journal.</p> : !data ? <p className="muted">Loading…</p> : data.items.length === 0 ? (
+        <Empty title={archived ? "No archived entries" : "No journal entries yet"}>
+          {archived ? null : <>Write about a book, an idea, or what you're reading this month.</>}
+        </Empty>
+      ) : (
+        <ul className="journal-list">
+          {data.items.map((e) => (
+            <li key={e.id} className="card journal-item">
+              <Link to={`/desk/journal/${e.id}`} className="journal-item-title">{e.title || "Untitled"}</Link>
+              <div className="row small muted">
+                <span>{fmtDate(e.published_at ?? e.created_at)}</span>
+                {e.published_at ? <Badge tone="green">Published</Badge> : <Badge>Draft</Badge>}
+                {titleOf(e.book_id) && <span>· {titleOf(e.book_id)}</span>}
+              </div>
+              {e.body && <p className="journal-item-excerpt">{e.body.slice(0, 220)}{e.body.length > 220 ? "…" : ""}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+export function JournalEditor() {
+  const { id } = useParams();
+  const isNew = !id || id === "new";
+  const nav = useNavigate();
+  const toast = useToast();
+  const { data: entry, refresh } = useQuery(isNew ? null : `journal:entry:${id}`, () => api.journal.get(id!));
+  const books = useQuery(queries.books.key, queries.books.fetch).data?.items ?? [];
+  const bookOptions = useMemo(() => books.filter((b) => !b.archived_at).sort((a, b) => a.title.localeCompare(b.title)), [books]);
+
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [bookId, setBookId] = useState<string>("");
+  const [loadedVersion, setLoadedVersion] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (entry && entry.version !== loadedVersion) {
+      setTitle(entry.title);
+      setBody(entry.body ?? "");
+      setBookId(entry.book_id ?? "");
+      setLoadedVersion(entry.version);
+    }
+  }, [entry, loadedVersion]);
+
+  const dirty = isNew ? title.trim() !== "" || body.trim() !== "" : !!entry && (title !== entry.title || body !== (entry.body ?? "") || bookId !== (entry.book_id ?? ""));
+  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
+
+  const save = async (extra: Record<string, unknown> = {}, done?: string) => {
+    if (!title.trim()) { toast.notify("Give the entry a title first."); return; }
+    setBusy(true);
+    try {
+      const fields = { title: title.trim(), body, book_id: bookId || null, ...extra };
+      let saved: JournalEntry;
+      if (isNew) {
+        saved = await api.journal.create(fields);
+        invalidate("journal");
+        nav(`/desk/journal/${saved.id}`, { replace: true });
+      } else {
+        saved = await api.journal.patch(entry!.id, { ...fields, version: entry!.version });
+        invalidate("journal");
+        await refresh();
+      }
+      if (done) toast.notify(done);
+    } catch (e) {
+      toast.fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const archive = async (on: boolean) => {
+    if (!entry) return;
+    setBusy(true);
+    try {
+      await api.journal.patch(entry.id, { archived: on, version: entry.version });
+      invalidate("journal");
+      if (on) nav("/desk/journal"); else await refresh();
+    } catch (e) { toast.fail(e); } finally { setBusy(false); }
+  };
+
+  if (!isNew && !entry) return <p className="muted">Loading…</p>;
+  const published = !!entry?.published_at;
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <Link to="/desk/journal" className="small">← Journal</Link>
+          <h1>{isNew ? "New entry" : "Edit entry"}</h1>
+        </div>
+        <div className="row">
+          {published ? <Badge tone="green">Published {fmtDate(entry!.published_at)}</Badge> : !isNew && <Badge>Draft</Badge>}
+          {published && <a className="btn ghost sm" href={publicJournalEntryUrl(entry!.title)} target="_blank" rel="noreferrer">View public page ↗</a>}
+        </div>
+      </div>
+      <div className="card journal-editor">
+        <div className="field">
+          <label htmlFor="j-title">Title</label>
+          <input id="j-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} placeholder="What's this about?" />
+        </div>
+        <div className="field">
+          <label htmlFor="j-book">About a book (optional)</label>
+          <select id="j-book" value={bookId} onChange={(e) => setBookId(e.target.value)}>
+            <option value="">No book</option>
+            {bookOptions.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="j-body">Entry <span className="muted small">({words} words)</span></label>
+          <textarea id="j-body" className="journal-body" value={body} onChange={(e) => setBody(e.target.value)} rows={16} maxLength={40000} placeholder="Write in your own words. Blank lines start a new paragraph." />
+        </div>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <div className="row">
+            <button className="btn" disabled={busy || (!dirty && !isNew)} onClick={() => void save({}, isNew ? "Draft saved" : "Saved")}>{isNew ? "Save draft" : "Save changes"}</button>
+            {!published ? (
+              <button className="btn primary" disabled={busy} onClick={() => void save({ published: true }, "Published to your public journal")}>Publish</button>
+            ) : (
+              <button className="btn" disabled={busy} onClick={() => void save({ published: false }, "Unpublished; it's a draft again")}>Unpublish</button>
+            )}
+          </div>
+          {!isNew && (entry!.archived_at
+            ? <button className="btn ghost sm" disabled={busy} onClick={() => void archive(false)}>Restore</button>
+            : <button className="btn ghost sm" disabled={busy} onClick={() => void archive(true)}>Archive</button>)}
+        </div>
+      </div>
+    </>
+  );
+}

@@ -10,6 +10,7 @@ import { getCached, invalidate, useQuery } from "../lib/cache";
 import { queries } from "../lib/queries";
 import { Badge, Modal, RatingInput, StatusBadge } from "../components/ui";
 import { BookForm, fromBook, toPayload, type BookFormValues } from "../components/BookForm";
+import { PublicPanel } from "../desk/PublicPanel";
 
 export function BookDetail() {
   const { id = "" } = useParams();
@@ -143,6 +144,10 @@ export function BookDetail() {
             {book.library_status !== "want_to_read" && <button className="btn ghost" disabled={busy} onClick={() => void setStatus("want_to_read")}>Back to want to read</button>}
             <button className="btn" onClick={() => { setForm(fromBook(book)); setEditing(true); }}>Edit</button>
           </div>
+
+          {!book.archived_at && (
+            <PublicPanel book={book} onSaved={async () => { await refresh(); invalidate("books:all", "books:archived"); }} />
+          )}
 
           {(book.why_read || book.recommended_by) && (
             <div className="card">

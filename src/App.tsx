@@ -9,6 +9,9 @@ import { BookDetail } from "./views/BookDetail";
 import { Discover } from "./views/Discover";
 import { Queue } from "./views/Queue";
 import { Preferences } from "./views/Preferences";
+import { Wishlist } from "./desk/Wishlist";
+import { JournalList, JournalEditor } from "./desk/Journal";
+import { DeskAsk } from "./desk/DeskAsk";
 
 export default function App() {
   const { status, settings } = useAuth();
@@ -34,6 +37,10 @@ export default function App() {
         <Route path="queue" element={<Queue />} />
         <Route path="queue/:id" element={<Queue />} />
         <Route path="preferences" element={<Preferences />} />
+        <Route path="wishlist" element={<Wishlist />} />
+        <Route path="journal" element={<JournalList />} />
+        <Route path="journal/:id" element={<JournalEditor />} />
+        <Route path="ask" element={<DeskAsk />} />
         <Route path="*" element={<Navigate to="/desk" replace />} />
       </Route>
     </Routes>

@@ -2,7 +2,7 @@
 // OpenClaw bot share one set of business rules.
 import { API_BASE, SUPABASE_URL, supabase } from "./supabase";
 import type {
-  Book, FeedbackEvent, GenerationConfig, IntegrationToken, Job, JobDetail, ModelSettings, ModelSettingsUpdate, Paged, Reading, ReadingSession, Settings, Shelf, Batch,
+  AiUsage, Book, DeskAskAnswer, FeedbackEvent, JournalEntry, PublicProfileSettings, GenerationConfig, IntegrationToken, Job, JobDetail, ModelSettings, ModelSettingsUpdate, Paged, Reading, ReadingSession, Settings, Shelf, Batch,
 } from "./types";
 
 export class ApiClientError extends Error {
@@ -60,6 +60,27 @@ export const api = {
       call<{ session: ReadingSession; book: Book }>("POST", `/books/${id}/sessions`, body, { idempotent: true }),
     patchSession: (id: string, body: Record<string, unknown>) =>
       call<{ session: ReadingSession; book: Book }>("PATCH", `/reading-sessions/${id}`, body),
+    /** Set the wishlist order: ids in reading order, first = next up. */
+    queueOrder: (ids: string[]) => call<{ ok: boolean; count: number }>("PUT", "/books/queue-order", { ids }),
+  },
+
+  journal: {
+    list: (archived = false) => call<Paged<JournalEntry>>("GET", `/journal${qs({ archived: archived || undefined })}`),
+    get: (id: string) => call<JournalEntry>("GET", `/journal/${id}`),
+    create: (body: Record<string, unknown>) => call<JournalEntry>("POST", "/journal", body, { idempotent: true }),
+    patch: (id: string, body: Record<string, unknown>) => call<JournalEntry>("PATCH", `/journal/${id}`, body),
+    remove: (id: string) => call<{ deleted: boolean }>("DELETE", `/journal/${id}`),
+  },
+
+  ai: {
+    ask: (question: string, history: { role: "user" | "assistant"; content: string }[] = []) =>
+      call<DeskAskAnswer>("POST", "/ask", { question, history }),
+    usage: () => call<AiUsage>("GET", "/ai-usage"),
+  },
+
+  publicProfile: {
+    get: () => call<PublicProfileSettings>("GET", "/public-profile"),
+    patch: (body: Partial<PublicProfileSettings>) => call<PublicProfileSettings>("PATCH", "/public-profile", body),
   },
 
   readings: {

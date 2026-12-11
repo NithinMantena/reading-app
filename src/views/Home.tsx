@@ -22,6 +22,12 @@ export function Home() {
     () => (books.data ? filterBooks(books.data.items, { status: "reading", sort: "updated", asc: false }).slice(0, 6) : null),
     [books.data],
   );
+  const toReview = useMemo(
+    () => (books.data ? books.data.items
+      .filter((b) => b.library_status === "finished" && !b.archived_at && !b.review_published_at && !b.public_hidden)
+      .sort((a, b) => (b.finished_on ?? "").localeCompare(a.finished_on ?? "")) : null),
+    [books.data],
+  );
   const shelves = recs.data?.shelves ?? null;
   const queueCount = readings.data ? readings.data.items.filter((r) => r.queue_status === "saved").length : null;
 
@@ -99,6 +105,26 @@ export function Home() {
                 </div>
               </Link>
             ))}
+          </section>
+
+          <section className="card">
+            <h3>Reviews to write</h3>
+            {toReview === null ? <p className="muted small">Loading…</p> : toReview.length === 0 ? (
+              <p className="muted small">Every finished book has a published review.</p>
+            ) : (
+              <>
+                <p className="small muted" style={{ marginTop: 0 }}>{toReview.length} finished {toReview.length === 1 ? "book shows" : "books show"} “No review yet” on your public site.</p>
+                {toReview.slice(0, 4).map((b) => (
+                  <Link key={b.id} to={`/desk/library/${b.id}`} className="continue-item" style={{ color: "inherit" }}>
+                    {b.cover_url ? <img className="cover-sm" src={b.cover_url} alt="" /> : <div className="cover-sm" />}
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, lineHeight: 1.25 }}>{b.title}</div>
+                      <div className="small muted">{b.review ? "Draft saved" : "Not started"}{b.finished_on ? ` · finished ${fmtDate(b.finished_on)}` : ""}</div>
+                    </div>
+                  </Link>
+                ))}
+              </>
+            )}
           </section>
 
           {deeper && (

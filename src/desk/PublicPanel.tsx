@@ -1,0 +1,122 @@
+// "On my public page" panel for one book. Everything typed here is the owner's own words:
+// no AI drafting, no prefill. A review is only public once Publish is pressed.
+import { useEffect, useState } from "react";
+import { api } from "../lib/api";
+import type { Book } from "../lib/types";
+import { useToast } from "../components/Toast";
+import { ChipsInput } from "../components/ui";
+import { fmtDate } from "../lib/format";
+import { publicBookUrl } from "./publicLinks";
+
+type Draft = { review_headline: string; review: string; key_ideas: string[] };
+const fromBook = (b: Book): Draft => ({ review_headline: b.review_headline ?? "", review: b.review ?? "", key_ideas: b.key_ideas ?? [] });
+const same = (a: Draft, b: Draft) => a.review_headline === b.review_headline && a.review === b.review && a.key_ideas.join("\u0001") === b.key_ideas.join("\u0001");
+
+export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Promise<unknown> | void }) {
+  const toast = useToast();
+  const [draft, setDraft] = useState<Draft>(() => fromBook(book));
+  const [busy, setBusy] = useState(false);
+  const saved = fromBook(book);
+  const dirty = !same(draft, saved);
+  useEffect(() => {
+    // Take server changes (from another tab, MCP or the bot) unless there are unsaved edits.
+    if (!dirty) setDraft(fromBook(book));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [book.version]);
+
+  const shows = book.library_status === "finished" || book.library_status === "reading" || book.library_status === "want_to_read";
+  const published = Boolean(book.review_published_at);
+  const hidden = Boolean(book.public_hidden);
+
+  const patch = async (body: Record<string, unknown>, done: string) => {
+    setBusy(true);
+    try {
+      await api.books.patch(book.id, { ...body, version: book.version });
+      toast.notify(done);
+      await onSaved();
+    } catch (e) {
+      toast.fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const fields = {
+    review_headline: draft.review_headline.trim() || null,
+    review: draft.review.trim() || null,
+    key_ideas: draft.key_ideas.map((k) => k.trim()).filter(Boolean),
+  };
+  const words = draft.review.trim() ? draft.review.trim().split(/\s+/).length : 0;
+  const canReview = book.library_status === "finished";
+
+  return (
+    <section className="card public-panel" aria-labelledby="pp-head">
+      <div className="section-head">
+        <h2 id="pp-head" style={{ fontSize: "1.15rem" }}>On my public page</h2>
+        <div className="row">
+          {!shows ? <span className="badge">Not shown</span> : hidden ? <span className="badge amber">Hidden</span> : <span className="badge green">Shown</span>}
+          {canReview && (published ? <span className="badge green">Review published {fmtDate(book.review_published_at!.slice(0, 10))}</span> : fields.review ? <span className="badge accent">Review draft</span> : null)}
+        </div>
+      </div>
+
+      {shows ? (
+        <div className="row small" style={{ marginBottom: "0.75rem" }}>
+          <label className="row" style={{ gap: "0.4rem" }}>
+            <input type="checkbox" checked={!hidden} disabled={busy} onChange={(e) => void patch({ public_hidden: !e.target.checked }, e.target.checked ? "Shown on your public page" : "Hidden from your public page")} />
+            Show this book on the public site
+          </label>
+          {canReview && (
+            <label className="row" style={{ gap: "0.4rem" }}>
+              <input type="checkbox" checked={Boolean(book.favorite)} disabled={busy} onChange={(e) => void patch({ favorite: e.target.checked }, e.target.checked ? "Marked as a favourite" : "No longer a favourite")} />
+              Favourite
+            </label>
+          )}
+          {!hidden && (
+            <a href={publicBookUrl(book.title, book.library_status === "want_to_read")} target="_blank" rel="noreferrer">View public page ↗</a>
+          )}
+        </div>
+      ) : (
+        <p className="small muted">Only finished books, books you are reading and your top ten wishlist books appear on the public site.</p>
+      )}
+      {book.library_status === "want_to_read" && <p className="small muted" style={{ marginTop: "-0.4rem" }}>Wishlist books show only while they are in your top ten. Set the order on the Wishlist page.</p>}
+
+      {canReview && (
+        <div className="stack">
+          <div className="field">
+            <label htmlFor="pp-headline">Headline</label>
+            <input id="pp-headline" type="text" maxLength={300} value={draft.review_headline} placeholder="One line on what this book is to you"
+              onChange={(e) => setDraft({ ...draft, review_headline: e.target.value })} />
+          </div>
+          <div className="field">
+            <label htmlFor="pp-review">My review</label>
+            <textarea id="pp-review" rows={10} maxLength={20000} value={draft.review}
+              placeholder="Written by you. Blank lines start new paragraphs."
+              onChange={(e) => setDraft({ ...draft, review: e.target.value })} />
+            <span className="hint">{words} {words === 1 ? "word" : "words"}. The AI never writes or edits reviews.</span>
+          </div>
+          <div className="field">
+            <span className="label">Key ideas (optional, up to 12)</span>
+            <ChipsInput values={draft.key_ideas} onChange={(key_ideas) => setDraft({ ...draft, key_ideas: key_ideas.slice(0, 12) })} placeholder="Type an idea and press Enter" />
+          </div>
+          <div className="row">
+            <button className="btn" disabled={busy || !dirty} onClick={() => void patch(fields, published ? "Saved. The public page shows the new text." : "Draft saved. It is not public yet.")}>
+              {published ? "Save changes" : "Save draft"}
+            </button>
+            {!published && (
+              <button className="btn primary" disabled={busy || !fields.review} onClick={() => void patch({ ...fields, review_published: true }, "Review published")}>
+                Publish review
+              </button>
+            )}
+            {published && (
+              <button className="btn ghost" disabled={busy} onClick={() => void patch({ review_published: false }, "Review taken off the public page")}>
+                Unpublish
+              </button>
+            )}
+            {dirty && <span className="small muted">Unsaved changes</span>}
+          </div>
+          {published && <p className="small muted">Saving changes keeps the original publish date.</p>}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -144,7 +144,15 @@ function dedupe(rows: BookRow[]): BookRow[] {
       keys.forEach((k) => byKey.set(k, entry));
       continue;
     }
-    const keep = richness(b) > richness(existing) ? { ...b, _times: existing._times + times } : { ...existing, _times: existing._times + times };
+    const [main, other] = richness(b) > richness(existing) ? [b, existing] : [existing, b];
+    // Fill gaps in the copy we show from the other copy (a cover, a description, topics).
+    const keep = {
+      ...main,
+      cover_url: main.cover_url || other.cover_url,
+      description: main.description || other.description,
+      topics: main.topics?.length ? main.topics : other.topics,
+      _times: existing._times + times,
+    };
     for (const [k, v] of byKey) if (v === existing) byKey.set(k, keep);
     keys.forEach((k) => byKey.set(k, keep));
   }

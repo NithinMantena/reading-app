@@ -38,6 +38,14 @@ export interface Book {
   updated_at: string;
   app_link?: string;
   sessions?: ReadingSession[];
+  // Public site ("Nithin's Notes")
+  public_hidden?: boolean;
+  favorite?: boolean;
+  review_headline?: string | null;
+  review?: string | null;
+  key_ideas?: string[];
+  review_published_at?: string | null;
+  queue_rank?: number | null;
   // From the books_with_latest_session view
   session_id?: string | null;
   started_on?: string | null;
@@ -224,4 +232,38 @@ export interface Paged<T> {
   total: number;
   limit: number;
   offset: number;
+}
+
+export interface JournalEntry {
+  id: string;
+  title: string;
+  body: string;
+  book_id: string | null;
+  published_at: string | null;
+  archived_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AiUsage {
+  day: string;
+  time_zone: string;
+  cap_usd: number;
+  spent_usd: number;
+  questions: { public: number; desk: number };
+  public_enabled: boolean;
+}
+
+export interface PublicProfileSettings {
+  name: string;
+  tagline: string;
+  ai_daily_cap_usd: number;
+  ai_public_enabled: boolean;
+}
+
+export interface DeskAskAnswer {
+  answer: string;
+  books: string[];
+  book_ids: string[];
 }

@@ -51,7 +51,7 @@ export const list: Handler = async (ctx, _p, _b, url) => {
     query = query.or(`title.ilike.%${safe}%,authors_text.ilike.%${safe}%`);
   }
   const sortCol: Record<string, string> = {
-    updated: "updated_at", created: "created_at", rating: "rating", title: "title", finished: "finished_on", started: "started_on",
+    updated: "updated_at", created: "created_at", rating: "rating", title: "title", finished: "finished_on", started: "started_on", queue: "queue_rank",
   };
   query = query.order(sortCol[sort] ?? "updated_at", { ascending: order, nullsFirst: false }).range(offset, offset + limit - 1);
   const res = await query;
