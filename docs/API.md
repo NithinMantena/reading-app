@@ -45,9 +45,27 @@ Scopes: `read`, `library:write`, `feedback:write`, `preferences:write`, `generat
 | GET | `/book-lookup` | read | `title` (with optional `author`), `isbn`, or free text `q`. Returns `{ lookup, candidates[], in_library[], topics_in_use[] }`: up to five Open Library works (title, authors, first publication year, an ISBN, `cover_url`, pages, subjects, and `in_library` when the owner has that same title by that author), the owner's books that match the search itself (ISBN, title and author, or a title named in `q`), and the topics on the owner's books by use. `lookup` is `ok`, `no_match`, or `unavailable` when Open Library gave no answer (4 s a search, 9 s in all). |
 | GET | `/books/{id}` | read | Includes `sessions[]`, newest first. |
 | PATCH | `/books/{id}` | library:write | Any field above, `archived: true|false`, `version`. Changing `library_status` keeps the latest session in step: `reading` after `finished` opens a new session (a reread); `finished` sets `finished_on` (may be `null` = unknown) and `rating`; `stopped` closes; `session_notes` writes "what stayed with me". |
+| PUT | `/books/queue-order` | library:write | `{ ids: [...] }`: the wishlist (want-to-read books) in reading order; sets `queue_rank` 1..n. The first ten that are not `public_hidden` show on the public site. `GET /books?sort=queue` lists in that order. |
 | DELETE | `/books/{id}` | admin | Permanent. Archive is the default removal. |
 | POST | `/books/{id}/sessions` | library:write | New reading session (`started_on`, `finished_on`, `rating`, `session_status`). |
 | PATCH | `/reading-sessions/{id}` | library:write | `started_on`, `finished_on`, `status`, `rating`, `notes`, `version`. `finished_on` may not precede `started_on`. |
+
+Public-site fields on a book (PATCH): `public_hidden` (keep this book off the public site), `favorite`, `review_headline`, `review` (the owner's own words; nothing writes it for them), `key_ideas[]` (up to 12), and `review_published: true|false`, which stamps or clears `review_published_at`. A review shows publicly only once published.
+
+### Journal and public site (owner)
+
+| Method | Path | Scope | Notes |
+| --- | --- | --- | --- |
+| GET | `/journal` | read | `archived=true` for archived entries. |
+| POST | `/journal` | library:write | `title`, `body`, optional `book_id`, `published: true` to publish now. |
+| GET | `/journal/{id}` | read | |
+| PATCH | `/journal/{id}` | library:write | Any field above, `archived: true|false`, `published: true|false`, `version`. |
+| DELETE | `/journal/{id}` | library:write | Permanent. |
+| POST | `/ask` | generation | `{ question, history[] }`: answers from the whole library, private notes included. Counts against the shared daily AI cap; `429` when it is used up. |
+| GET | `/ai-usage` | read | Today's spend, cap, question counts and whether visitors may use Ask. |
+| GET / PATCH | `/public-profile` | read / preferences:write | `name`, `tagline`, `ai_public_enabled`, `ai_daily_cap_usd` (0 to 5). |
+
+The unauthenticated `GET /public/site` and `POST /public/ask` serve the public site; see [PUBLIC-SITE.md](PUBLIC-SITE.md) for exactly what they expose.
 
 ### Saved readings
 
