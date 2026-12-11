@@ -116,7 +116,7 @@ export function DeskAsk() {
                   <span style={{ width: `${Math.min(100, u.cap_usd ? (u.spent_usd / u.cap_usd) * 100 : 100)}%` }} />
                 </div>
                 <p className="small">{money(u.spent_usd)} of {money(u.cap_usd)} used{left !== null && ` · ${money(left)} left`}</p>
-                <p className="small muted">{u.questions.desk} questions here and {u.questions.public} from visitors today. The budget resets at midnight ({u.time_zone}).</p>
+                <p className="small muted">{u.questions.desk} questions here, {u.questions.public} from visitors and {u.discovery_runs ?? 0} article searches today. They share this budget, which resets at midnight ({u.time_zone}).</p>
               </>
             )}
           </section>
@@ -158,7 +158,7 @@ function PublicSettings({ initial, onSaved }: { initial: PublicProfileSettings; 
       <div className="field">
         <label htmlFor="pp-cap">Daily AI budget: {money(s.ai_daily_cap_usd)}</label>
         <input id="pp-cap" type="range" min={0} max={5} step={0.5} aria-valuetext={money(s.ai_daily_cap_usd) + " a day"} value={s.ai_daily_cap_usd} onChange={(e) => setS({ ...s, ai_daily_cap_usd: Number(e.target.value) })} />
-        <span className="hint">Shared by you and visitors. It can't go above $5 a day.</span>
+        <span className="hint">Covers all AI in the app: your questions, visitors' questions and article searches. It can't go above $5 a day.</span>
       </div>
       <div className="row">
         <button className="btn primary" disabled={!dirty || busy} onClick={() => void save()}>Save</button>

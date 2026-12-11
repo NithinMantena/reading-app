@@ -104,6 +104,13 @@ New, no sign-in, CORS open, cacheable for 60 seconds:
   500 characters, history up to 6 short turns. Grounded only on the public payload. Refuses
   with `429 ai_daily_cap_reached` once the day's spend reaches the cap, and
   `503 ai_unavailable` if no model key is saved.
+- The daily cap (at most $5) is app-wide: article-finding (discovery) runs reserve their
+  estimate against the same `ai_usage` ledger before they start and settle at real cost, so
+  a run is refused when today's budget has no room. Their monthly cap in Preferences still
+  applies as well.
+- Draft previews: the desk's Preview buttons write the draft to the owner's browser storage
+  and open `/preview/books/:slug` or `/preview/journal/:slug`, which lay it over the live
+  payload under a banner. Nothing is sent to the server.
 
 New for the owner (existing auth and scopes):
 

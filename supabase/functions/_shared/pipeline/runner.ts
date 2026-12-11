@@ -2,7 +2,8 @@
 // after every stage so a later invocation can resume exactly where this one stopped.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TARGET_COUNTS, allWindows, localDateOf, type Horizon } from "../periods.ts";
-import { estimateRunUsd, monthlySpend } from "./budget.ts";
+import { estimateRunUsd, monthlySpend, reserveDailyCap, settleDailyCap } from "./budget.ts";
+import { profileSettings } from "../publicSite.ts";
 import { compose } from "./compose.ts";
 import { loadContext } from "./context.ts";
 import { comparisonModels, makeAdapter, type ModelAdapter } from "./model.ts";
@@ -84,7 +85,7 @@ export async function runJob(db: SupabaseClient, job: JobRow, cfg: RunConfig): P
           const ctx = await loadContext(db, job.owner_id, horizon, job.period_key, job.kind, cp.sourceBatchId);
           ctx.timeZone = cp.window.timeZone;
           cp.context = ctx;
-          const { data: settings } = await db.from("user_settings").select("budget").eq("owner_id", job.owner_id).single();
+          const { data: settings } = await db.from("user_settings").select("budget, public_profile").eq("owner_id", job.owner_id).single();
           const cap = Number((settings?.budget as { monthly_cap_usd?: number })?.monthly_cap_usd ?? 0);
           const spent = await monthlySpend(db, job.owner_id);
           let estimate = estimateRunUsd(horizon, mainModel);
@@ -93,6 +94,11 @@ export async function runJob(db: SupabaseClient, job: JobRow, cfg: RunConfig): P
           cp.cost.estimatedUsd = estimate;
           if (cap <= 0) throw new Error("Monthly spending cap is 0. Set a budget in Preferences to enable generation.");
           if (spent + estimate > cap) throw new Error(`Budget: $${spent.toFixed(2)} spent this month + ~$${estimate.toFixed(2)} estimated exceeds the $${cap.toFixed(2)} cap. Generation paused until next month or a higher cap.`);
+          // The app-wide daily AI cap (shared with Ask) applies to article finds too.
+          if (!cp.dailyReservation) {
+            const dailyCap = profileSettings((settings as { public_profile?: unknown } | null)?.public_profile).ai_daily_cap_usd;
+            cp.dailyReservation = await reserveDailyCap(db, job.owner_id, cp.window.timeZone, estimate, dailyCap);
+          }
           log(`context loaded: ${ctx.interests.length} interests, ${ctx.feedback.length} feedback events, ${ctx.surfacedSameHorizon.length} already surfaced; budget $${spent.toFixed(2)}/$${cap.toFixed(2)}`);
           break;
         }
@@ -165,6 +171,7 @@ export async function runJob(db: SupabaseClient, job: JobRow, cfg: RunConfig): P
       await persist();
     }
     if (stage === "done") {
+      await settleDailyCap(db, cp.dailyReservation, cp.cost, mainModel, true);
       await persist({ status: "succeeded", finished_at: new Date().toISOString(), batch_id: cp.batchId ?? null, error: null, locked_at: null });
       return { status: "succeeded", stage, message: cp.log.at(-1) ?? "done" };
     }
@@ -175,6 +182,7 @@ export async function runJob(db: SupabaseClient, job: JobRow, cfg: RunConfig): P
     const msg = e instanceof Error ? e.message : String(e);
     log(`error at ${stage}: ${msg}`);
     const transient = TRANSIENT.test(msg) && job.attempts < MAX_ATTEMPTS;
+    if (!transient) await settleDailyCap(db, cp.dailyReservation, cp.cost, mainModel, false);
     await persist({ status: transient ? "queued" : "failed", error: msg, locked_at: null, finished_at: transient ? null : new Date().toISOString() });
     return { status: transient ? "queued" : "failed", stage, message: msg };
   }

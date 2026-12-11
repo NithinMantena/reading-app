@@ -135,6 +135,8 @@ export interface Checkpoint {
   comparison?: RankingResult[];
   composed?: Composed;
   batchId?: string;
+  /** Reservation against the app-wide daily AI cap, settled when the run ends. */
+  dailyReservation?: string;
   log: string[];
   cost: CostLedger;
 }

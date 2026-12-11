@@ -76,3 +76,36 @@ export async function monthlySpend(db: SupabaseClient, ownerId: string): Promise
   }
   return total;
 }
+
+/** Calendar day in the owner's time zone: the daily AI cap's boundary (same rule as Ask). */
+export function capDay(timeZone: string, now = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  } catch {
+    return now.toISOString().slice(0, 10);
+  }
+}
+
+/**
+ * Reserves a discovery run's estimate against the app-wide daily AI cap (the same ledger Ask
+ * uses). Returns the reservation id, or throws when today's cap has no room left.
+ */
+export async function reserveDailyCap(db: SupabaseClient, ownerId: string, timeZone: string, estimateUsd: number, capUsd: number): Promise<string> {
+  const day = capDay(timeZone);
+  const { data, error } = await db.rpc("ai_reserve", { p_owner: ownerId, p_day: day, p_surface: "discovery", p_estimate: estimateUsd, p_cap: capUsd });
+  if (error) throw new Error(`Could not check today's AI budget: ${error.message}`);
+  if (!data) throw new Error(`Daily AI budget: today's $${capUsd.toFixed(2)} cap has no room for this run (~$${estimateUsd.toFixed(2)}). It resets at midnight.`);
+  return data as string;
+}
+
+/** Settles a discovery reservation at the run's real cost. Never throws: the run's own result matters more. */
+export async function settleDailyCap(db: SupabaseClient, reservationId: string | undefined, ledger: CostLedger, model: string, ok: boolean): Promise<void> {
+  if (!reservationId) return;
+  const input = ledger.calls.reduce((s, c) => s + (c.input ?? 0), 0);
+  const output = ledger.calls.reduce((s, c) => s + (c.output ?? 0), 0);
+  try {
+    await db.rpc("ai_settle", { p_id: reservationId, p_usd: ledger.actualUsd, p_model: model, p_input: input, p_output: output, p_ok: ok || ledger.actualUsd > 0 });
+  } catch {
+    /* the stale-reservation sweep releases it */
+  }
+}

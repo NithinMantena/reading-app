@@ -252,6 +252,7 @@ export interface AiUsage {
   cap_usd: number;
   spent_usd: number;
   questions: { public: number; desk: number };
+  discovery_runs?: number;
   public_enabled: boolean;
 }
 

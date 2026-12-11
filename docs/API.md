@@ -62,7 +62,7 @@ Public-site fields on a book (PATCH): `public_hidden` (keep this book off the pu
 | PATCH | `/journal/{id}` | library:write | Any field above, `archived: true|false`, `published: true|false`, `version`. |
 | DELETE | `/journal/{id}` | library:write | Permanent. |
 | POST | `/ask` | generation | `{ question, history[] }`: answers from the whole library, private notes included. Counts against the shared daily AI cap; `429` when it is used up. |
-| GET | `/ai-usage` | read | Today's spend, cap, question counts and whether visitors may use Ask. |
+| GET | `/ai-usage` | read | Today's spend, cap, question counts, `discovery_runs` and whether visitors may use Ask. The daily cap covers Ask (desk and public) and article-finding runs alike. |
 | GET / PATCH | `/public-profile` | read / preferences:write | `name`, `tagline`, `ai_public_enabled`, `ai_daily_cap_usd` (0 to 5). |
 
 The unauthenticated `GET /public/site` and `POST /public/ask` serve the public site; see [PUBLIC-SITE.md](PUBLIC-SITE.md) for exactly what they expose.

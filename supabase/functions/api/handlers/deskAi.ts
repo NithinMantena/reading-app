@@ -83,6 +83,7 @@ export const usage: Handler = async (ctx) => {
     body: {
       day, time_zone: timeZone, cap_usd: profile.ai_daily_cap_usd, spent_usd: Math.round(spent * 10000) / 10000,
       questions: { public: rows.filter((r) => r.surface === "public").length, desk: rows.filter((r) => r.surface === "desk").length },
+      discovery_runs: rows.filter((r) => r.surface === "discovery").length,
       public_enabled: profile.ai_public_enabled,
     },
   };
