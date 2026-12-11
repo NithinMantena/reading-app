@@ -1,0 +1,275 @@
+// Shapes the public site's payload from database rows. This is the privacy boundary: every
+// field is copied explicitly from an allowlist, so private columns (notes, who recommended a
+// book, why it was added, owner ids, import details, archived or hidden rows, draft reviews)
+// can never reach the public API by accident. Pure functions, unit tested.
+import type { PublicBook, PublicJournalEntry, PublicProfile, PublicSite, PublicUpNext } from "./publicTypes.ts";
+
+export const UP_NEXT_LIMIT = 10;
+
+/** A row of books_with_latest_session plus the number of finished sessions. */
+export interface BookRow {
+  id: string;
+  title: string;
+  authors: string[] | null;
+  isbn: string | null;
+  topics: string[] | null;
+  cover_url: string | null;
+  description: string | null;
+  library_status: string;
+  archived_at: string | null;
+  public_hidden: boolean | null;
+  review_headline: string | null;
+  review: string | null;
+  key_ideas: string[] | null;
+  review_published_at: string | null;
+  favorite: boolean | null;
+  queue_rank: number | null;
+  created_at: string;
+  updated_at?: string;
+  started_on: string | null;
+  finished_on: string | null;
+  rating: number | string | null;
+  finished_sessions?: number;
+  // Present on the row but never copied: recommended_by, why_read, notes, session_notes, owner_id, import_source.
+  [private_: string]: unknown;
+}
+
+export interface JournalRow {
+  id: string;
+  title: string;
+  body: string;
+  book_id: string | null;
+  published_at: string | null;
+  archived_at: string | null;
+  created_at: string;
+}
+
+export interface ProfileSettings {
+  name?: string;
+  tagline?: string;
+  ai_daily_cap_usd?: number;
+  ai_public_enabled?: boolean;
+}
+
+export const DEFAULT_PROFILE: Required<ProfileSettings> = {
+  name: "Nithin's Notes",
+  tagline: "Books I've read, what I thought of them, and what I'm reading next.",
+  ai_daily_cap_usd: 5,
+  ai_public_enabled: true,
+};
+
+export function profileSettings(raw: unknown): Required<ProfileSettings> {
+  const p = (raw && typeof raw === "object" ? raw : {}) as ProfileSettings;
+  const cap = Number(p.ai_daily_cap_usd);
+  return {
+    name: typeof p.name === "string" && p.name.trim() ? p.name.trim().slice(0, 80) : DEFAULT_PROFILE.name,
+    tagline: typeof p.tagline === "string" && p.tagline.trim() ? p.tagline.trim().slice(0, 240) : DEFAULT_PROFILE.tagline,
+    // Hard ceiling of $5/day whatever is stored; lower values are honoured.
+    ai_daily_cap_usd: Number.isFinite(cap) && cap >= 0 ? Math.min(cap, 5) : DEFAULT_PROFILE.ai_daily_cap_usd,
+    ai_public_enabled: p.ai_public_enabled !== false,
+  };
+}
+
+export function slugify(s: string): string {
+  const base = s
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .split(":")[0]
+    .replace(/&/g, " and ")
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+  return base || "untitled";
+}
+
+export function splitTitle(title: string): { title: string; subtitle: string | null } {
+  const i = title.indexOf(": ");
+  if (i <= 0) return { title: title.trim(), subtitle: null };
+  return { title: title.slice(0, i).trim(), subtitle: title.slice(i + 2).trim() || null };
+}
+
+function normKey(b: BookRow): string {
+  const t = (b.title ?? "").toLowerCase().split(":")[0].replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const a = (b.authors ?? [])[0]?.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() ?? "";
+  return `${t}|${a}`;
+}
+
+function cleanList(v: string[] | null | undefined, max = 12): string[] {
+  return (v ?? []).map((s) => String(s).trim()).filter(Boolean).slice(0, max);
+}
+
+function num(v: number | string | null): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n * 10) / 10 : null;
+}
+
+function day(v: string | null): string | null {
+  return v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
+}
+
+function isVisible(b: BookRow): boolean {
+  return !b.archived_at && !b.public_hidden;
+}
+
+/** A published review: the owner flipped Publish and there is text. Drafts are never sent. */
+function publishedReview(b: BookRow) {
+  const live = Boolean(b.review_published_at) && Boolean((b.review ?? "").trim() || (b.review_headline ?? "").trim());
+  return live
+    ? {
+        review_headline: (b.review_headline ?? "").trim() || null,
+        review: (b.review ?? "").replace(/\r\n/g, "\n").trim() || null,
+        key_ideas: cleanList(b.key_ideas, 12),
+        review_published_at: b.review_published_at,
+      }
+    : { review_headline: null, review: null, key_ideas: [] as string[], review_published_at: null };
+}
+
+/** Score used to choose which duplicate copy of a book to show. */
+function richness(b: BookRow): number {
+  return (b.review_published_at ? 4 : 0) + (num(b.rating) !== null ? 2 : 0) + (b.cover_url ? 1 : 0);
+}
+
+function dedupe(rows: BookRow[]): BookRow[] {
+  const byKey = new Map<string, BookRow & { _times: number }>();
+  for (const b of rows) {
+    const keys = [b.isbn ? `isbn:${b.isbn}` : null, `t:${normKey(b)}`].filter(Boolean) as string[];
+    const existing = keys.map((k) => byKey.get(k)).find(Boolean);
+    const times = Math.max(1, b.finished_sessions ?? 1);
+    if (!existing) {
+      const entry = { ...b, _times: times };
+      keys.forEach((k) => byKey.set(k, entry));
+      continue;
+    }
+    const keep = richness(b) > richness(existing) ? { ...b, _times: existing._times + times } : { ...existing, _times: existing._times + times };
+    for (const [k, v] of byKey) if (v === existing) byKey.set(k, keep);
+    keys.forEach((k) => byKey.set(k, keep));
+  }
+  return [...new Set(byKey.values())].map((b) => ({ ...b, finished_sessions: b._times }));
+}
+
+function uniqueSlugger() {
+  const used = new Set<string>();
+  return (title: string) => {
+    const base = slugify(title);
+    let s = base;
+    for (let i = 2; used.has(s); i++) s = `${base}-${i}`;
+    used.add(s);
+    return s;
+  };
+}
+
+function toPublicBook(b: BookRow, slug: string, status: "finished" | "reading"): PublicBook {
+  const { title, subtitle } = splitTitle(b.title);
+  const finished = status === "finished" ? day(b.finished_on) : null;
+  const review = status === "finished" ? publishedReview(b) : { review_headline: null, review: null, key_ideas: [], review_published_at: null };
+  const news = [review.review_published_at, finished ? `${finished}T12:00:00.000Z` : null, status === "reading" && day(b.started_on) ? `${day(b.started_on)}T12:00:00.000Z` : null]
+    .filter(Boolean)
+    .sort()
+    .pop() ?? null;
+  return {
+    slug,
+    title,
+    subtitle,
+    authors: cleanList(b.authors, 8),
+    cover_url: b.cover_url && /^https:\/\//.test(b.cover_url) ? b.cover_url : null,
+    isbn: b.isbn ?? null,
+    topics: cleanList(b.topics, 6),
+    description: (b.description ?? "").trim().slice(0, 1200) || null,
+    status,
+    started_on: day(b.started_on),
+    finished_on: finished,
+    finished_year: finished ? Number(finished.slice(0, 4)) : null,
+    times_read: status === "finished" ? Math.max(1, b.finished_sessions ?? 1) : 0,
+    rating: status === "finished" ? num(b.rating) : null,
+    ...review,
+    favorite: Boolean(b.favorite),
+    news_at: news,
+  };
+}
+
+export interface ShapeInput {
+  books: BookRow[];
+  journal: JournalRow[];
+  profile: unknown;
+  aiAvailable: boolean;
+  now?: Date;
+}
+
+export function shapePublicSite({ books, journal, profile, aiAvailable, now = new Date() }: ShapeInput): PublicSite {
+  const settings = profileSettings(profile);
+  const visible = books.filter(isVisible);
+  const slug = uniqueSlugger();
+
+  const finishedRows = dedupe(visible.filter((b) => b.library_status === "finished")).sort((a, b) => {
+    const fa = day(a.finished_on) ?? "";
+    const fb = day(b.finished_on) ?? "";
+    return fb.localeCompare(fa) || b.created_at.localeCompare(a.created_at);
+  });
+  const finished = finishedRows.map((b) => toPublicBook(b, slug(b.title), "finished"));
+  const finishedById = new Map(finishedRows.map((b, i) => [b.id, finished[i]]));
+
+  const readingRows = visible
+    .filter((b) => b.library_status === "reading")
+    .sort((a, b) => (day(b.started_on) ?? "").localeCompare(day(a.started_on) ?? "") || b.created_at.localeCompare(a.created_at));
+  const reading_now = readingRows.map((b) => toPublicBook(b, slug(b.title), "reading"));
+  const readingById = new Map(readingRows.map((b, i) => [b.id, reading_now[i]]));
+
+  const up_next: PublicUpNext[] = visible
+    .filter((b) => b.library_status === "want_to_read")
+    .sort((a, b) => (a.queue_rank ?? Number.MAX_SAFE_INTEGER) - (b.queue_rank ?? Number.MAX_SAFE_INTEGER) || a.created_at.localeCompare(b.created_at))
+    .slice(0, UP_NEXT_LIMIT)
+    .map((b, i) => {
+      const { title, subtitle } = splitTitle(b.title);
+      return {
+        slug: slug(b.title),
+        rank: i + 1,
+        title,
+        subtitle,
+        authors: cleanList(b.authors, 8),
+        cover_url: b.cover_url && /^https:\/\//.test(b.cover_url) ? b.cover_url : null,
+        topics: cleanList(b.topics, 6),
+        description: (b.description ?? "").trim().slice(0, 1200) || null,
+        added_at: b.created_at,
+      };
+    });
+
+  const jSlug = uniqueSlugger();
+  const journalOut: PublicJournalEntry[] = journal
+    .filter((j) => j.published_at && !j.archived_at)
+    .sort((a, b) => b.published_at!.localeCompare(a.published_at!))
+    .map((j) => {
+      const body = (j.body ?? "").replace(/\r\n/g, "\n").trim();
+      const firstPara = body.split(/\n\s*\n/)[0] ?? "";
+      const excerpt = firstPara.length > 280 ? `${firstPara.slice(0, 277).replace(/\s+\S*$/, "")}…` : firstPara;
+      const linked = j.book_id ? finishedById.get(j.book_id) ?? readingById.get(j.book_id) : undefined;
+      return { slug: jSlug(j.title), title: j.title.trim(), body, excerpt, book_slug: linked?.slug ?? null, published_at: j.published_at! };
+    });
+
+  const year = now.getUTCFullYear();
+  const rated = finished.filter((b) => b.rating !== null);
+  const years = finished.map((b) => b.finished_year).filter((y): y is number => y !== null);
+  const topics = [...new Set([...finished, ...reading_now].flatMap((b) => b.topics))].sort((a, b) => a.localeCompare(b));
+  const profileOut: PublicProfile = { name: settings.name, tagline: settings.tagline };
+
+  return {
+    profile: profileOut,
+    reading_now,
+    finished,
+    up_next,
+    journal: journalOut,
+    topics,
+    stats: {
+      finished_count: finished.length,
+      finished_this_year: finished.filter((b) => b.finished_year === year).length,
+      average_rating: rated.length ? Math.round((rated.reduce((s, b) => s + (b.rating ?? 0), 0) / rated.length) * 10) / 10 : null,
+      reviews_count: finished.filter((b) => b.review).length,
+      first_year: years.length ? Math.min(...years) : null,
+    },
+    ai_enabled: aiAvailable && settings.ai_public_enabled,
+    generated_at: now.toISOString(),
+  };
+}

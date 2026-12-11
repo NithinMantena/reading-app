@@ -13,7 +13,7 @@ const ACCESS_CLASSES = ["free_full_text", "open_copy", "nyt_subscription", "prev
 const PRECISIONS = ["day", "month", "year", "unknown"] as const;
 
 function withLink<T extends { id: string }>(r: T): T & { app_link: string } {
-  return { ...r, app_link: appLink(`/queue/${r.id}`) };
+  return { ...r, app_link: appLink(`/desk/queue/${r.id}`) };
 }
 
 async function fetchReading(ctx: Ctx, id: string) {

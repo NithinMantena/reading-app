@@ -3,7 +3,7 @@ import type { Ctx } from "../../_shared/auth.ts";
 import { ApiError } from "../../_shared/http.ts";
 import { appLink, fromPgError, must, pageParams } from "../../_shared/db.ts";
 import {
-  bad, isUuid, optBool, optDate, optEnum, optRating, optString, optStringArray, optVersion, reqString,
+  bad, isUuid, optBool, optDate, optEnum, optInt, optRating, optString, optStringArray, optVersion, reqString,
 } from "../../_shared/validate.ts";
 import { findCover, serverInit } from "../../_shared/openlibrary.ts";
 
@@ -16,7 +16,7 @@ function normTitle(s: string): string {
 }
 
 function withLink<T extends { id: string }>(b: T): T & { app_link: string } {
-  return { ...b, app_link: appLink(`/library/${b.id}`) };
+  return { ...b, app_link: appLink(`/desk/library/${b.id}`) };
 }
 
 async function fetchBook(ctx: Ctx, id: string) {
@@ -87,10 +87,37 @@ function bookFields(body: Record<string, unknown>, creating: boolean): Record<st
   if (topics !== undefined) out.topics = topics;
   const status = optEnum(body.library_status ?? body.status, "library_status", LIBRARY_STATUSES);
   if (status !== undefined) out.library_status = status;
+  Object.assign(out, publicFields(body));
   if (creating) {
     const hasAuthors = (out.authors as string[] | undefined)?.length;
     if (!hasAuthors && !out.author_unknown) bad("authors", "is required (or set author_unknown: true)");
   }
+  return out;
+}
+
+/**
+ * Public-site fields. The review is written by the owner only; nothing here generates text.
+ * review_published (true/false) stamps or clears review_published_at.
+ */
+export function publicFields(body: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const hidden = optBool(body.public_hidden, "public_hidden");
+  if (hidden !== undefined) out.public_hidden = hidden;
+  const fav = optBool(body.favorite, "favorite");
+  if (fav !== undefined) out.favorite = fav;
+  const headline = optString(body.review_headline, "review_headline", 300);
+  if (headline !== undefined) out.review_headline = headline;
+  const review = optString(body.review, "review", 20000);
+  if (review !== undefined) out.review = review;
+  const ideas = optStringArray(body.key_ideas, "key_ideas");
+  if (ideas !== undefined) {
+    if (ideas.length > 12) bad("key_ideas", "at most 12");
+    out.key_ideas = ideas.map((s) => s.trim()).filter(Boolean).map((s) => s.slice(0, 300));
+  }
+  const pub = optBool(body.review_published, "review_published");
+  if (pub !== undefined) out.review_published_at = pub ? new Date().toISOString() : null;
+  const rank = optInt(body.queue_rank, "queue_rank", 1, 100_000);
+  if (rank !== undefined) out.queue_rank = rank;
   return out;
 }
 
@@ -203,6 +230,9 @@ export const patch: Handler = async (ctx, p, body) => {
   const session = sessionFields(body);
   const version = optVersion(body.version);
 
+  // Keep the original publish date when an already-published review is saved again.
+  if (fields.review_published_at && existing.review_published_at && body.republish !== true) delete fields.review_published_at;
+
   const archive = optBool(body.archived, "archived");
   if (archive === true) fields.archived_at = new Date().toISOString();
   if (archive === false) fields.archived_at = null;
@@ -274,4 +304,20 @@ export const patchSession: Handler = async (ctx, p, body) => {
     await ctx.db.from("books").update({ library_status: fields.status }).eq("owner_id", ctx.ownerId).eq("id", existing.book_id);
   }
   return { status: 200, body: { session: res.data, book: await fetchBook(ctx, existing.book_id) } };
+};
+
+/** PUT /v1/books/queue-order { ids: [...] }: set the wishlist order (first id = rank 1). */
+export const queueOrder: Handler = async (ctx, _p, body) => {
+  const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string") : null;
+  if (!ids || !ids.length) bad("ids", "must be a non-empty array of book ids");
+  if (ids.length > 2000 || ids.some((id) => !isUuid(id))) bad("ids", "must be book ids");
+  if (new Set(ids).size !== ids.length) bad("ids", "must not repeat");
+  const { data, error } = await ctx.db.from("books").select("id").eq("owner_id", ctx.ownerId).in("id", ids);
+  if (error) throw fromPgError(error);
+  if ((data ?? []).length !== ids.length) throw new ApiError(404, "not_found", "Some books were not found");
+  for (let i = 0; i < ids.length; i++) {
+    const r = await ctx.db.from("books").update({ queue_rank: i + 1 }).eq("owner_id", ctx.ownerId).eq("id", ids[i]);
+    if (r.error) throw fromPgError(r.error);
+  }
+  return { status: 200, body: { ok: true, count: ids.length } };
 };

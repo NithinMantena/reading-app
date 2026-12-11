@@ -59,7 +59,7 @@ export const lookup: Handler = async (ctx, _p, _b, url) => {
   const rows = (library.data ?? []) as LibraryRow[];
   const mine = (r: LibraryRow) => ({
     id: r.id, title: r.title, authors: r.authors ?? [], library_status: r.library_status,
-    archived: r.archived_at !== null, app_link: appLink(`/library/${r.id}`),
+    archived: r.archived_at !== null, app_link: appLink(`/desk/library/${r.id}`),
   });
   // Each candidate says whether the owner already has that very book.
   const candidates = (found ?? []).map((c: BookCandidate) => {

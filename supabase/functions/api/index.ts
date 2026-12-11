@@ -20,6 +20,9 @@ import * as me from "./handlers/me.ts";
 import * as config from "./handlers/config.ts";
 import * as models from "./handlers/models.ts";
 import { loadModelSetup, providerReady } from "../_shared/pipeline/setup.ts";
+import * as publicApi from "./handlers/public.ts";
+import * as journal from "./handlers/journal.ts";
+import * as deskAi from "./handlers/deskAi.ts";
 import { createRemoteMcp } from "./mcp.ts";
 
 export type Handler = (
@@ -78,7 +81,12 @@ route("GET", "/v1/health", null, async (_ctx, _p, _b, url) => {
   };
 });
 
+// Public site (no sign-in). Shaped by _shared/publicSite.ts; never exposes private fields.
+route("GET", "/v1/public/site", null, publicApi.site);
+route("POST", "/v1/public/ask", null, publicApi.ask);
+
 route("GET", "/v1/books", "read", books.list);
+route("PUT", "/v1/books/queue-order", "library:write", books.queueOrder);
 route("GET", "/v1/book-lookup", "read", bookLookup.lookup);
 route("POST", "/v1/books", "library:write", books.create, { idempotent: true });
 route("GET", "/v1/books/:id", "read", books.get);
@@ -86,6 +94,17 @@ route("PATCH", "/v1/books/:id", "library:write", books.patch);
 route("DELETE", "/v1/books/:id", "admin", books.remove);
 route("POST", "/v1/books/:id/sessions", "library:write", books.createSession, { idempotent: true });
 route("PATCH", "/v1/reading-sessions/:id", "library:write", books.patchSession);
+
+route("GET", "/v1/journal", "read", journal.list);
+route("POST", "/v1/journal", "library:write", journal.create, { idempotent: true });
+route("GET", "/v1/journal/:id", "read", journal.get);
+route("PATCH", "/v1/journal/:id", "library:write", journal.patch);
+route("DELETE", "/v1/journal/:id", "library:write", journal.remove);
+
+route("POST", "/v1/ask", "generation", deskAi.ask);
+route("GET", "/v1/ai-usage", "read", deskAi.usage);
+route("GET", "/v1/public-profile", "read", deskAi.getProfile);
+route("PATCH", "/v1/public-profile", "preferences:write", deskAi.patchProfile);
 
 route("GET", "/v1/readings", "read", readings.list);
 route("POST", "/v1/readings", "library:write", readings.create, { idempotent: true });
