@@ -8,7 +8,7 @@ import { queries } from "../lib/queries";
 import { useToast } from "../components/Toast";
 import { Badge, Empty } from "../components/ui";
 import { fmtDate } from "../lib/format";
-import { publicJournalEntryUrl } from "./publicLinks";
+import { openJournalPreview, publicJournalEntryUrl } from "./publicLinks";
 
 const listKey = (archived: boolean) => `journal:${archived ? "archived" : "active"}`;
 
@@ -151,6 +151,10 @@ export function JournalEditor() {
             ) : (
               <button className="btn" disabled={busy} onClick={() => void save({ published: false }, "Unpublished; it's a draft again")}>Unpublish</button>
             )}
+            <button className="btn ghost" disabled={!title.trim()} title="Opens the public page in a new tab with this text. Nothing is saved or published."
+              onClick={() => openJournalPreview({ title, body, published_at: entry?.published_at ?? null }, books.find((b) => b.id === bookId) ?? null)}>
+              Preview ↗
+            </button>
           </div>
           {!isNew && (entry!.archived_at
             ? <button className="btn ghost sm" disabled={busy} onClick={() => void archive(false)}>Restore</button>

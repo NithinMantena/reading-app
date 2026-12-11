@@ -7,6 +7,7 @@ import BookPage from "./pages/Book";
 import Home from "./pages/Home";
 import { JournalEntryPage, JournalList } from "./pages/Journal";
 import NotFound from "./pages/NotFound";
+import PreviewPage from "./pages/Preview";
 import Shelf from "./pages/Shelf";
 import UpNextPage from "./pages/UpNextPage";
 import { SiteProvider, useSiteState } from "./site";
@@ -37,6 +38,7 @@ function PublicRoutes() {
         <Route path="journal" element={<Page skeleton="text" render={(site) => <JournalList site={site} />} />} />
         <Route path="journal/:slug" element={<Page skeleton="text" render={(site) => <JournalEntryPage site={site} />} />} />
         <Route path="ask" element={<Page skeleton="text" render={(site) => <Ask site={site} />} />} />
+        <Route path="preview/:kind/:slug" element={<Page skeleton="book" render={(site) => <PreviewPage site={site} />} />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

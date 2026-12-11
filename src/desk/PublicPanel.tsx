@@ -6,7 +6,7 @@ import type { Book } from "../lib/types";
 import { useToast } from "../components/Toast";
 import { ChipsInput } from "../components/ui";
 import { fmtDate } from "../lib/format";
-import { publicBookUrl } from "./publicLinks";
+import { openBookPreview, publicBookUrl } from "./publicLinks";
 
 type Draft = { review_headline: string; review: string; key_ideas: string[] };
 const fromBook = (b: Book): Draft => ({ review_headline: b.review_headline ?? "", review: b.review ?? "", key_ideas: b.key_ideas ?? [] });
@@ -112,6 +112,9 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
                 Unpublish
               </button>
             )}
+            <button className="btn ghost" disabled={!fields.review && !fields.review_headline} onClick={() => openBookPreview(book, fields)} title="Opens the public page in a new tab with this text. Nothing is saved or published.">
+              Preview ↗
+            </button>
             {dirty && <span className="small muted">Unsaved changes</span>}
           </div>
           {published && <p className="small muted">Saving changes keeps the original publish date.</p>}
