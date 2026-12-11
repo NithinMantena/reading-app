@@ -220,7 +220,8 @@ through `tools/list`; [API.md](API.md) documents the underlying HTTP contract.
 | `reading_get_book_ranking` | `GET /book-ranking/scores` | His forced ranking with the score each book gets on his 5 to 10 scale, current and original ratings, and the biggest disagreements. Read-only. |
 | `reading_lookup_book` | `GET /book-lookup` | `title` and `author`, or `isbn`, or free text `q`. Returns Open Library candidates (ISBN, cover link, and whether you already have each), your books matching the search, and the topics you already use. |
 | `reading_add_book` | `POST /books` | Title, authors or `author_unknown:true`, plus your answers `why_read` and `recommended_by`; optional status, dates, rating, review, topics, and notes. A missing cover is looked up by the API. |
-| `reading_finish_book` | `GET /books/{id}`, then `PATCH /books/{id}` or `POST /books/{id}/sessions` | ID, current version, and your `finished_on`, `rating` and `review`. Refuses a book that is already finished. If the last read was itself finished (the book went back on the wishlist), it records a new read so the earlier one is kept. |
+| `reading_finish_book` | `GET /books/{id}`, then `PATCH /books/{id}` or `POST /books/{id}/sessions` | ID, current version, and your `finished_on` and `review` (no score: it comes from `reading_rank_book`). Refuses a book that is already finished. If the last read was itself finished (the book went back on the wishlist), it records a new read so the earlier one is kept. |
+| `reading_rank_book` | `POST /book-ranking/place` | Places a finished book in your ranking by asking "Did you get more out of X than Y?" one question at a time (about 5 to 7); its score out of 10 comes from where it lands. The assistant passes your answers back each call; nothing is saved until the place is known. |
 | `reading_edit_book` | `PATCH /books/{id}` | ID, current version, changed fields. `archived:true` archives and `archived:false` restores. Cannot set status to finished. |
 | `reading_set_public_review` | `GET /books/{id}`, then `PATCH /books/{id}` | Finished books only. Your public review, headline and key ideas, in your words; `publish:true` or `false` publishes or takes it down. Nothing is published unless you ask. |
 | `reading_set_public_visibility` | `PATCH /books/{id}` | `hidden:true` keeps a book off the public site entirely. |
@@ -246,10 +247,12 @@ finished, your rating and your review. The server makes the assistant ask rather
 them in:
 
 - `reading_add_book` will not save a book you want to read, or are reading, without
-  `why_read` and `recommended_by`. A book added as already finished needs `finished_on`,
-  `rating` and `review` instead.
-- `reading_finish_book` finishes the current read and needs `finished_on`, `rating` and
-  `review`. `reading_edit_book` rejects `library_status: finished`. The session tools
+  `why_read` and `recommended_by`. A book added as already finished needs `finished_on`
+  and `review` instead.
+- `reading_finish_book` finishes the current read and needs `finished_on` and `review`. It
+  does not ask for a score: you rate books by where they rank, so the assistant then runs
+  `reading_rank_book`, which asks which of two books you got more out of until the new book
+  has its place, and the score follows from that place. `reading_edit_book` rejects `library_status: finished`. The session tools
   (`reading_start_reading_session` to log an earlier finished read, and
   `reading_edit_reading_session`) need the same three answers when a read becomes finished.
 - When an answer is missing the tool saves nothing and returns `ask_owner` with the exact

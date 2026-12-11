@@ -90,11 +90,12 @@ const errorOf = result => { assert.equal(result.isError, true); return JSON.pars
 
 test('the server tells the client how to add and finish a book', async () => {
   const names = (await client.listTools()).tools.map(t => t.name);
-  for (const name of ['lookup_book', 'add_book', 'finish_book', 'get_book_ranking']) assert(names.includes(`reading_${name}`));
+  for (const name of ['lookup_book', 'add_book', 'finish_book', 'rank_book', 'get_book_ranking']) assert(names.includes(`reading_${name}`));
   const instructions = client.getInstructions();
-  assert.match(instructions, /reading_lookup_book/); assert.match(instructions, /reading_finish_book/); assert.match(instructions, /owner_skipped/);
+  assert.match(instructions, /reading_lookup_book/); assert.match(instructions, /reading_finish_book/); assert.match(instructions, /owner_skipped/); assert.match(instructions, /reading_rank_book/);
+  assert.doesNotMatch(instructions, /rating out of 10/);
   const finish = (await client.listTools()).tools.find(t => t.name === 'reading_finish_book');
-  assert.deepEqual([...finish.inputSchema.required].sort(), ['finished_on', 'id', 'rating', 'review', 'version']);
+  assert.deepEqual([...finish.inputSchema.required].sort(), ['finished_on', 'id', 'review', 'version']);
 });
 test('lookup passes the search to the API and says what to do next', async () => {
   const found = dataOf(await call('lookup_book', { title: 'Example Book', author: 'A. Writer' }));
@@ -125,10 +126,10 @@ test('questions the owner skipped are left blank, not invented', async () => {
   await call('add_book', { title: 'Example Book', author_unknown: true, why_read: null, recommended_by: null, owner_skipped: ['why_read', 'recommended_by'] });
   assert.deepEqual(requests.at(-1).body, { title: 'Example Book', author_unknown: true, enrich: true });
 });
-test('a book added as already finished needs the date, rating and review rather than the reasons for reading it', async () => {
+test('a book added as already finished needs the date and review rather than the reasons for reading it', async () => {
   const before = writes();
   const error = errorOf(await call('add_book', { title: 'Example Book', authors: ['A. Writer'], library_status: 'finished', why_read: null, recommended_by: null }));
-  assert.deepEqual(error.ask.map(q => q.field), ['finished_on', 'rating', 'review']);
+  assert.deepEqual(error.ask.map(q => q.field), ['finished_on', 'review']);
   assert.equal(writes(), before);
   await call('add_book', { title: 'Example Book', authors: ['A. Writer'], library_status: 'finished', why_read: 'Curiosity', recommended_by: 'A friend', finished_on: null, rating: 0, review: 'Dense but worth it.', owner_skipped: ['finished_on'] });
   assert.deepEqual(requests.at(-1).body, { title: 'Example Book', authors: ['A. Writer'], library_status: 'finished', why_read: 'Curiosity', recommended_by: 'A friend', finished_on: null, rating: 0, session_notes: 'Dense but worth it.', enrich: true });
@@ -139,11 +140,14 @@ test('an existing book is reported, not presented as newly added', async () => {
   state.existing = false;
   assert.equal(result.existing, true); assert.match(result.note, /Already in the library/);
 });
-test('finishing a book needs the owner\'s date, rating and review, and resolves today in their time zone', async () => {
+test('finishing a book needs the owner\'s date and review (no score: the rank gives it), and resolves today in their time zone', async () => {
   const before = writes();
   const error = errorOf(await call('finish_book', { id, version: 3, finished_on: 'today', rating: null, review: null }));
-  assert.equal(error.code, 'ask_owner'); assert.deepEqual(error.ask.map(q => q.field), ['rating', 'review']);
+  assert.equal(error.code, 'ask_owner'); assert.deepEqual(error.ask.map(q => q.field), ['review']);
   assert.equal(writes(), before);
+  const done = dataOf(await call('finish_book', { id, version: 3, finished_on: '2026-12-01', review: 'Worth it.' }));
+  assert.deepEqual(requests.at(-1).body, { version: 3, finished_on: '2026-12-01', session_notes: 'Worth it.', library_status: 'finished' });
+  assert.match(done.next_step, /reading_rank_book/);
   const chicago = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const earliest = chicago();
   await call('finish_book', { id, version: 3, finished_on: 'today', rating: 8.5, review: 'Changed how I think about risk.' });
@@ -169,6 +173,15 @@ test('a skipped rating or review is left as it was; an unknown finish date is sa
   assert.deepEqual(requests.at(-1).body, { version: 3, finished_on: null, library_status: 'finished' });
   await call('finish_book', { id, version: 3, finished_on: '2026-12-01', rating: 7, review: '  ', owner_skipped: ['review'] });
   assert.deepEqual(requests.at(-1).body, { version: 3, finished_on: '2026-12-01', rating: 7, library_status: 'finished' });
+});
+test('rank_book passes the owner\'s answers to the server, which asks the next question or places the book', async () => {
+  const other = '22222222-2222-4222-8222-222222222222';
+  await call('rank_book', { id });
+  assert.equal(requests.at(-1).method, 'POST'); assert.equal(requests.at(-1).path, '/v1/book-ranking/place');
+  assert.deepEqual(requests.at(-1).body, { book_id: id, answers: [] });
+  await call('rank_book', { id, answers: [{ than: other, answer: 'better' }, { than: id, answer: 'too_close' }] });
+  assert.deepEqual(requests.at(-1).body.answers, [{ than: other, answer: 'better' }, { than: id, answer: 'too_close' }]);
+  assert.equal((await call('rank_book', { id, answers: [{ than: other, answer: 'yes' }] })).isError, true);
 });
 test('finish_book does not overwrite a book that is already finished', async () => {
   state.bookStatus = 'finished';

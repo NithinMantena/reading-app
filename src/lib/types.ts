@@ -289,7 +289,7 @@ export interface BookLookup {
   topics_in_use: { topic: string; books: number }[];
 }
 
-/** GET/PUT /v1/book-ranking: the owner's private ranking (shape in src/desk/ranking.ts). */
+/** GET/PUT /v1/book-ranking: the owner's private ranking (shape in supabase/functions/_shared/ranking.ts). */
 export interface BookRankingRow {
   state: unknown;
   version: number;

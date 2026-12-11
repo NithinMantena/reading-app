@@ -25,6 +25,7 @@ import * as journal from "./handlers/journal.ts";
 import * as deskAi from "./handlers/deskAi.ts";
 import * as ranking from "./handlers/ranking.ts";
 import * as rankScores from "./handlers/rankScores.ts";
+import * as rankPlace from "./handlers/rankPlace.ts";
 import { createRemoteMcp } from "./mcp.ts";
 
 export type Handler = (
@@ -108,6 +109,7 @@ route("GET", "/v1/book-ranking", "read", ranking.get);
 route("PUT", "/v1/book-ranking", "library:write", ranking.put);
 route("GET", "/v1/book-ranking/scores", "read", rankScores.get);
 route("POST", "/v1/book-ranking/scores/apply", "admin", rankScores.apply);
+route("POST", "/v1/book-ranking/place", "library:write", rankPlace.place);
 
 route("POST", "/v1/ask", "generation", deskAi.ask);
 route("GET", "/v1/ai-usage", "read", deskAi.usage);

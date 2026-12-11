@@ -63,7 +63,7 @@ describe("remote MCP connector", () => {
     const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
     expect(init.result.instructions).toContain("reading_finish_book");
     const names = (await rpc("tools/list", {})).result.tools.map((t: { name: string }) => t.name);
-    expect(names).toEqual(expect.arrayContaining(["reading_lookup_book", "reading_add_book", "reading_finish_book"]));
+    expect(names).toEqual(expect.arrayContaining(["reading_lookup_book", "reading_add_book", "reading_finish_book", "reading_rank_book"]));
   });
 
   it("looks a book up through the API, including the owner's own copy", async () => {
@@ -77,7 +77,7 @@ describe("remote MCP connector", () => {
     writes.length = 0;
     const refused = await callTool("finish_book", { id: book.id, version: 3, finished_on: "today", rating: null, review: null });
     expect(refused.isError).toBe(true);
-    expect(refused.data.error).toMatchObject({ code: "ask_owner", ask: [{ field: "rating" }, { field: "review" }] });
+    expect(refused.data.error).toMatchObject({ code: "ask_owner", ask: [{ field: "review" }] });
     expect(writes).toEqual([]);
 
     const saved = await callTool("finish_book", { id: book.id, version: 3, finished_on: "today", rating: 9, review: "Big, bold and worth arguing with." });
