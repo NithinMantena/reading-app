@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dominantPalette, hashString, paletteFromSeed, paletteVars, rgbToHsl } from "../src/public/lib/color";
+import { dominantPalette, hashString, isBlankPixels, paletteFromSeed, paletteVars, rgbToHsl } from "../src/public/lib/color";
 
 function pixels(...colours: Array<[number, number, number, number?]>): number[] {
   return colours.flatMap(([r, g, b, a = 255]) => [r, g, b, a]);
@@ -47,5 +47,15 @@ describe("colour helpers", () => {
 
   it("exposes a palette as CSS custom properties", () => {
     expect(paletteVars({ h: 28, s: 40 })).toEqual({ "--tone-h": "28", "--tone-s": "40%" });
+  });
+
+  it("spots a solid black or blank cover scan, but not a dark cover with type", () => {
+    const solid = (r: number, g: number, b: number) => new Uint8ClampedArray(Array.from({ length: 864 }, () => [r, g, b, 255]).flat());
+    expect(isBlankPixels(solid(3, 3, 3))).toBe(true);
+    expect(isBlankPixels(solid(250, 250, 250))).toBe(true);
+    const dark = solid(12, 12, 20);
+    for (let i = 0; i < 864; i += 7) dark.set([235, 220, 180, 255], i * 4);
+    expect(isBlankPixels(dark)).toBe(false);
+    expect(isBlankPixels([])).toBe(false);
   });
 });

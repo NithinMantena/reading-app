@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { byline, coverAt, type CoverSize } from "../lib/books";
-import { paletteFromSeed } from "../lib/color";
+import { coverLooksBlank, paletteFromSeed } from "../lib/color";
 
 export interface CoverBook {
   slug: string;
@@ -42,6 +42,17 @@ export function Cover({ book, size = "M", eager = false, decorative = false, til
   useEffect(() => {
     setState(src ? (loaded.has(src) ? "ok" : "loading") : "failed");
   }, [src]);
+
+  // A scan that came out solid black or blank shows the designed cover instead.
+  useEffect(() => {
+    let live = true;
+    void coverLooksBlank(book.cover_url).then((blank) => {
+      if (live && blank) setState("failed");
+    });
+    return () => {
+      live = false;
+    };
+  }, [book.cover_url]);
 
   const pal = paletteFromSeed(book.title);
   const authors = byline(book.authors);

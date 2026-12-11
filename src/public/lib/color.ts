@@ -157,3 +157,62 @@ export function sampleCover(coverUrl: string | null): Promise<Palette | null> {
   sampled.set(coverUrl, job);
   return job;
 }
+
+/**
+ * True when an image's pixels are all close to one colour: a cover scan that came out solid
+ * black or blank. Real covers, even dark ones, have type and artwork that vary the light.
+ */
+export function isBlankPixels(pixels: ArrayLike<number>): boolean {
+  const n = Math.floor(pixels.length / 4);
+  if (n === 0) return false;
+  let sum = 0;
+  let sumSq = 0;
+  for (let i = 0; i < n; i++) {
+    const y = 0.2126 * pixels[i * 4] + 0.7152 * pixels[i * 4 + 1] + 0.0722 * pixels[i * 4 + 2];
+    sum += y;
+    sumSq += y * y;
+  }
+  const mean = sum / n;
+  const sd = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
+  return sd < 6;
+}
+
+const blankChecks = new Map<string, Promise<boolean>>();
+
+/**
+ * Checks an Open Library cover for a solid-colour scan. Resolves false whenever the image can't
+ * be read, so a cover is only ever swapped for the designed one on clear evidence.
+ */
+export function coverLooksBlank(coverUrl: string | null): Promise<boolean> {
+  if (!coverUrl || typeof document === "undefined" || !/covers\.openlibrary\.org/i.test(coverUrl)) return Promise.resolve(false);
+  const known = blankChecks.get(coverUrl);
+  if (known) return known;
+  const job = new Promise<boolean>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+    const timer = window.setTimeout(() => resolve(false), 6000);
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(false);
+    };
+    img.onload = () => {
+      window.clearTimeout(timer);
+      try {
+        if (img.naturalWidth < 8) return resolve(false);
+        const canvas = document.createElement("canvas");
+        canvas.width = 24;
+        canvas.height = 36;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return resolve(false);
+        ctx.drawImage(img, 0, 0, 24, 36);
+        resolve(isBlankPixels(ctx.getImageData(0, 0, 24, 36).data));
+      } catch {
+        resolve(false);
+      }
+    };
+    img.src = coverAt(coverUrl, "S") ?? coverUrl;
+  });
+  blankChecks.set(coverUrl, job);
+  return job;
+}
