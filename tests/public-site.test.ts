@@ -60,7 +60,7 @@ describe("public site privacy", () => {
     const site = shape([book({ rating: 8, review: "Mine", review_published_at: "2026-03-02T00:00:00Z" })]);
     expect(Object.keys(site.finished[0]).sort()).toEqual([
       "authors", "cover_url", "description", "favorite", "finished_on", "finished_year", "isbn", "key_ideas", "news_at", "rating",
-      "review", "review_headline", "review_published_at", "slug", "started_on", "status", "subtitle", "times_read", "title", "topics",
+      "review", "review_headline", "review_placeholder", "review_published_at", "slug", "started_on", "status", "subtitle", "times_read", "title", "topics",
     ]);
   });
 
@@ -99,9 +99,24 @@ describe("public site privacy", () => {
     expect(JSON.stringify(site)).not.toContain('"Wish 1"');
   });
 
-  it("does not send ratings or reviews for books still being read", () => {
-    const site = shape([book({ library_status: "reading", rating: 9, review: "x", review_published_at: "2026-01-01T00:00:00Z", started_on: "2026-12-01" })]);
+  it("never sends a rating for a book still being read, nor a draft review", () => {
+    const site = shape([
+      book({ title: "Draft read", library_status: "reading", rating: 9, review: "draft " + SECRET, started_on: "2026-12-01" }),
+    ]);
     expect(site.reading_now[0]).toMatchObject({ rating: null, review: null, status: "reading" });
+    expect(JSON.stringify(site)).not.toContain(SECRET);
+  });
+
+  it("sends a published review for a current read, with its placeholder flag", () => {
+    const site = shape([
+      book({ title: "Chip War", library_status: "reading", rating: 9, review: "Placeholder words", review_headline: "Head", review_placeholder: true, review_published_at: "2026-12-11T20:00:00Z", started_on: "2026-12-01" }),
+    ]);
+    expect(site.reading_now[0]).toMatchObject({ rating: null, review: "Placeholder words", review_headline: "Head", review_placeholder: true, status: "reading" });
+  });
+
+  it("marks a real review as not a placeholder", () => {
+    const site = shape([book({ rating: 8, review: "Mine", review_published_at: "2026-03-02T00:00:00Z" })]);
+    expect(site.finished[0].review_placeholder).toBe(false);
   });
 
   it("sends only published, unarchived journal entries", () => {

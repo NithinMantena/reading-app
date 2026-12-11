@@ -58,6 +58,7 @@ export function openBookPreview(book: Book, draft: ReviewDraft): void {
     review: draft.review,
     key_ideas: draft.key_ideas,
     review_published_at: book.review_published_at ?? new Date().toISOString(),
+    review_placeholder: false,
     favorite: Boolean(book.favorite),
     news_at: null,
   };

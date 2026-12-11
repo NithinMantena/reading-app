@@ -45,6 +45,8 @@ export interface Book {
   review?: string | null;
   key_ideas?: string[];
   review_published_at?: string | null;
+  /** True while the published review is placeholder text he hasn't replaced yet. */
+  review_placeholder?: boolean;
   queue_rank?: number | null;
   // From the books_with_latest_session view
   session_id?: string | null;

@@ -114,6 +114,11 @@ export function publicFields(body: Record<string, unknown>): Record<string, unkn
     if (ideas.length > 12) bad("key_ideas", "at most 12");
     out.key_ideas = ideas.map((s) => s.trim()).filter(Boolean).map((s) => s.slice(0, 300));
   }
+  // review_placeholder marks review text he hasn't written yet (shown with a "placeholder"
+  // label on the public page). Saving new review text clears it unless it is sent too.
+  const placeholder = optBool(body.review_placeholder, "review_placeholder");
+  if (placeholder !== undefined) out.review_placeholder = placeholder;
+  else if (review !== undefined || headline !== undefined) out.review_placeholder = false;
   const pub = optBool(body.review_published, "review_published");
   if (pub !== undefined) out.review_published_at = pub ? new Date().toISOString() : null;
   const rank = optInt(body.queue_rank, "queue_rank", 1, 100_000);
@@ -230,10 +235,11 @@ export const patch: Handler = async (ctx, p, body) => {
   const session = sessionFields(body);
   const version = optVersion(body.version);
 
-  // A review can only go public on a finished book (the same rule the MCP tool applies).
+  // A review can go public on a finished book or one he is reading now (its review page can
+  // go up early, as with Chip War); never on a queued, stopped or unknown book.
   if (fields.review_published_at) {
     const status = (fields.library_status as LibraryStatus | undefined) ?? existing.library_status;
-    if (status !== "finished") throw new ApiError(422, "not_finished", "Only a finished book's review can be published");
+    if (status !== "finished" && status !== "reading") throw new ApiError(422, "not_finished", "Only a finished book's or a current read's review can be published");
   }
   // Keep the original publish date when an already-published review is saved again.
   if (fields.review_published_at && existing.review_published_at && body.republish !== true) delete fields.review_published_at;

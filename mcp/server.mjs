@@ -246,7 +246,7 @@ export function createServer(api) {
     return patch(`/reading-sessions/${a.id}`, bookBody(args), s);
   });
 
-  tool('set_public_review', 'Save the owner\'s public review of a finished book for the public site (nithinmantena.github.io/reading-app), and optionally publish it. The review, headline and key ideas are the owner\'s own words from this conversation: tidy spelling only; never write, extend, summarise or polish them, and never draft one for them. publish: true makes it visible to anyone; set it only when the owner asks to publish. publish: false takes it down and keeps the text as a draft. Leave a field out to keep it as it is. Get the version from get_book.', {
+  tool('set_public_review', 'Save the owner\'s public review of a finished book (or one they are reading now) for the public site (nithinmantena.github.io/reading-app), and optionally publish it. The review, headline and key ideas are the owner\'s own words from this conversation: tidy spelling only; never write, extend, summarise or polish them, and never draft one for them. publish: true makes it visible to anyone; set it only when the owner asks to publish. publish: false takes it down and keeps the text as a draft. Leave a field out to keep it as it is. Get the version from get_book.', {
     id, version,
     public_review: text.nullable().optional().describe('The review as the owner wrote or dictated it, in their words.'),
     review_headline: z.string().trim().max(300).nullable().optional().describe('A one-line headline the owner gave. Leave out if they gave none.'),
@@ -260,7 +260,7 @@ export function createServer(api) {
     if (publish !== undefined) body.review_published = publish;
     if (Object.keys(body).length === 1) throw new ReadingError('validation_failed', 'Nothing to save: give the review, headline, key ideas, favorite or publish.');
     const current = await api.request('GET', `/books/${bookId}`, { signal: s });
-    if (current.library_status !== 'finished') throw new ReadingError('not_finished', 'Only finished books have a public review. Finish the book with reading_finish_book first.');
+    if (current.library_status !== 'finished' && current.library_status !== 'reading') throw new ReadingError('not_finished', 'Only finished books and current reads have a public review. Finish the book with reading_finish_book first.');
     return patch(`/books/${bookId}`, body, s);
   });
   tool('set_public_visibility', 'Show or hide a book on the public site. Hidden books never appear there: not on the shelf, not as reading now, not in the next ten.', {

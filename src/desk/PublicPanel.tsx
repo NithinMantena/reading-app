@@ -51,7 +51,9 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
     key_ideas: draft.key_ideas.map((k) => k.trim()).filter(Boolean),
   };
   const words = draft.review.trim() ? draft.review.trim().split(/\s+/).length : 0;
-  const canReview = book.library_status === "finished";
+  // A current read can have a review page too (it goes up early, as Chip War did).
+  const canReview = book.library_status === "finished" || book.library_status === "reading";
+  const placeholder = Boolean(book.review_placeholder);
 
   return (
     <section className="card public-panel" aria-labelledby="pp-head">
@@ -59,6 +61,7 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
         <h2 id="pp-head" style={{ fontSize: "1.15rem" }}>On my public page</h2>
         <div className="row">
           {!shows ? <span className="badge">Not shown</span> : hidden ? <span className="badge amber">Hidden</span> : <span className="badge green">Shown</span>}
+          {canReview && placeholder && <span className="badge amber">Placeholder text</span>}
           {canReview && (published ? <span className="badge green">Review published {fmtDate(book.review_published_at!.slice(0, 10))}</span> : fields.review ? <span className="badge accent">Review draft</span> : null)}
         </div>
       </div>
@@ -86,6 +89,12 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
       )}
       {book.library_status === "want_to_read" && <p className="small muted" style={{ marginTop: "-0.4rem" }}>Wishlist books show only while they are in your top ten. Set the order on the Wishlist page.</p>}
 
+      {canReview && placeholder && (
+        <p className="small" style={{ margin: "0 0 0.75rem" }}>
+          The review below is placeholder text, shown on the public page with the label "Placeholder text. Nithin's review is coming."
+          Replace it with your own words and save: the label goes away when you save new text.
+        </p>
+      )}
       {canReview && (
         <div className="stack">
           <div className="field">

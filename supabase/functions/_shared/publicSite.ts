@@ -22,6 +22,7 @@ export interface BookRow {
   review: string | null;
   key_ideas: string[] | null;
   review_published_at: string | null;
+  review_placeholder?: boolean | null;
   favorite: boolean | null;
   queue_rank: number | null;
   created_at: string;
@@ -124,8 +125,9 @@ function publishedReview(b: BookRow) {
         review: (b.review ?? "").replace(/\r\n/g, "\n").trim() || null,
         key_ideas: cleanList(b.key_ideas, 12),
         review_published_at: b.review_published_at,
+        review_placeholder: Boolean(b.review_placeholder),
       }
-    : { review_headline: null, review: null, key_ideas: [] as string[], review_published_at: null };
+    : { review_headline: null, review: null, key_ideas: [] as string[], review_published_at: null, review_placeholder: false };
 }
 
 /** Score used to choose which duplicate copy of a book to show. */
@@ -173,7 +175,7 @@ function uniqueSlugger() {
 function toPublicBook(b: BookRow, slug: string, status: "finished" | "reading"): PublicBook {
   const { title, subtitle } = splitTitle(b.title);
   const finished = status === "finished" ? day(b.finished_on) : null;
-  const review = status === "finished" ? publishedReview(b) : { review_headline: null, review: null, key_ideas: [], review_published_at: null };
+  const review = publishedReview(b);
   const news = [review.review_published_at, finished ? `${finished}T12:00:00.000Z` : null, status === "reading" && day(b.started_on) ? `${day(b.started_on)}T12:00:00.000Z` : null]
     .filter(Boolean)
     .sort()

@@ -201,7 +201,7 @@ test('public review tools save only what the owner gave and publish only on requ
   assert.deepEqual(requests.at(-1).body, { version: 3, key_ideas: ['Two systems'], review: 'Changed how I think about decisions.' });
   await call('set_public_review', { id, version: 4, publish: true });
   assert.deepEqual(requests.at(-1).body, { version: 4, review_published: true });
-  state.bookStatus = 'reading';
+  state.bookStatus = 'want_to_read';
   const notFinished = errorOf(await call('set_public_review', { id, version: 4, public_review: 'x' }));
   assert.equal(notFinished.code, 'not_finished');
   await call('set_public_visibility', { id, version: 4, hidden: true });
