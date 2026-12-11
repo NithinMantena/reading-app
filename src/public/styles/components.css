@@ -81,6 +81,15 @@
 .nn-cover__img--low {
   z-index: 0;
 }
+/* While a real cover fades in, the placeholder's lettering fades out first, so the two never overlap. */
+.nn-cover__ph > *,
+.nn-cover__ph::before {
+  transition: opacity 0.2s ease;
+}
+.nn-cover.is-ok .nn-cover__ph > *,
+.nn-cover.is-ok .nn-cover__ph::before {
+  opacity: 0;
+}
 .nn-cover__sheen {
   position: absolute;
   inset: 0;

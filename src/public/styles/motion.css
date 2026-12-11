@@ -292,3 +292,26 @@ html.nn-vt::view-transition-new(nn-header) {
   8%, 78% { opacity: 1; }
   100% { opacity: 0; }
 }
+
+/* ---------- Print: everything visible, no motion, no chrome ---------- */
+
+@media print {
+  .nn-reveal,
+  .nn-reveal--rise,
+  .nn-reveal--fade,
+  .nn-reveal--unfold {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  .nn-reveal--unfold::after {
+    display: none !important;
+  }
+  .nn-header nav,
+  .nn-skip,
+  .nn-ask-form,
+  .nn-composer,
+  .nn-preview {
+    display: none !important;
+  }
+}
