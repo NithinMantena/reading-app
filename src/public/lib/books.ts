@@ -109,30 +109,54 @@ export interface ShelfFilter {
   topic: string | null;
   minRating: number | null;
   reviewedOnly: boolean;
+  /** A finish year, or "earlier" for books with no recorded finish date. */
+  year: number | "earlier" | null;
+  /** Free text matched against title, subtitle, authors and topics. */
+  q: string;
 }
 
-export const NO_FILTER: ShelfFilter = { topic: null, minRating: null, reviewedOnly: false };
+export const NO_FILTER: ShelfFilter = { topic: null, minRating: null, reviewedOnly: false, year: null, q: "" };
+
+/** Lower-case, accent-free text for forgiving search. */
+function fold(text: string): string {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/** Every word of the query appears somewhere in the book's title, subtitle, authors or topics. */
+export function matchesQuery(book: Pick<PublicBook, "title" | "subtitle" | "authors" | "topics">, q: string): boolean {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = fold([book.title, book.subtitle ?? "", ...book.authors, ...book.topics].join(" "));
+  return words.every((w) => hay.includes(w));
+}
 
 export function filterBooks(books: readonly PublicBook[], f: ShelfFilter): PublicBook[] {
   return books.filter((b) => {
     if (f.topic && !b.topics.includes(f.topic)) return false;
     if (f.minRating !== null && (b.rating === null || b.rating < f.minRating)) return false;
     if (f.reviewedOnly && !hasReview(b)) return false;
+    if (f.year === "earlier" && b.finished_year !== null) return false;
+    if (typeof f.year === "number" && b.finished_year !== f.year) return false;
+    if (f.q && !matchesQuery(b, f.q)) return false;
     return true;
   });
 }
 
 export function isFiltered(f: ShelfFilter): boolean {
-  return Boolean(f.topic) || f.minRating !== null || f.reviewedOnly;
+  return Boolean(f.topic) || f.minRating !== null || f.reviewedOnly || f.year !== null || f.q.trim() !== "";
 }
 
 /** Reads shelf filters from the query string, ignoring anything unexpected. */
 export function parseShelfFilter(params: URLSearchParams): ShelfFilter {
   const rating = Number(params.get("rating"));
+  const rawYear = params.get("year");
+  const year = rawYear === "earlier" ? "earlier" : rawYear && /^\d{4}$/.test(rawYear) ? Number(rawYear) : null;
   return {
     topic: params.get("topic")?.trim() || null,
     minRating: params.has("rating") && Number.isFinite(rating) && rating > 0 && rating <= 10 ? rating : null,
     reviewedOnly: params.get("reviewed") === "1",
+    year,
+    q: (params.get("q") ?? "").trim().slice(0, 80),
   };
 }
 
@@ -141,6 +165,8 @@ export function shelfFilterQuery(f: ShelfFilter): string {
   if (f.topic) p.set("topic", f.topic);
   if (f.minRating !== null) p.set("rating", String(f.minRating));
   if (f.reviewedOnly) p.set("reviewed", "1");
+  if (f.year !== null) p.set("year", String(f.year));
+  if (f.q.trim()) p.set("q", f.q.trim());
   const s = p.toString();
   return s ? `?${s}` : "";
 }
@@ -175,6 +201,104 @@ export function neighbours<T extends { slug: string }>(list: readonly T[], slug:
   const i = list.findIndex((b) => b.slug === slug);
   if (i < 0) return { prev: null, next: null };
   return { prev: list[i - 1] ?? null, next: list[i + 1] ?? null };
+}
+
+/* ---------- Editorial emphasis ---------- */
+
+export const FEATURE_RATING = 9;
+
+export type FeatureTier = "reviewed" | "favorite" | "top" | null;
+
+/** Why a book earns emphasis: a published review first, then a favourite, then a rating of nine or more. */
+export function featureTier(book: Pick<PublicBook, "review" | "review_headline" | "favorite" | "rating">): FeatureTier {
+  if (hasReview(book)) return "reviewed";
+  if (book.favorite) return "favorite";
+  if (book.rating !== null && book.rating >= FEATURE_RATING) return "top";
+  return null;
+}
+
+export function isFeatured(book: Pick<PublicBook, "review" | "review_headline" | "favorite" | "rating">): boolean {
+  return featureTier(book) !== null;
+}
+
+const TIER_ORDER: Record<Exclude<FeatureTier, null>, number> = { reviewed: 0, favorite: 1, top: 2 };
+
+function time(iso: string | null | undefined): number {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isNaN(t) ? 0 : t;
+}
+
+/** Emphasised books in editorial order: reviewed (newest review first), favourites, then top-rated; ties keep shelf order. */
+export function featuredBooks(books: readonly PublicBook[]): PublicBook[] {
+  return books
+    .map((book, i) => ({ book, i, tier: featureTier(book) }))
+    .filter((x): x is { book: PublicBook; i: number; tier: Exclude<FeatureTier, null> } => x.tier !== null)
+    .sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || (a.tier === "reviewed" ? time(b.book.review_published_at) - time(a.book.review_published_at) : 0) || a.i - b.i)
+    .map((x) => x.book);
+}
+
+/** Splits a list into the books that get emphasis and the quiet rest, each in its original order. */
+export function splitFeatured<T extends Pick<PublicBook, "review" | "review_headline" | "favorite" | "rating">>(books: readonly T[]): { featured: T[]; quiet: T[] } {
+  const featured: T[] = [];
+  const quiet: T[] = [];
+  for (const b of books) (isFeatured(b) ? featured : quiet).push(b);
+  return { featured, quiet };
+}
+
+export const ARRIVAL_DAYS = 60;
+
+/** A new arrival: finished, reviewed or added to the list within the last `windowDays` days. */
+export function isArrival(iso: string | null | undefined, now: number, windowDays = ARRIVAL_DAYS): boolean {
+  if (!iso) return false;
+  const at = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00Z` : iso);
+  if (Number.isNaN(at) || at > now + DAY) return false;
+  return now - at <= windowDays * DAY;
+}
+
+/** A finished book that is a new arrival: its finish date, review date or news stamp is recent. */
+export function isBookArrival(book: Pick<PublicBook, "status" | "finished_on" | "review_published_at" | "news_at">, now: number): boolean {
+  if (book.status !== "finished") return false;
+  return isArrival(book.finished_on, now) || isArrival(book.review_published_at, now) || isArrival(book.news_at, now);
+}
+
+export type LeadReason = "reviewed" | "favorite" | "top" | "finished" | "reading";
+
+export interface LeadPick {
+  book: PublicBook;
+  reason: LeadReason;
+}
+
+/**
+ * The home page's lead story: the most recently reviewed book; until one exists, the most recent
+ * favourite or top-rated finish; then the latest finish; then whatever is being read.
+ */
+export function pickLead(site: Pick<PublicSite, "finished" | "reading_now">): LeadPick | null {
+  const reviewed = site.finished
+    .map((book, i) => ({ book, i }))
+    .filter((x) => hasReview(x.book))
+    .sort((a, b) => time(b.book.review_published_at) - time(a.book.review_published_at) || a.i - b.i)[0];
+  if (reviewed) return { book: reviewed.book, reason: "reviewed" };
+  const standout = site.finished.find((b) => b.favorite || (b.rating !== null && b.rating >= FEATURE_RATING));
+  if (standout) return { book: standout, reason: standout.favorite ? "favorite" : "top" };
+  if (site.finished[0]) return { book: site.finished[0], reason: "finished" };
+  if (site.reading_now[0]) return { book: site.reading_now[0], reason: "reading" };
+  return null;
+}
+
+/** The first `max` characters of a text, cut at a sentence or word end. */
+export function clip(text: string | null | undefined, max = 220): string {
+  const flat = (text ?? "").replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+  if (stop > max * 0.55) return cut.slice(0, stop + 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 30)).trimEnd()}…`;
+}
+
+/** Rough reading time for a review, in whole minutes (never less than one). */
+export function readingMinutes(text: string | null | undefined): number {
+  const words = (text ?? "").trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 230));
 }
 
 export type HeroReason = "new" | "reviewed" | "finished" | "reading";

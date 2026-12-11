@@ -1,28 +1,27 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Arrow, SectionHead } from "../components/Bits";
+import { Arrow, NewMark, SectionHead, Topics } from "../components/Bits";
 import { Book3D } from "../components/Book3D";
-import { JournalCard } from "../components/JournalCard";
-import { BookTile } from "../components/BookTile";
 import { Cover } from "../components/Cover";
-import { RatingMark } from "../components/Rating";
+import { AboutBlurb, BookRow, FeatureCard, Spines } from "../components/Editorial";
+import { JournalCard } from "../components/JournalCard";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
 import { Wash } from "../components/Wash";
-import { byline, formatDate, formatRating, hasReview, isNew, pickHero, starterQuestions, type HeroPick } from "../lib/books";
+import { byline, featuredBooks, formatDate, formatRating, hasReview, isArrival, isBookArrival, pickLead, pluralise, starterQuestions, type LeadPick } from "../lib/books";
 import { useSiteState, useTitle } from "../site";
 import type { PublicBook, PublicSite, PublicStats, PublicUpNext } from "../types";
 
-function heroEyebrow(pick: HeroPick, returning: boolean): string {
-  const reviewed = hasReview(pick.book);
+function leadEyebrow(pick: LeadPick, arrival: boolean): string {
   switch (pick.reason) {
-    case "new":
-      if (returning) return reviewed ? "New review since your last visit" : "New since your last visit";
-      return reviewed ? "New review" : "Just finished";
     case "reviewed":
-      return "Latest review";
+      return arrival ? "New review" : "Latest review";
+    case "favorite":
+      return arrival ? "Just finished · a favourite" : "A favourite";
+    case "top":
+      return arrival ? "Just finished · rated highly" : "Rated highly";
     case "finished":
-      return "Most recently finished";
+      return arrival ? "Just finished" : "Most recently finished";
     case "reading":
       return "Reading now";
   }
@@ -31,160 +30,180 @@ function heroEyebrow(pick: HeroPick, returning: boolean): string {
 /** Arrivals that have already made their entrance during this page load: once is a delight, twice is a tic. */
 const arrived = new Set<string>();
 
-function Hero({ site, pick, returning }: { site: PublicSite; pick: HeroPick | null; returning: boolean }) {
+/** The masthead and the lead story: one book, given the room a front page gives its main piece. */
+function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; now: number }) {
   const book = pick?.book;
-  const fresh = pick?.reason === "new";
-  const [arriving] = useState(() => Boolean(fresh && book && !arrived.has(book.slug)));
+  const arrival = Boolean(book && isBookArrival(book, now));
+  const [arriving] = useState(() => Boolean(arrival && book && !arrived.has(book.slug)));
   useEffect(() => {
-    if (fresh && book) arrived.add(book.slug);
-  }, [fresh, book]);
+    if (arrival && book) arrived.add(book.slug);
+  }, [arrival, book]);
   const finished = book ? formatDate(book.finished_on, "short") : null;
   const authors = book ? byline(book.authors) : "";
+  const reviewed = book ? hasReview(book) : false;
+  const counts = [
+    site.finished.length ? pluralise(site.finished.length, "book") + " finished" : "",
+    site.reading_now.length ? `${site.reading_now.length} in progress` : "",
+    site.up_next.length ? `${site.up_next.length} up next` : "",
+  ].filter(Boolean);
   return (
-    <section className="nn-hero" aria-labelledby="nn-hero-title">
-      {book && <Wash book={book} className="nn-hero__wash" />}
-      <div className="nn-wrap nn-hero__in">
-        <div className="nn-hero__intro">
-          <h1 id="nn-hero-title" className="nn-hero__tagline">
+    <section className="nn-lead" aria-labelledby="nn-lead-title">
+      {book && <Wash book={book} className="nn-lead__wash" />}
+      <div className="nn-wrap nn-lead__in">
+        <header className="nn-mast">
+          <h1 id="nn-lead-title" className="nn-mast__tagline">
             {site.profile.tagline || "Books finished, books in progress and books to come."}
           </h1>
-        </div>
+          {counts.length > 0 && <p className="nn-mast__counts">{counts.join(" · ")}</p>}
+          <span className="nn-mast__rule" aria-hidden="true" />
+        </header>
         {book && pick && (
-          <>
-            <div className="nn-hero__book">
-              <Book3D book={book} to={`/books/${book.slug}`} isNew={fresh} arriving={arriving} stamp={finished ? `Finished ${finished}` : null} />
+          <div className="nn-lead__story">
+            <div className="nn-lead__book" data-depth="">
+              <Book3D book={book} to={`/books/${book.slug}`} isNew={arrival} arriving={arriving} stamp={finished ? `Finished ${finished}` : null} />
             </div>
-            <div className="nn-hero__feature">
-              <p className="nn-eyebrow nn-eyebrow--accent">{heroEyebrow(pick, returning)}</p>
-              <h2 className="nn-hero__title">
+            <div className="nn-lead__text">
+              <p className="nn-eyebrow nn-eyebrow--accent nn-lead__eyebrow">{leadEyebrow(pick, arrival)}</p>
+              <h2 className="nn-lead__title">
                 <TLink to={`/books/${book.slug}`}>{book.title}</TLink>
               </h2>
-              {book.subtitle && <p className="nn-hero__subtitle">{book.subtitle}</p>}
-              {authors && <p className="nn-hero__author">{authors}</p>}
-              {book.review_headline && <p className="nn-hero__headline">{book.review_headline}</p>}
-              <div className="nn-hero__row">
+              {book.subtitle && <p className="nn-lead__subtitle">{book.subtitle}</p>}
+              {authors && <p className="nn-lead__author">by {authors}</p>}
+              {book.review_headline && <p className="nn-lead__headline">{book.review_headline}</p>}
+              {!reviewed && <AboutBlurb text={book.description} max={280} className="nn-lead__about" />}
+              <div className="nn-lead__row">
                 {book.rating !== null && (
-                  <p className="nn-hero__rating">
+                  <p className="nn-lead__rating">
                     <span className="nn-sr">Rated </span>
-                    <span className="nn-hero__rating-num">{formatRating(book.rating)}</span>
-                    <span className="nn-hero__rating-of">
+                    <span className="nn-lead__rating-num">{formatRating(book.rating)}</span>
+                    <span className="nn-lead__rating-of">
                       <span className="nn-sr"> </span>out of 10
                     </span>
                   </p>
                 )}
                 <TLink to={`/books/${book.slug}`} className="nn-btn">
-                  {hasReview(book) ? "Read the review" : "Open the book"}
+                  {reviewed ? "Read the review" : "Open the book"}
                   <Arrow />
                 </TLink>
               </div>
+              <Topics topics={book.topics.slice(0, 4)} />
             </div>
-          </>
+          </div>
         )}
       </div>
     </section>
   );
 }
 
-function ReadingNow({ books, since, now }: { books: PublicBook[]; since: string | null; now: number }) {
+/** Everything in progress as one strip of covers: ten books take one row, not ten cards. */
+function Nightstand({ books }: { books: PublicBook[] }) {
   if (!books.length) return null;
   return (
-    <section className="nn-section nn-wrap" aria-labelledby="nn-now">
-      <SectionHead id="nn-now" eyebrow="Reading now" title="On the nightstand" />
-      <ul className={`nn-nightstand nn-nightstand--${Math.min(books.length, 3)}`}>
-        {books.map((b) => {
-          const started = formatDate(b.started_on, "short");
-          const authors = byline(b.authors);
-          return (
-            <Reveal as="li" key={b.slug} className="nn-night">
-              <TLink to={`/books/${b.slug}`} morph className="nn-night__link">
-                <span className="nn-night__cover">
-                  <span className="nn-ribbon" aria-hidden="true" />
-                  <Cover book={b} decorative />
-                </span>
-                <span className="nn-night__text">
-                  {isNew(b.news_at, since, now) && <span className="nn-night__fresh">Just started</span>}
-                  <span className="nn-night__title">{b.title}</span>
-                  {authors && <span className="nn-night__author">{authors}</span>}
-                  {started && <span className="nn-night__date">Started {started}</span>}
-                </span>
-              </TLink>
-            </Reveal>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-function RecentlyFinished({ books, since, now }: { books: PublicBook[]; since: string | null; now: number }) {
-  if (!books.length) return null;
-  return (
-    <section className="nn-section nn-wrap" aria-labelledby="nn-recent">
-      <SectionHead id="nn-recent" eyebrow="The shelf" title="Recently finished" more={{ to: "/books", label: "Every book" }} />
-      <ul className="nn-grid nn-grid--recent">
-        {books.map((b) => (
-          <BookTile key={b.slug} book={b} detail isNew={isNew(b.news_at, since, now)} />
+    <section className="nn-band__part" aria-labelledby="nn-now">
+      <div className="nn-striphead">
+        <h2 id="nn-now" className="nn-striphead__title">
+          On the nightstand
+        </h2>
+        <p className="nn-striphead__note">{books.length === 1 ? "One book in progress" : `${books.length} books in progress`}</p>
+      </div>
+      <ul className="nn-strip nn-strip--now">
+        {books.map((b, i) => (
+          <li key={b.slug} className="nn-strip__item" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
+            <TLink to={`/books/${b.slug}`} morph className="nn-strip__link">
+              <span className="nn-strip__cover">
+                <span className="nn-ribbon" aria-hidden="true" />
+                <Cover book={b} decorative />
+              </span>
+              <span className="nn-strip__title">{b.title}</span>
+            </TLink>
+          </li>
         ))}
       </ul>
     </section>
   );
 }
 
-function Favourites({ books }: { books: PublicBook[] }) {
+/** The reading queue in order, numbered, in one row. Shown high on the page and never hidden behind a scroll reveal. */
+function NextTen({ books, now }: { books: PublicUpNext[]; now: number }) {
   if (!books.length) return null;
+  const count = books.length;
   return (
-    <section className="nn-section nn-favs" aria-labelledby="nn-favs">
-      <div className="nn-wrap">
-        <SectionHead id="nn-favs" eyebrow="All-time" title="Favourites" />
-        <ul className="nn-ledge">
-          {books.map((b) => (
-            <Reveal as="li" key={b.slug} className="nn-ledge__item">
-              <TLink to={`/books/${b.slug}`} morph className="nn-ledge__link">
-                <Cover book={b} decorative />
-                <span className="nn-ledge__text">
-                  <span className="nn-ledge__title">{b.title}</span>
-                  {b.rating !== null && <RatingMark value={b.rating} />}
-                </span>
-              </TLink>
-            </Reveal>
-          ))}
-        </ul>
+    <section className="nn-band__part" aria-labelledby="nn-next">
+      <div className="nn-striphead">
+        <h2 id="nn-next" className="nn-striphead__title">
+          {count === 10 ? "The next ten" : "Up next"}
+        </h2>
+        <p className="nn-striphead__note">In the order they are planned to be read</p>
+        <TLink className="nn-more nn-striphead__more" to="/up-next">
+          See the list
+          <Arrow />
+        </TLink>
       </div>
+      <ol className="nn-strip nn-strip--next">
+        {books.map((b, i) => {
+          const fresh = isArrival(b.added_at, now);
+          return (
+            <li key={b.slug} className={`nn-strip__item${fresh ? " is-arrival" : ""}`} style={{ "--i": Math.min(i, 12) } as CSSProperties}>
+              <TLink to={`/up-next/${b.slug}`} morph className="nn-strip__link">
+                <span className="nn-strip__cover">
+                  <span className="nn-strip__rank" aria-hidden="true">
+                    {b.rank}
+                  </span>
+                  <Cover book={b} decorative />
+                </span>
+                <span className="nn-strip__title">
+                  <span className="nn-sr">Number {b.rank}: </span>
+                  {b.title}
+                </span>
+                {fresh && <span className="nn-strip__fresh">New on the list</span>}
+              </TLink>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }
 
-function UpNext({ books }: { books: PublicUpNext[] }) {
+/** The emphasised pieces: one large, the rest smaller and slightly askew. */
+function Features({ books, now, anyReview }: { books: PublicBook[]; now: number; anyReview: boolean }) {
   if (!books.length) return null;
-  const count = books.length;
+  const leans = [0, -1.1, 0.8, -0.6, 1];
   return (
-    <section className="nn-section nn-wrap" aria-labelledby="nn-next">
-      <div className="nn-deck">
-        <SectionHead id="nn-next" eyebrow="On deck" title={count === 10 ? "The next ten" : "Up next"}>
-          <p className="nn-head__note">In the order they are planned to be read.</p>
-        </SectionHead>
-        <ol className="nn-deck__list" style={{ "--rows": Math.ceil(count / 2) } as CSSProperties}>
-          {books.map((b) => {
-            const authors = byline(b.authors);
-            return (
-              <Reveal as="li" key={b.slug} className="nn-deck__item">
-                <TLink to={`/up-next/${b.slug}`} morph className="nn-deck__link">
-                  <span className="nn-deck__rank" aria-hidden="true">
-                    {b.rank}
-                  </span>
-                  <span className="nn-deck__cover">
-                    <Cover book={b} decorative tilt={false} />
-                  </span>
-                  <span className="nn-deck__text">
-                    <span className="nn-deck__title">{b.title}</span>
-                    {authors && <span className="nn-deck__author">{authors}</span>}
-                  </span>
-                </TLink>
-              </Reveal>
-            );
-          })}
-        </ol>
-      </div>
+    <section className="nn-section nn-wrap" aria-labelledby="nn-features">
+      <SectionHead id="nn-features" eyebrow="From the shelf" title={anyReview ? "Reviews and favourites" : "Favourites and highest rated"} />
+      <ul className={`nn-features nn-features--${Math.min(books.length, 5)}`}>
+        {books.map((b, i) => (
+          <FeatureCard key={b.slug} book={b} large={i === 0} arrival={isBookArrival(b, now)} lean={leans[i % leans.length]} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The quiet running list, with anything new at the top marked by hand. */
+function Recent({ books, rest, total, now }: { books: PublicBook[]; rest: PublicBook[]; total: number; now: number }) {
+  if (!books.length && !rest.length) return null;
+  const fresh = books.filter((b) => isBookArrival(b, now));
+  return (
+    <section className="nn-section nn-wrap" aria-labelledby="nn-recent">
+      <SectionHead id="nn-recent" eyebrow="The shelf" title="Recently finished" more={{ to: "/books", label: total > 0 ? `All ${total} books` : "Every book" }} />
+      {books.length > 0 && (
+        <div className="nn-ledger">
+          {fresh.length > 0 && <NewMark className="nn-ledger__new" label={fresh.length === 1 ? "1 new" : `${fresh.length} new`} />}
+          <ul className="nn-rows nn-rows--two">
+            {books.map((b) => (
+              <BookRow key={b.slug} book={b} arrival={isBookArrival(b, now)} />
+            ))}
+          </ul>
+        </div>
+      )}
+      {rest.length > 0 && (
+        <Reveal kind="fade" className="nn-shelfrun">
+          <p className="nn-shelfrun__label">Further along the shelf</p>
+          <Spines books={rest} label="More finished books" />
+        </Reveal>
+      )}
     </section>
   );
 }
@@ -275,25 +294,38 @@ function AskInvite({ site }: { site: PublicSite }) {
 }
 
 export default function Home({ site }: { site: PublicSite }) {
-  const { since, now } = useSiteState();
+  const { now } = useSiteState();
   useTitle(null);
-  const pick = useMemo(() => pickHero(site, since, now), [site, since, now]);
-  const recent = useMemo(() => site.finished.filter((b) => b.slug !== pick?.book.slug).slice(0, 6), [site, pick]);
-  const favourites = useMemo(() => site.finished.filter((b) => b.favorite), [site]);
+  const pick = useMemo(() => pickLead(site), [site]);
+  const leadSlug = pick?.book.slug;
+  const features = useMemo(() => featuredBooks(site.finished).filter((b) => b.slug !== leadSlug).slice(0, 5), [site, leadSlug]);
+  const { recent, rest } = useMemo(() => {
+    const shown = new Set([leadSlug, ...features.map((b) => b.slug)]);
+    // Everything not shown above runs on quietly, including emphasised books that did not fit.
+    const quiet = site.finished.filter((b) => !shown.has(b.slug));
+    return { recent: quiet.slice(0, 8), rest: quiet.slice(8, 30) };
+  }, [site, features, leadSlug]);
+  const anyReview = useMemo(() => site.finished.some(hasReview), [site]);
   const empty = !site.finished.length && !site.reading_now.length && !site.up_next.length && !site.journal.length;
 
   return (
     <>
-      <Hero site={site} pick={pick} returning={since !== null} />
+      <Lead site={site} pick={pick} now={now} />
       {empty && (
         <div className="nn-wrap nn-state">
           <p className="nn-state__text">The shelves are still being set up. Books will appear here as they are finished.</p>
         </div>
       )}
-      <ReadingNow books={site.reading_now} since={since} now={now} />
-      <RecentlyFinished books={recent} since={since} now={now} />
-      <Favourites books={favourites} />
-      <UpNext books={site.up_next} />
+      {(site.reading_now.length > 0 || site.up_next.length > 0) && (
+        <div className="nn-band">
+          <div className="nn-wrap nn-band__in">
+            <Nightstand books={site.reading_now} />
+            <NextTen books={site.up_next} now={now} />
+          </div>
+        </div>
+      )}
+      <Features books={features} now={now} anyReview={anyReview} />
+      <Recent books={recent} rest={rest} total={site.finished.length} now={now} />
       <JournalTeaser site={site} />
       <Stats stats={site.stats} />
       {site.ai_enabled && <AskInvite site={site} />}

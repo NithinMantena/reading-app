@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
-import { attachTilt } from "../lib/motion";
+import { attachDepth, attachTilt } from "../lib/motion";
+import { OwnerLink } from "./OwnerLink";
 import { useSiteState } from "../site";
 import { TLink } from "./TLink";
 
@@ -35,8 +36,11 @@ export function Layout({ children }: { children: ReactNode }) {
   const first = useRef(true);
   const name = site?.profile.name || "Nithin's Notes";
   const ask = site?.ai_enabled ?? false;
+  // The journal joins the main nav once it has something in it; the footer always links to it.
+  const journal = !site || site.journal.length > 0 || pathname.startsWith("/journal");
 
   useEffect(() => (rootRef.current ? attachTilt(rootRef.current) : undefined), []);
+  useEffect(() => (rootRef.current ? attachDepth(rootRef.current) : undefined), []);
 
   // New pages start at the top; back and forward keep the browser's restored position.
   useLayoutEffect(() => {
@@ -71,7 +75,8 @@ export function Layout({ children }: { children: ReactNode }) {
           </TLink>
           <nav className="nn-nav" aria-label="Main">
             {navItem("/books", "Books")}
-            {navItem("/journal", "Journal")}
+            {navItem("/up-next", "Up next")}
+            {journal && navItem("/journal", "Journal")}
             {ask && navItem("/ask", "Ask")}
           </nav>
         </div>
@@ -89,11 +94,13 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
           <nav className="nn-footer__nav" aria-label="Footer">
             <TLink to="/books">Books</TLink>
+            <TLink to="/up-next">Up next</TLink>
             <TLink to="/journal">Journal</TLink>
             {ask && <TLink to="/ask">Ask</TLink>}
             <Link to="/desk" className="nn-footer__desk">
               Desk
             </Link>
+            <OwnerLink target={{ kind: "public" }} label="Edit site in desk" />
           </nav>
         </div>
       </footer>

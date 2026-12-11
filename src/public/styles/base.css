@@ -364,11 +364,6 @@ body:has(.nn) {
 .nn-head .nn-eyebrow {
   margin-bottom: 8px;
 }
-.nn-head__note {
-  margin-top: 8px;
-  font-size: 0.9rem;
-  color: var(--ink-3);
-}
 
 .nn-pagehead {
   padding-block: clamp(28px, 6vw, 64px) clamp(20px, 3vw, 32px);

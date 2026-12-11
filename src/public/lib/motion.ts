@@ -10,42 +10,148 @@ export function prefersReducedMotion(): boolean {
 
 type RevealCallback = (delayMs: number) => void;
 
-const callbacks = new WeakMap<Element, RevealCallback>();
+// Content must never stay hidden because an animation did not fire. Three safety nets sit behind
+// the observer: (1) if the observer has not reported at all shortly after the first element is
+// watched, it is treated as broken and everything is shown; (2) on every scroll or resize, any
+// waiting element that is in fact on screen is shown; (3) a tab that returns from the background
+// is swept the same way.
+const pending = new Map<Element, RevealCallback>();
 let observer: IntersectionObserver | null = null;
+let observerAlive = false;
+let watchdog: ReturnType<typeof setTimeout> | null = null;
+let sweepFrame = 0;
+let listening = false;
 
 const STAGGER_MS = 70;
 const STAGGER_MAX = 9;
+const WATCHDOG_MS = 1200;
+
+function fire(el: Element, delay: number) {
+  const cb = pending.get(el);
+  if (!cb) return;
+  pending.delete(el);
+  observer?.unobserve(el);
+  cb(delay);
+  if (!pending.size) stopListening();
+}
+
+function revealAll() {
+  for (const el of [...pending.keys()]) fire(el, 0);
+}
+
+function onScreen(el: Element): boolean {
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return false;
+  return r.top < window.innerHeight && r.bottom > 0;
+}
+
+function sweep() {
+  sweepFrame = 0;
+  const due = [...pending.keys()].filter(onScreen);
+  due.forEach((el, i) => fire(el, Math.min(i, STAGGER_MAX) * STAGGER_MS));
+}
+
+function requestSweep() {
+  if (!sweepFrame && pending.size) sweepFrame = requestAnimationFrame(sweep);
+}
+
+function startListening() {
+  if (listening || typeof window === "undefined") return;
+  listening = true;
+  window.addEventListener("scroll", requestSweep, { passive: true });
+  window.addEventListener("resize", requestSweep, { passive: true });
+  document.addEventListener("visibilitychange", requestSweep);
+}
+
+function stopListening() {
+  if (!listening) return;
+  listening = false;
+  window.removeEventListener("scroll", requestSweep);
+  window.removeEventListener("resize", requestSweep);
+  document.removeEventListener("visibilitychange", requestSweep);
+}
 
 function revealObserver(): IntersectionObserver {
   observer ??= new IntersectionObserver(
     (entries) => {
+      observerAlive = true;
       // Elements that arrive together are staggered in reading order: top to bottom, then left to right.
       const shown = entries
         .filter((e) => e.isIntersecting)
         .sort((a, b) => Math.round(a.boundingClientRect.top - b.boundingClientRect.top) || a.boundingClientRect.left - b.boundingClientRect.left);
-      shown.forEach((entry, i) => {
-        observer?.unobserve(entry.target);
-        const cb = callbacks.get(entry.target);
-        callbacks.delete(entry.target);
-        cb?.(Math.min(i, STAGGER_MAX) * STAGGER_MS);
-      });
+      shown.forEach((entry, i) => fire(entry.target, Math.min(i, STAGGER_MAX) * STAGGER_MS));
     },
-    { rootMargin: "0px 0px -6% 0px", threshold: 0.05 },
+    { rootMargin: "0px 0px -4% 0px", threshold: 0.01 },
   );
   return observer;
 }
 
-/** Calls `onReveal` once when `el` scrolls into view (immediately when motion is reduced or unsupported). */
+/**
+ * Calls `onReveal` once when `el` scrolls into view (immediately when motion is reduced or
+ * unsupported). Guaranteed to fire for anything that is actually on screen; see the notes above.
+ */
 export function observeReveal(el: Element, onReveal: RevealCallback): () => void {
   if (typeof IntersectionObserver === "undefined" || prefersReducedMotion()) {
     onReveal(0);
     return () => {};
   }
-  callbacks.set(el, onReveal);
-  revealObserver().observe(el);
+  pending.set(el, onReveal);
+  try {
+    revealObserver().observe(el);
+  } catch {
+    pending.delete(el);
+    onReveal(0);
+    return () => {};
+  }
+  startListening();
+  if (!observerAlive && watchdog === null) {
+    // A working observer always reports once for every element it starts watching.
+    watchdog = setTimeout(() => {
+      watchdog = null;
+      if (!observerAlive) revealAll();
+      else requestSweep();
+    }, WATCHDOG_MS);
+  }
   return () => {
-    callbacks.delete(el);
+    pending.delete(el);
     observer?.unobserve(el);
+    if (!pending.size) stopListening();
+  };
+}
+
+/* ---------- Scroll-linked depth ---------- */
+
+/**
+ * Gives every `[data-depth]` element a `--p` custom property from -1 (below the middle of the
+ * screen) to 1 (above it), which CSS turns into a small transform. One passive scroll listener,
+ * one frame per scroll, reads before writes. Does nothing when motion is reduced.
+ */
+export function attachDepth(root: HTMLElement): () => void {
+  if (prefersReducedMotion() || typeof window === "undefined") return () => {};
+  let frame = 0;
+  const paint = () => {
+    frame = 0;
+    const vh = window.innerHeight || 1;
+    const els = root.querySelectorAll<HTMLElement>("[data-depth]");
+    const values: Array<[HTMLElement, string]> = [];
+    els.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > vh + 200) return;
+      const p = Math.max(-1, Math.min(1, (vh / 2 - (r.top + r.height / 2)) / vh));
+      values.push([el, p.toFixed(3)]);
+    });
+    for (const [el, v] of values) el.style.setProperty("--p", v);
+  };
+  const request = () => {
+    if (!frame) frame = requestAnimationFrame(paint);
+  };
+  window.addEventListener("scroll", request, { passive: true });
+  window.addEventListener("resize", request, { passive: true });
+  request();
+  return () => {
+    if (frame) cancelAnimationFrame(frame);
+    window.removeEventListener("scroll", request);
+    window.removeEventListener("resize", request);
   };
 }
 

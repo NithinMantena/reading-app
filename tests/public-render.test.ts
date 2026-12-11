@@ -3,7 +3,7 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import PublicApp from "../src/public/PublicApp";
 import { FIXTURE } from "../src/public/fixture";
 import type { PublicSite } from "../src/public/types";
@@ -23,12 +23,55 @@ describe("public site pages", () => {
     const html = render("/");
     expect(html).toContain("On the nightstand");
     expect(html).toContain("Recently finished");
-    expect(html).toContain("Favourites");
-    expect(html).toContain("The next ten");
+    expect(html).toContain("Reviews and favourites");
+    expect(html).toContain("New review");
     expect(html).toContain("From the journal");
     expect(html).toContain("Ask my library");
     expect(html).toContain("The Farmer from Merna");
     expect(html).toContain('href="/desk"');
+  });
+
+  it("puts the reading queue high on the home page and in the main nav", () => {
+    const html = render("/");
+    // In the header nav, and as a strip that comes before the shelf sections.
+    expect(html).toMatch(/<nav class="nn-nav"[^>]*>.*?href="\/up-next".*?<\/nav>/s);
+    const next = html.indexOf('id="nn-next"');
+    expect(next).toBeGreaterThan(-1);
+    expect(next).toBeLessThan(html.indexOf('id="nn-features"'));
+    expect(next).toBeLessThan(html.indexOf('id="nn-recent"'));
+    // The queue is not inside a scroll reveal: it can never be left hidden.
+    const strip = html.slice(next, html.indexOf('id="nn-features"'));
+    expect(strip).not.toContain("nn-reveal");
+    for (const b of FIXTURE.up_next) expect(strip).toContain(`href="/up-next/${b.slug}"`);
+  });
+
+  it("leads with the reviewed book and keeps unreviewed books quiet", () => {
+    const html = render("/");
+    const lead = html.slice(html.indexOf('class="nn-lead"'), html.indexOf('class="nn-band"'));
+    expect(lead).toContain("The Farmer from Merna");
+    expect(lead).toContain("Placeholder headline");
+    // A book with no review, favourite mark or high rating is a row, not a card.
+    const features = html.slice(html.indexOf('id="nn-features"'), html.indexOf('id="nn-recent"'));
+    expect(features).not.toContain("Zero to One");
+    expect(html.slice(html.indexOf('id="nn-recent"'))).toContain("Zero to One");
+  });
+
+  it("lists the whole reading queue, in order, at /up-next", () => {
+    const html = render("/up-next");
+    expect(FIXTURE.up_next.length).toBeGreaterThan(1);
+    let at = -1;
+    for (const b of FIXTURE.up_next) {
+      const i = html.indexOf(`href="/up-next/${b.slug}"`);
+      expect(i).toBeGreaterThan(at);
+      at = i;
+    }
+    expect(html).toContain("Next in line");
+    expect(html).toContain('aria-current="page"');
+    const ten: PublicSite = { ...FIXTURE, up_next: Array.from({ length: 10 }, (_, i) => ({ ...FIXTURE.up_next[0], slug: `queued-${i + 1}`, title: `Queued ${i + 1}`, rank: i + 1 })) };
+    const full = render("/up-next", ten);
+    expect(full).toContain("The next ten");
+    expect(full.match(/class="nn-queue__item/g)).toHaveLength(10);
+    expect(render("/up-next", { ...FIXTURE, up_next: [] })).toContain("Nothing is queued up right now");
   });
 
   it("hides every Ask entry point when AI is off", () => {
@@ -60,15 +103,30 @@ describe("public site pages", () => {
     expect(html).toContain("From the journal");
   });
 
-  it("never invents a review", () => {
+  it("sets a review as an essay with its key ideas alongside", () => {
+    const html = render("/books/the-farmer-from-merna");
+    expect(html).toContain("nn-essay");
+    expect(html).toContain("min read");
+    expect(html).toContain("nn-ideas__quote");
+    expect(html).not.toContain("No review of this book has been published");
+  });
+
+  it("never invents a review, and keeps the summary apart from his view", () => {
     const html = render("/books/zero-to-one");
-    expect(html).toContain("No review yet");
+    expect(html).not.toContain("nn-essay");
+    expect(html).not.toContain("No review yet");
     expect(html).not.toContain("Key ideas");
-    expect(render("/books/the-coming-wave")).toContain("Still reading");
+    expect(html).toContain("No review of this book has been published.");
+    const described: PublicSite = { ...FIXTURE, finished: FIXTURE.finished.map((b) => (b.slug === "zero-to-one" ? { ...b, description: "A plain summary sentence." } : b)) };
+    const about = render("/books/zero-to-one", described);
+    expect(about).toContain("About the book");
+    expect(about).toContain("A plain summary sentence.");
+    expect(about).toContain("not a review");
+    expect(render("/books/the-coming-wave")).toContain("Still being read");
   });
 
   it("renders up-next, journal, ask and not-found pages", () => {
-    expect(render("/up-next/steve-jobs")).toContain("Not read yet");
+    expect(render("/up-next/steve-jobs")).toContain("Not read yet.");
     expect(render("/journal")).toContain("Placeholder journal entry");
     expect(render("/journal/placeholder-journal-entry")).toContain("Journal entries are written by Nithin in the desk.");
     expect(render("/ask")).toContain("What would you like to know?");
@@ -88,5 +146,51 @@ describe("public site pages", () => {
     expect(render("/", empty)).toContain("The shelves are still being set up");
     expect(render("/books", empty)).toContain("Nothing finished yet");
     expect(render("/journal", empty)).toContain("No notes have been published yet");
+  });
+
+  it("separates featured books from quiet ones on the shelf, with topic, year and search filters", () => {
+    const html = render("/books");
+    expect(html).toContain("nn-grid--featured");
+    expect(html).toContain("nn-rows");
+    expect(html).toContain('aria-label="Year finished"');
+    expect(html).toContain('id="nn-shelf-q"');
+    const y2025 = render("/books?year=2025");
+    expect(y2025).not.toContain(">2026</h2>");
+    expect(y2025).toContain(">2025</h2>");
+    const found = render("/books?q=thiel");
+    expect(found).toContain("Zero to One");
+    expect(found).not.toContain("The Farmer from Merna");
+  });
+});
+
+describe("owner links", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const pages = ["/", "/books", "/books/the-farmer-from-merna", "/up-next", "/up-next/steve-jobs", "/journal/placeholder-journal-entry"];
+
+  it("are never shown to a visitor with no desk session", () => {
+    for (const path of pages) {
+      const html = render(path);
+      expect(html).not.toContain("nn-owner");
+      expect(html).not.toContain("desk/find");
+      expect(html).not.toContain("Edit in desk");
+    }
+    // Other keys in storage do not count, and blocked storage reads as a visitor.
+    vi.stubGlobal("localStorage", { length: 1, key: () => "nn.lastVisit", getItem: () => null });
+    expect(render("/books/the-farmer-from-merna")).not.toContain("nn-owner");
+    vi.stubGlobal("localStorage", {
+      get length(): number {
+        throw new Error("SecurityError");
+      },
+      key: () => null,
+    });
+    expect(render("/books/the-farmer-from-merna")).not.toContain("nn-owner");
+  });
+
+  it("point at the matching desk page when the owner is signed in", () => {
+    vi.stubGlobal("localStorage", { length: 1, key: () => "sb-projectref-auth-token", getItem: () => null });
+    expect(render("/books/the-farmer-from-merna")).toContain('href="/desk/find/books/the-farmer-from-merna"');
+    expect(render("/up-next/steve-jobs")).toContain('href="/desk/find/up-next/steve-jobs"');
+    expect(render("/journal/placeholder-journal-entry")).toContain('href="/desk/find/journal/placeholder-journal-entry"');
+    expect(render("/")).toContain('href="/desk/public"');
   });
 });

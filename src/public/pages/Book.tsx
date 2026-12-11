@@ -1,12 +1,14 @@
 import { useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { Arrow, Topics } from "../components/Bits";
+import { Arrow, NewMark, Topics } from "../components/Bits";
 import { Cover } from "../components/Cover";
+import { BookRow, TierFlag } from "../components/Editorial";
+import { OwnerLink } from "../components/OwnerLink";
 import { Rating } from "../components/Rating";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
 import { Wash } from "../components/Wash";
-import { byline, findBook, formatDate, hasReview, isNew, neighbours, paragraphs } from "../lib/books";
+import { byline, findBook, formatDate, hasReview, isBookArrival, isFeatured, neighbours, paragraphs, readingMinutes } from "../lib/books";
 import { useSiteState, useTitle } from "../site";
 import type { PublicBook, PublicSite } from "../types";
 import NotFound from "./NotFound";
@@ -16,7 +18,6 @@ function Dates({ book }: { book: PublicBook }) {
   const finished = formatDate(book.finished_on);
   const rows: Array<[string, string]> = [];
   if (book.status === "reading") {
-    rows.push(["Status", "Reading now"]);
     if (started) rows.push(["Started", started]);
   } else {
     if (started && started !== finished) rows.push(["Started", started]);
@@ -65,32 +66,123 @@ function Pager({ prev, next, reading }: { prev: PublicBook | null; next: PublicB
   );
 }
 
+/** Other finished books that share a topic with this one, emphasised books first. */
+function nearby(site: PublicSite, book: PublicBook, max = 4): PublicBook[] {
+  if (!book.topics.length) return [];
+  const mine = new Set(book.topics);
+  return site.finished
+    .filter((b) => b.slug !== book.slug)
+    .map((b, i) => ({ b, i, shared: b.topics.filter((t) => mine.has(t)).length }))
+    .filter((x) => x.shared > 0)
+    .sort((x, y) => y.shared - x.shared || Number(isFeatured(y.b)) - Number(isFeatured(x.b)) || x.i - y.i)
+    .slice(0, max)
+    .map((x) => x.b);
+}
+
+/** A published review, set as a long-form essay: headline, standfirst, drop cap, key ideas alongside. */
+function Essay({ book }: { book: PublicBook }) {
+  const paras = paragraphs(book.review);
+  const published = formatDate(book.review_published_at);
+  const minutes = readingMinutes(book.review);
+  // With enough text, the opening paragraph is set large as the standfirst. Every word is the review's own.
+  const standfirst = paras.length >= 3 ? paras[0] : null;
+  const rest = standfirst ? paras.slice(1) : paras;
+  const split = Math.min(rest.length, rest.length > 3 ? 2 : 1);
+  const opening = rest.slice(0, split);
+  const closing = rest.slice(split);
+  const ideas = book.key_ideas;
+  return (
+    <section className={`nn-essay${ideas.length ? " nn-essay--ideas" : ""}`} aria-labelledby="nn-review-title">
+      <header className="nn-essay__head">
+        <p className="nn-eyebrow nn-eyebrow--accent">Review</p>
+        {book.review_headline ? (
+          <h2 id="nn-review-title" className="nn-essay__headline">
+            {book.review_headline}
+          </h2>
+        ) : (
+          <h2 id="nn-review-title" className="nn-sr">
+            Review
+          </h2>
+        )}
+        <p className="nn-essay__meta">
+          {published && (
+            <span>
+              Published <time dateTime={book.review_published_at ?? undefined}>{published}</time>
+            </span>
+          )}
+          {paras.length > 0 && <span>{minutes} min read</span>}
+        </p>
+        <span className="nn-essay__rule" aria-hidden="true" />
+      </header>
+      {standfirst && <p className="nn-essay__standfirst">{standfirst}</p>}
+      <div className="nn-essay__grid">
+        {opening.length > 0 && (
+          <div className="nn-prose nn-prose--lead nn-essay__open">
+            {opening.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        )}
+        {ideas.length > 0 && (
+          <aside className="nn-ideas nn-essay__ideas" aria-labelledby="nn-ideas-title">
+            <h3 id="nn-ideas-title" className="nn-ideas__title">
+              Key ideas
+            </h3>
+            <ol className="nn-ideas__quotes">
+              {ideas.map((idea, i) => (
+                <Reveal as="li" key={i} className="nn-ideas__quote">
+                  {idea}
+                </Reveal>
+              ))}
+            </ol>
+          </aside>
+        )}
+        {closing.length > 0 && (
+          <div className="nn-prose nn-essay__rest">
+            {closing.map((p, i) => (
+              <Reveal as="p" kind="fade" key={i}>
+                {p}
+              </Reveal>
+            ))}
+          </div>
+        )}
+      </div>
+      <p className="nn-essay__end" aria-hidden="true">
+        <svg viewBox="0 0 60 12" width="60" height="12" focusable="false">
+          <path d="M2 6h18M40 6h18M30 1.5l4.5 4.5L30 10.5 25.5 6z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </p>
+    </section>
+  );
+}
+
 export default function BookPage({ site }: { site: PublicSite }) {
   const { slug } = useParams();
-  const { since, now } = useSiteState();
+  const { now } = useSiteState();
   const book = findBook(site, slug);
   useTitle(book ? book.title : "Not on the shelf");
 
   const list = book?.status === "reading" ? site.reading_now : site.finished;
   const { prev, next } = useMemo(() => (book ? neighbours(list, book.slug) : { prev: null, next: null }), [book, list]);
   const notes = useMemo(() => (book ? site.journal.filter((j) => j.book_slug === book.slug) : []), [site, book]);
+  const similar = useMemo(() => (book ? nearby(site, book) : []), [site, book]);
 
   if (!book) return <NotFound kind="book" />;
 
   const authors = byline(book.authors);
-  const review = paragraphs(book.review);
   const reviewed = hasReview(book);
   const about = paragraphs(book.description);
-  const fresh = isNew(book.news_at, since, now);
-  const published = formatDate(book.review_published_at);
+  const arrival = isBookArrival(book, now);
+  const reading = book.status === "reading";
 
   return (
-    <article className="nn-book" aria-labelledby="nn-book-title">
+    <article className={`nn-book${reviewed ? " nn-book--reviewed" : ""}`} aria-labelledby="nn-book-title">
       <header className="nn-bookhero">
         <Wash book={book} className="nn-bookhero__wash" />
         <div className="nn-wrap nn-bookhero__in">
-          <div className="nn-bookhero__cover">
+          <div className={`nn-bookhero__cover${arrival ? " is-arrival" : ""}`} data-depth="">
             <Cover key={book.slug} book={book} size="L" eager hero />
+            {arrival && <NewMark className="nn-bookhero__new" />}
           </div>
           <div className="nn-bookhero__text">
             <p className="nn-crumb">
@@ -98,14 +190,17 @@ export default function BookPage({ site }: { site: PublicSite }) {
                 <Arrow back />
                 The shelf
               </TLink>
-              {fresh && book.status === "finished" && <span className="nn-crumb__new">New</span>}
+              <OwnerLink target={{ kind: "books", slug: book.slug }} />
+            </p>
+            <p className="nn-bookhero__flags">
+              {reading ? <span className="nn-flag nn-flag--reading">Reading now</span> : <TierFlag book={book} />}
+              {book.favorite && reviewed && <span className="nn-flag nn-flag--favorite">Favourite</span>}
             </p>
             <h1 id="nn-book-title" className="nn-bookhero__title">
               {book.title}
             </h1>
             {book.subtitle && <p className="nn-bookhero__subtitle">{book.subtitle}</p>}
             {authors && <p className="nn-bookhero__author">by {authors}</p>}
-            {book.favorite && <p className="nn-fav">An all-time favourite</p>}
             {book.rating !== null && <Rating key={book.slug} value={book.rating} />}
             <Dates book={book} />
             <Topics topics={book.topics} />
@@ -114,59 +209,26 @@ export default function BookPage({ site }: { site: PublicSite }) {
       </header>
 
       <div className="nn-wrap nn-book__body">
-        {reviewed ? (
-          <section className="nn-review" aria-labelledby="nn-review-title">
-            <p className="nn-eyebrow nn-eyebrow--accent">Review</p>
-            {book.review_headline ? (
-              <Reveal as="h2" id="nn-review-title" className="nn-review__headline">
-                {book.review_headline}
-              </Reveal>
-            ) : (
-              <h2 id="nn-review-title" className="nn-sr">
-                Review
-              </h2>
-            )}
-            <div className="nn-prose nn-prose--lead">
-              {review.map((p, i) => (
-                <Reveal as="p" key={i}>
-                  {p}
-                </Reveal>
-              ))}
-            </div>
-            {published && <p className="nn-review__date">Published {published}</p>}
-          </section>
-        ) : (
-          <section className="nn-noreview" aria-labelledby="nn-review-title">
-            <svg className="nn-noreview__pen" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true" focusable="false">
-              <path d="M8 40l3-11L32 8l8 8-21 21-11 3zM28 12l8 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <h2 id="nn-review-title" className="nn-noreview__title">
-              {book.status === "reading" ? "Still reading" : "No review yet"}
-            </h2>
-            <p className="nn-noreview__text">
-              {book.status === "reading" ? "This one is on the nightstand. A review may follow once it is finished." : "A review for this book has not been published. If one is written, it will appear here."}
-            </p>
-          </section>
-        )}
+        {reviewed && <Essay book={book} />}
 
-        {book.key_ideas.length > 0 && (
+        {!reviewed && book.key_ideas.length > 0 && (
           <section className="nn-ideas" aria-labelledby="nn-ideas-title">
-            <h2 id="nn-ideas-title" className="nn-h3">
+            <h2 id="nn-ideas-title" className="nn-ideas__title">
               Key ideas
             </h2>
-            <ol className="nn-ideas__list">
+            <ol className="nn-ideas__quotes">
               {book.key_ideas.map((idea, i) => (
-                <Reveal as="li" key={i} className="nn-ideas__item">
+                <li key={i} className="nn-ideas__quote">
                   {idea}
-                </Reveal>
+                </li>
               ))}
             </ol>
           </section>
         )}
 
         {about.length > 0 && (
-          <section className="nn-about" aria-labelledby="nn-about-title">
-            <h2 id="nn-about-title" className="nn-h3">
+          <section className={`nn-about${reviewed ? " nn-about--after" : ""}`} aria-labelledby="nn-about-title">
+            <h2 id="nn-about-title" className="nn-about__label">
               About the book
             </h2>
             <div className="nn-prose nn-prose--small">
@@ -174,8 +236,11 @@ export default function BookPage({ site }: { site: PublicSite }) {
                 <p key={i}>{p}</p>
               ))}
             </div>
+            <p className="nn-about__note">A plain summary of what the book covers, not a review.</p>
           </section>
         )}
+
+        {!reviewed && <p className="nn-quietnote">{reading ? "Still being read. No review has been published." : "No review of this book has been published."}</p>}
 
         {notes.length > 0 && (
           <section className="nn-related" aria-labelledby="nn-related-title">
@@ -194,9 +259,22 @@ export default function BookPage({ site }: { site: PublicSite }) {
             </ul>
           </section>
         )}
+
+        {similar.length > 0 && (
+          <section className="nn-nearby" aria-labelledby="nn-nearby-title">
+            <h2 id="nn-nearby-title" className="nn-h3">
+              Nearby on the shelf
+            </h2>
+            <ul className="nn-rows">
+              {similar.map((b) => (
+                <BookRow key={b.slug} book={b} showTopics />
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
 
-      <Pager prev={prev} next={next} reading={book.status === "reading"} />
+      <Pager prev={prev} next={next} reading={reading} />
     </article>
   );
 }

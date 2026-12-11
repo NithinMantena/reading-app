@@ -9,12 +9,14 @@ import { JournalEntryPage, JournalList } from "./pages/Journal";
 import NotFound from "./pages/NotFound";
 import PreviewPage from "./pages/Preview";
 import Shelf from "./pages/Shelf";
+import UpNextList from "./pages/UpNextList";
 import UpNextPage from "./pages/UpNextPage";
 import { SiteProvider, useSiteState } from "./site";
 import type { PublicSite } from "./types";
 import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/pages.css";
+import "./styles/editorial.css";
 import "./styles/motion.css";
 
 type Skeleton = "home" | "shelf" | "book" | "text";
@@ -34,6 +36,7 @@ function PublicRoutes() {
         <Route index element={<Page skeleton="home" render={(site) => <Home site={site} />} />} />
         <Route path="books" element={<Page skeleton="shelf" render={(site) => <Shelf site={site} />} />} />
         <Route path="books/:slug" element={<Page skeleton="book" render={(site) => <BookPage site={site} />} />} />
+        <Route path="up-next" element={<Page skeleton="shelf" render={(site) => <UpNextList site={site} />} />} />
         <Route path="up-next/:slug" element={<Page skeleton="book" render={(site) => <UpNextPage site={site} />} />} />
         <Route path="journal" element={<Page skeleton="text" render={(site) => <JournalList site={site} />} />} />
         <Route path="journal/:slug" element={<Page skeleton="text" render={(site) => <JournalEntryPage site={site} />} />} />

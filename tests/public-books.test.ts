@@ -9,7 +9,16 @@ import {
   groupByYear,
   hasReview,
   isNew,
+  clip,
+  featuredBooks,
+  featureTier,
+  isArrival,
+  isBookArrival,
   lastTurns,
+  matchesQuery,
+  pickLead,
+  readingMinutes,
+  splitFeatured,
   neighbours,
   NO_FILTER,
   paragraphs,
@@ -20,7 +29,9 @@ import {
   starterQuestions,
   timesReadLabel,
   topicsInUse,
+  type ShelfFilter,
 } from "../src/public/lib/books";
+import { deskHref, hasDeskSession } from "../src/public/lib/owner";
 import { FIXTURE } from "../src/public/fixture";
 import type { PublicBook } from "../src/public/types";
 
@@ -135,10 +146,24 @@ describe("shelf grouping and filters", () => {
     ]);
   });
   it("round-trips filters through the query string", () => {
-    const f = { topic: "Science & Nature", minRating: 8, reviewedOnly: true };
+    const f: ShelfFilter = { topic: "Science & Nature", minRating: 8, reviewedOnly: true, year: 2025, q: "chip war" };
     expect(parseShelfFilter(new URLSearchParams(shelfFilterQuery(f)))).toEqual(f);
     expect(shelfFilterQuery(NO_FILTER)).toBe("");
-    expect(parseShelfFilter(new URLSearchParams("rating=abc&reviewed=yes"))).toEqual(NO_FILTER);
+    expect(parseShelfFilter(new URLSearchParams("rating=abc&reviewed=yes&year=20x5"))).toEqual(NO_FILTER);
+    expect(parseShelfFilter(new URLSearchParams("year=earlier")).year).toBe("earlier");
+  });
+  it("filters by year and by search words", () => {
+    const shelf = [
+      book({ slug: "a", title: "Chip War", authors: ["Chris Miller"], topics: ["Technology"], finished_year: 2026 }),
+      book({ slug: "b", title: "Poor Charlie's Almanack", authors: ["Charles T. Munger"], topics: ["Investing"], finished_year: 2025 }),
+      book({ slug: "c", title: "Undated", finished_year: null }),
+    ];
+    expect(filterBooks(shelf, { ...NO_FILTER, year: 2025 }).map((b) => b.slug)).toEqual(["b"]);
+    expect(filterBooks(shelf, { ...NO_FILTER, year: "earlier" }).map((b) => b.slug)).toEqual(["c"]);
+    expect(filterBooks(shelf, { ...NO_FILTER, q: "munger" }).map((b) => b.slug)).toEqual(["b"]);
+    expect(filterBooks(shelf, { ...NO_FILTER, q: "TECHNOLOGY chip" }).map((b) => b.slug)).toEqual(["a"]);
+    expect(matchesQuery(shelf[0], "  ")).toBe(true);
+    expect(filterBooks(shelf, { ...NO_FILTER, q: "nothing like it" })).toEqual([]);
   });
   it("knows a review from a rating", () => {
     expect(hasReview(book({ rating: 9 }))).toBe(false);
@@ -179,6 +204,84 @@ describe("pickHero", () => {
     expect(pickHero(unreviewed, null, now)).toMatchObject({ reason: "finished", book: { slug: "x" } });
     expect(pickHero({ finished: [], reading_now: [book({ slug: "r", status: "reading" })] }, null, now)?.reason).toBe("reading");
     expect(pickHero({ finished: [], reading_now: [] }, null, now)).toBeNull();
+  });
+});
+
+describe("editorial emphasis", () => {
+  const reviewedOld = book({ slug: "rev-old", review: "Words", review_published_at: "2026-01-06T12:00:00Z" });
+  const reviewedNew = book({ slug: "rev-new", review: "Words", review_published_at: "2026-12-10T15:00:00Z" });
+  const fav = book({ slug: "fav", favorite: true, rating: 8 });
+  const top = book({ slug: "top", rating: 9 });
+  const quiet = book({ slug: "quiet", rating: 8.5 });
+
+  it("ranks a review above a favourite above a high rating, and leaves the rest quiet", () => {
+    expect(featureTier(reviewedOld)).toBe("reviewed");
+    expect(featureTier(fav)).toBe("favorite");
+    expect(featureTier(top)).toBe("top");
+    expect(featureTier(quiet)).toBeNull();
+    expect(featuredBooks([quiet, top, fav, reviewedOld, reviewedNew]).map((b) => b.slug)).toEqual(["rev-new", "rev-old", "fav", "top"]);
+    const split = splitFeatured([quiet, top, fav]);
+    expect(split.featured.map((b) => b.slug)).toEqual(["top", "fav"]);
+    expect(split.quiet.map((b) => b.slug)).toEqual(["quiet"]);
+  });
+
+  it("leads with the newest review, then a recent standout, then the latest finish, then what is being read", () => {
+    expect(pickLead({ finished: [quiet, reviewedOld, reviewedNew], reading_now: [] })).toMatchObject({ reason: "reviewed", book: { slug: "rev-new" } });
+    expect(pickLead({ finished: [quiet, top, fav], reading_now: [] })).toMatchObject({ reason: "top", book: { slug: "top" } });
+    expect(pickLead({ finished: [quiet, fav, top], reading_now: [] })).toMatchObject({ reason: "favorite", book: { slug: "fav" } });
+    expect(pickLead({ finished: [quiet], reading_now: [] })).toMatchObject({ reason: "finished", book: { slug: "quiet" } });
+    expect(pickLead({ finished: [], reading_now: [book({ slug: "r", status: "reading" })] })?.reason).toBe("reading");
+    expect(pickLead({ finished: [], reading_now: [] })).toBeNull();
+    expect(pickLead(FIXTURE)?.book.slug).toBe("the-farmer-from-merna");
+  });
+
+  it("treats the last sixty days as a new arrival", () => {
+    const now = Date.parse("2026-12-11T17:00:00Z");
+    expect(isArrival("2026-12-08", now)).toBe(true);
+    expect(isArrival("2026-10-13", now)).toBe(true);
+    expect(isArrival("2026-10-01", now)).toBe(false);
+    expect(isArrival(null, now)).toBe(false);
+    expect(isArrival("2027-03-01", now)).toBe(false);
+    expect(isBookArrival(book({ finished_on: "2026-12-01" }), now)).toBe(true);
+    expect(isBookArrival(book({ finished_on: "2025-01-01", review_published_at: "2026-12-01T10:00:00Z" }), now)).toBe(true);
+    expect(isBookArrival(book({ finished_on: "2025-01-01" }), now)).toBe(false);
+    expect(isBookArrival(book({ status: "reading", news_at: "2026-12-09T12:00:00Z" }), now)).toBe(false);
+  });
+
+  it("clips summaries at a sentence or a word and estimates reading time", () => {
+    expect(clip("Short.", 50)).toBe("Short.");
+    expect(clip("First sentence here. Second sentence that runs on and on.", 30)).toBe("First sentence here.");
+    expect(clip("One long run of words without any stop at all in it", 24).endsWith("…")).toBe(true);
+    expect(clip(null)).toBe("");
+    expect(readingMinutes("word ".repeat(700))).toBe(3);
+    expect(readingMinutes("")).toBe(1);
+  });
+});
+
+describe("owner links", () => {
+  const storage = (keys: string[]) => ({ length: keys.length, key: (i: number) => keys[i] ?? null });
+  it("needs a desk session key in this browser", () => {
+    expect(hasDeskSession(storage([]))).toBe(false);
+    expect(hasDeskSession(storage(["nn.lastVisit", "sb--auth-token", "auth-token"]))).toBe(false);
+    expect(hasDeskSession(storage(["theme", "sb-abcdefgh-auth-token"]))).toBe(true);
+    expect(hasDeskSession(null)).toBe(false);
+    // No localStorage at all (server render, tests) reads as "not the owner".
+    expect(hasDeskSession()).toBe(false);
+  });
+  it("never throws when storage is blocked", () => {
+    const blocked = {
+      get length(): number {
+        throw new Error("SecurityError");
+      },
+      key: () => null,
+    };
+    expect(hasDeskSession(blocked)).toBe(false);
+  });
+  it("builds desk addresses under the site base", () => {
+    expect(deskHref({ kind: "books", slug: "chip-war" }, "/reading-app/")).toBe("/reading-app/desk/find/books/chip-war");
+    expect(deskHref({ kind: "up-next", slug: "steve-jobs" }, "/reading-app/")).toBe("/reading-app/desk/find/up-next/steve-jobs");
+    expect(deskHref({ kind: "journal", slug: "a-note" }, "/")).toBe("/desk/find/journal/a-note");
+    expect(deskHref({ kind: "public" }, "/reading-app/")).toBe("/reading-app/desk/public");
   });
 });
 

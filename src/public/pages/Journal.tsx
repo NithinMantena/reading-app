@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom";
 import { Arrow } from "../components/Bits";
 import { Cover } from "../components/Cover";
+import { OwnerLink } from "../components/OwnerLink";
 import { JournalCard } from "../components/JournalCard";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
@@ -47,6 +48,7 @@ export function JournalEntryPage({ site }: { site: PublicSite }) {
           <Arrow back />
           Journal
         </TLink>
+        <OwnerLink target={{ kind: "journal", slug: entry.slug }} />
       </p>
       <Reveal as="article" kind="unfold" className="nn-sheet" aria-labelledby="nn-entry-title">
         <p className="nn-sheet__date">

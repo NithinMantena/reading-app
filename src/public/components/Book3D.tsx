@@ -19,7 +19,8 @@ interface Book3DProps {
 /**
  * A real, thick book built from CSS 3D planes: cover (front and endpaper side), page block with
  * fore-edge and top edge, back board and a soft ground shadow. Hover or focus opens the cover a
- * little further to show the title page.
+ * little further to show the title page. On arrival the book lands, the cover swings open and two
+ * loose pages turn before it settles.
  */
 export function Book3D({ book, to, isNew = false, arriving = false, stamp }: Book3DProps) {
   const authors = byline(book.authors);
@@ -40,6 +41,8 @@ export function Book3D({ book, to, isNew = false, arriving = false, stamp }: Boo
               {authors && <span className="nn-book3d__leaf-author">{authors}</span>}
               {stamp && <span className="nn-book3d__stamp">{stamp}</span>}
             </span>
+            <span className="nn-book3d__flip nn-book3d__flip--a" />
+            <span className="nn-book3d__flip nn-book3d__flip--b" />
           </span>
           <span className="nn-book3d__cover">
             <span className="nn-book3d__inside" aria-hidden="true" />

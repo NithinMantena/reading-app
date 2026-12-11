@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom";
 import { Arrow, Topics } from "../components/Bits";
 import { Cover } from "../components/Cover";
+import { OwnerLink } from "../components/OwnerLink";
 import { TLink } from "../components/TLink";
 import { Wash } from "../components/Wash";
 import { byline, findUpNext, formatDate, neighbours, paragraphs } from "../lib/books";
@@ -43,15 +44,16 @@ export default function UpNextPage({ site }: { site: PublicSite }) {
       <header className="nn-bookhero">
         <Wash book={book} className="nn-bookhero__wash" />
         <div className="nn-wrap nn-bookhero__in">
-          <div className="nn-bookhero__cover">
+          <div className="nn-bookhero__cover" data-depth="">
             <Cover key={book.slug} book={book} size="L" eager hero />
           </div>
           <div className="nn-bookhero__text">
             <p className="nn-crumb">
-              <TLink to="/">
+              <TLink to="/up-next">
                 <Arrow back />
-                Home
+                Up next
               </TLink>
+              <OwnerLink target={{ kind: "up-next", slug: book.slug }} />
             </p>
             <p className="nn-ondeck">
               <span className="nn-ondeck__num" aria-hidden="true">
@@ -86,7 +88,7 @@ export default function UpNextPage({ site }: { site: PublicSite }) {
       <div className="nn-wrap nn-book__body">
         {about.length > 0 && (
           <section className="nn-about" aria-labelledby="nn-about-title">
-            <h2 id="nn-about-title" className="nn-h3">
+            <h2 id="nn-about-title" className="nn-about__label">
               About the book
             </h2>
             <div className="nn-prose nn-prose--small">
@@ -94,12 +96,10 @@ export default function UpNextPage({ site }: { site: PublicSite }) {
                 <p key={i}>{p}</p>
               ))}
             </div>
+            <p className="nn-about__note">A plain summary of what the book covers.</p>
           </section>
         )}
-        <section className="nn-noreview" aria-label="Not read yet">
-          <h2 className="nn-noreview__title">Not read yet</h2>
-          <p className="nn-noreview__text">This book is waiting its turn. Once it is finished, it moves to the shelf.</p>
-        </section>
+        <p className="nn-quietnote">Not read yet. It moves to the shelf once it is finished.</p>
       </div>
 
       <nav className="nn-pager nn-wrap" aria-label="More from the reading list">
