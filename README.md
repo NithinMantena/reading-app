@@ -17,7 +17,7 @@ only the configured GitHub account can sign in and read or change anything.
 | Frontend | TypeScript + React (Vite), static build on GitHub Pages |
 | Backend | Supabase: Postgres with row-level security, GitHub sign-in, one Edge Function serving the versioned `/v1` API, scheduled jobs (Phase 2) |
 | Bot | `bot/reading.mjs` CLI + OpenClaw skill, authenticated with revocable scoped tokens |
-| MCP | 30 tools for Claude/Codex, running in a shared Docker MCP profile or local Node process |
+| MCP | 32 tools for Claude/Codex, running in a shared Docker MCP profile or local Node process |
 | Shared logic | `supabase/functions/_shared/periods.ts` computes publication windows for both the site and the API |
 
 ```

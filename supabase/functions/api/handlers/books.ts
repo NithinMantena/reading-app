@@ -5,6 +5,7 @@ import { appLink, fromPgError, must, pageParams } from "../../_shared/db.ts";
 import {
   bad, isUuid, optBool, optDate, optEnum, optRating, optString, optStringArray, optVersion, reqString,
 } from "../../_shared/validate.ts";
+import { findCover, serverInit } from "../../_shared/openlibrary.ts";
 
 const LIBRARY_STATUSES = ["want_to_read", "reading", "finished", "stopped", "unknown"] as const;
 const SESSION_STATUSES = ["reading", "finished", "stopped", "unknown"] as const;
@@ -185,6 +186,13 @@ export const create: Handler = async (ctx, _p, body) => {
   const inserted = must(await ctx.db.from("books").insert({ owner_id: ctx.ownerId, ...fields }).select("*").single(), "Book");
   if (status !== "want_to_read" || Object.keys(session).length) {
     await syncSessionForStatus(ctx, inserted.id, status, session);
+  }
+  // enrich: find a cover link when the caller has none. It runs after the insert so the
+  // duplicate check and the insert stay close together, and a failed or slow lookup never
+  // blocks the add.
+  if (optBool(body.enrich, "enrich") && !inserted.cover_url) {
+    const cover = await findCover({ title: inserted.title, authors: inserted.authors ?? [], isbn: inserted.isbn ?? null }, serverInit(3000, 6000)).catch(() => null);
+    if (cover) await ctx.db.from("books").update({ cover_url: cover }).eq("owner_id", ctx.ownerId).eq("id", inserted.id);
   }
   return { status: 201, body: await fetchBook(ctx, inserted.id) };
 };

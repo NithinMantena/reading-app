@@ -8,6 +8,9 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 const id = '11111111-1111-4111-8111-111111111111';
 let http, client, transport;
 const requests = [];
+// Scripted API state for the book flows.
+const state = { bookStatus: 'reading', existing: false, sessions: [] };
+const book = { id, title: 'Example Book', authors: ['A. Writer'], version: 3, topics: [], cover_url: null, isbn: null, description: null, why_read: null, recommended_by: null };
 before(async () => {
   http = createServer(async (req, res) => {
     let raw = ''; for await (const chunk of req) raw += chunk;
@@ -16,6 +19,11 @@ before(async () => {
     res.setHeader('Content-Type', 'application/json');
     if (req.url.startsWith('/v1/jobs/')) res.end(JSON.stringify({ id, status: 'succeeded', checkpoint: { huge: 'private candidate evidence' }, batch_id: id }));
     else if (req.url === '/v1/recommendation-jobs') res.end(JSON.stringify({ jobs: [{ id, kind: data.kind, checkpoint: {} }], warnings: [] }));
+    else if (req.url === '/v1/me') res.end(JSON.stringify({ timeZone: 'America/Chicago' }));
+    else if (req.url.startsWith('/v1/book-lookup')) res.end(JSON.stringify({ lookup: 'ok', candidates: [{ title: 'Example Book', authors: ['A. Writer'], isbn: '9780000000002', cover_url: 'https://covers.openlibrary.org/b/id/1-M.jpg' }], in_library: [], topics_in_use: [{ topic: 'History', books: 4 }] }));
+    else if (req.method === 'POST' && req.url === '/v1/books') res.end(JSON.stringify({ ...book, ...data, library_status: 'want_to_read', ...(state.existing ? { existing: true } : {}) }));
+    else if (req.method === 'GET' && req.url === `/v1/books/${id}`) res.end(JSON.stringify({ ...book, library_status: state.bookStatus, sessions: state.sessions }));
+    else if (req.method === 'POST' && req.url === `/v1/books/${id}/sessions`) res.end(JSON.stringify({ session: { id, ...data }, book: { ...book, library_status: 'finished' } }));
     else if (req.method === 'PATCH' && data?.version === 1) { res.statusCode = 409; res.end(JSON.stringify({ error: { code: 'version_conflict', message: 'Reload the book' } })); }
     else res.end(JSON.stringify({ ok: true, id, echoed: data ?? null }));
   });
@@ -75,4 +83,111 @@ test('alternatives target the selected edition and jobs omit the checkpoint', as
   assert.equal('checkpoint' in result.jobs[0], false);
   const job = dataOf(await call('get_generation_job', { id }));
   assert.equal(job.status, 'succeeded'); assert.equal('checkpoint' in job, false);
+});
+
+const writes = () => requests.filter(r => r.method !== 'GET').length;
+const errorOf = result => { assert.equal(result.isError, true); return JSON.parse(result.content[0].text).error; };
+
+test('the server tells the client how to add and finish a book', async () => {
+  const names = (await client.listTools()).tools.map(t => t.name);
+  for (const name of ['lookup_book', 'add_book', 'finish_book']) assert(names.includes(`reading_${name}`));
+  const instructions = client.getInstructions();
+  assert.match(instructions, /reading_lookup_book/); assert.match(instructions, /reading_finish_book/); assert.match(instructions, /owner_skipped/);
+  const finish = (await client.listTools()).tools.find(t => t.name === 'reading_finish_book');
+  assert.deepEqual([...finish.inputSchema.required].sort(), ['finished_on', 'id', 'rating', 'review', 'version']);
+});
+test('lookup passes the search to the API and says what to do next', async () => {
+  const found = dataOf(await call('lookup_book', { title: 'Example Book', author: 'A. Writer' }));
+  assert.equal(requests.at(-1).path, '/v1/book-lookup?title=Example+Book&author=A.+Writer');
+  assert.equal(found.candidates[0].isbn, '9780000000002'); assert.match(found.next_step, /ask why they want to read it/);
+  assert.equal((await call('lookup_book', {})).isError, true);
+});
+test('a book is not added until the owner has said why and who recommended it', async () => {
+  const before = writes();
+  // Leaving the questions out altogether is refused before the tool runs, naming the missing fields.
+  const omitted = await call('add_book', { title: 'Example Book', authors: ['A. Writer'] }).catch(e => ({ isError: true, content: [{ text: e.message }] }));
+  assert.equal(omitted.isError, true); assert.match(omitted.content[0].text, /why_read/);
+  const error = errorOf(await call('add_book', { title: 'Example Book', authors: ['A. Writer'], why_read: '  ', recommended_by: null }));
+  assert.equal(error.code, 'ask_owner'); assert.deepEqual(error.ask.map(q => q.field), ['why_read', 'recommended_by']);
+  assert.match(error.ask[0].question, /Why do you want to read/);
+  assert.equal(writes(), before);
+  const added = dataOf(await call('add_book', { title: 'Example Book', authors: ['A. Writer'], isbn: 9780000000002, why_read: 'To understand compounding', recommended_by: 'A friend' }));
+  assert.deepEqual(requests.at(-1).body, { title: 'Example Book', authors: ['A. Writer'], isbn: '9780000000002', why_read: 'To understand compounding', recommended_by: 'A friend', enrich: true });
+  assert.deepEqual(added.missing_details, ['cover_url', 'description', 'topics']);
+});
+test('an ISBN sent as a number keeps its leading zero', async () => {
+  await call('add_book', { title: 'Example Book', authors: ['A. Writer'], isbn: 441172717, why_read: 'Curiosity', recommended_by: 'A friend' });
+  assert.equal(requests.at(-1).body.isbn, '0441172717');
+  await call('lookup_book', { isbn: 441172717 });
+  assert.equal(requests.at(-1).path, '/v1/book-lookup?isbn=0441172717');
+});
+test('questions the owner skipped are left blank, not invented', async () => {
+  await call('add_book', { title: 'Example Book', author_unknown: true, why_read: null, recommended_by: null, owner_skipped: ['why_read', 'recommended_by'] });
+  assert.deepEqual(requests.at(-1).body, { title: 'Example Book', author_unknown: true, enrich: true });
+});
+test('a book added as already finished needs the date, rating and review rather than the reasons for reading it', async () => {
+  const before = writes();
+  const error = errorOf(await call('add_book', { title: 'Example Book', authors: ['A. Writer'], library_status: 'finished', why_read: null, recommended_by: null }));
+  assert.deepEqual(error.ask.map(q => q.field), ['finished_on', 'rating', 'review']);
+  assert.equal(writes(), before);
+  await call('add_book', { title: 'Example Book', authors: ['A. Writer'], library_status: 'finished', why_read: 'Curiosity', recommended_by: 'A friend', finished_on: null, rating: 0, review: 'Dense but worth it.', owner_skipped: ['finished_on'] });
+  assert.deepEqual(requests.at(-1).body, { title: 'Example Book', authors: ['A. Writer'], library_status: 'finished', why_read: 'Curiosity', recommended_by: 'A friend', finished_on: null, rating: 0, session_notes: 'Dense but worth it.', enrich: true });
+});
+test('an existing book is reported, not presented as newly added', async () => {
+  state.existing = true;
+  const result = dataOf(await call('add_book', { title: 'Example Book', authors: ['A. Writer'], why_read: 'Curiosity', recommended_by: 'A friend' }));
+  state.existing = false;
+  assert.equal(result.existing, true); assert.match(result.note, /Already in the library/);
+});
+test('finishing a book needs the owner\'s date, rating and review, and resolves today in their time zone', async () => {
+  const before = writes();
+  const error = errorOf(await call('finish_book', { id, version: 3, finished_on: 'today', rating: null, review: null }));
+  assert.equal(error.code, 'ask_owner'); assert.deepEqual(error.ask.map(q => q.field), ['rating', 'review']);
+  assert.equal(writes(), before);
+  const chicago = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const earliest = chicago();
+  await call('finish_book', { id, version: 3, finished_on: 'today', rating: 8.5, review: 'Changed how I think about risk.' });
+  const sent = requests.at(-1);
+  assert.equal(sent.method, 'PATCH'); assert.equal(sent.path, `/v1/books/${id}`);
+  assert([earliest, chicago()].includes(sent.body.finished_on));
+  assert.deepEqual(sent.body, { version: 3, finished_on: sent.body.finished_on, rating: 8.5, session_notes: 'Changed how I think about risk.', library_status: 'finished' });
+});
+test('finishing a book whose last read was already finished records a new read instead of overwriting the old one', async () => {
+  state.bookStatus = 'want_to_read'; state.sessions = [{ id, status: 'finished', finished_on: '2020-03-01', rating: 8, notes: 'First time through.' }];
+  const result = dataOf(await call('finish_book', { id, version: 3, finished_on: '2026-12-01', rating: 9, review: 'Better the second time.' }));
+  const sent = requests.at(-1);
+  assert.equal(sent.method, 'POST'); assert.equal(sent.path, `/v1/books/${id}/sessions`);
+  assert.deepEqual(sent.body, { finished_on: '2026-12-01', rating: 9, session_notes: 'Better the second time.', session_status: 'finished' });
+  assert.equal(result.library_status, 'finished');
+  const before = writes();
+  assert.equal(errorOf(await call('finish_book', { id, version: 2, finished_on: '2026-12-01', rating: 9, review: 'Stale.' })).code, 'version_conflict');
+  assert.equal(writes(), before);
+  state.bookStatus = 'reading'; state.sessions = [];
+});
+test('a skipped rating or review is left as it was; an unknown finish date is saved as unknown', async () => {
+  await call('finish_book', { id, version: 3, finished_on: null, rating: null, review: null, owner_skipped: ['finished_on', 'rating', 'review'] });
+  assert.deepEqual(requests.at(-1).body, { version: 3, finished_on: null, library_status: 'finished' });
+  await call('finish_book', { id, version: 3, finished_on: '2026-12-01', rating: 7, review: '  ', owner_skipped: ['review'] });
+  assert.deepEqual(requests.at(-1).body, { version: 3, finished_on: '2026-12-01', rating: 7, library_status: 'finished' });
+});
+test('finish_book does not overwrite a book that is already finished', async () => {
+  state.bookStatus = 'finished';
+  const before = writes();
+  const error = errorOf(await call('finish_book', { id, version: 3, finished_on: '2026-01-02', rating: 7, review: 'Good.' }));
+  state.bookStatus = 'reading';
+  assert.equal(error.code, 'already_finished'); assert.equal(writes(), before);
+});
+test('no other tool can mark a book finished without the review', async () => {
+  const before = writes();
+  assert.equal(errorOf(await call('edit_book', { id, version: 3, library_status: 'finished', rating: 9 })).code, 'use_finish_book');
+  assert.deepEqual(errorOf(await call('start_reading_session', { book_id: id, finished_on: '2020-05-01' })).ask.map(q => q.field), ['rating', 'review']);
+  assert.deepEqual(errorOf(await call('start_reading_session', { book_id: id, session_status: 'finished', rating: 6, review: 'Fine.' })).ask.map(q => q.field), ['finished_on']);
+  assert.deepEqual(errorOf(await call('edit_reading_session', { id, version: 3, status: 'finished', review: 'Good.' })).ask.map(q => q.field), ['finished_on', 'rating']);
+  assert.equal(writes(), before);
+  await call('edit_book', { id, version: 3, review: 'Second thoughts.', library_status: 'stopped' });
+  assert.deepEqual(requests.at(-1).body, { version: 3, library_status: 'stopped', session_notes: 'Second thoughts.' });
+  await call('start_reading_session', { book_id: id, finished_on: '2020-05-01', rating: 6, review: 'Fine.' });
+  assert.deepEqual(requests.at(-1).body, { finished_on: '2020-05-01', rating: 6, session_notes: 'Fine.' });
+  await call('edit_reading_session', { id, version: 3, status: 'finished', finished_on: null, rating: 8, review: 'Better the second time.', owner_skipped: ['finished_on'] });
+  assert.deepEqual(requests.at(-1).body, { version: 3, status: 'finished', finished_on: null, rating: 8, session_notes: 'Better the second time.' });
 });

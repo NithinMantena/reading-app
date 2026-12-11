@@ -7,6 +7,7 @@ import { authenticate, requireScope, serviceClient, type Ctx, type Scope } from 
 import { ApiError, CORS_HEADERS, errorResponse, json } from "../_shared/http.ts";
 import { withIdempotency, type Result } from "../_shared/idempotency.ts";
 import * as books from "./handlers/books.ts";
+import * as bookLookup from "./handlers/bookLookup.ts";
 import * as readings from "./handlers/readings.ts";
 import * as feedback from "./handlers/feedback.ts";
 import * as preferences from "./handlers/preferences.ts";
@@ -78,6 +79,7 @@ route("GET", "/v1/health", null, async (_ctx, _p, _b, url) => {
 });
 
 route("GET", "/v1/books", "read", books.list);
+route("GET", "/v1/book-lookup", "read", bookLookup.lookup);
 route("POST", "/v1/books", "library:write", books.create, { idempotent: true });
 route("GET", "/v1/books/:id", "read", books.get);
 route("PATCH", "/v1/books/:id", "library:write", books.patch);

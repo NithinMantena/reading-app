@@ -1,6 +1,6 @@
 # Reading MCP for Docker, Claude and Codex
 
-The repository ships a working MCP server in [`mcp/`](../mcp). It exposes **30 tools** for
+The repository ships a working MCP server in [`mcp/`](../mcp). It exposes **32 tools** for
 discovery, your article queue, interests, books, reading sessions, feedback and generation.
 It can run inside Docker MCP Toolkit's shared profile or directly as a local Node process.
 
@@ -120,7 +120,7 @@ Use either the Docker profile or the direct server for Reading to avoid duplicat
 
 ## Remote connector (claude.ai and ChatGPT on the web and mobile)
 
-The `api` Edge Function also serves these same 30 tools at a URL, for apps whose
+The `api` Edge Function also serves these same 32 tools at a URL, for apps whose
 connector settings only accept a URL:
 
 ```text
@@ -140,8 +140,9 @@ cut the connector off. Clients that can send headers may use `/mcp` with
 - “Show my weekly discovery articles and explain why each was recommended.”
 - “Save the second article to my reading queue.”
 - “Add history of science as an interest with weight 2.”
-- “Add The Beginning of Infinity by David Deutsch to my wishlist.”
-- “Mark that book finished, rate it 8.5, and leave the completion date unknown.”
+- “Add The Beginning of Infinity by David Deutsch to my wishlist.” (it looks the book up, then
+  asks why you want to read it and who recommended it before saving)
+- “I just finished that book.” (it asks for the date, your rating and a short review)
 - “The first recommendation is too superficial. Record that feedback and find alternatives.”
 - “What is still running, and did the replacement edition finish?”
 
@@ -214,10 +215,12 @@ through `tools/list`; [API.md](API.md) documents the underlying HTTP contract.
 | `reading_update_preferences` | `PATCH /preferences` | Current version and selected settings. Useful for explicit exclusions or trusted feeds. Array fields replace their lists. |
 | `reading_list_books` | `GET /books` | Search/filter/sort/pagination; supports wishlist, reading, finished, stopped, unknown, and archived records. |
 | `reading_get_book` | `GET /books/{id}` | Includes reading sessions and current versions. |
-| `reading_add_book` | `POST /books` | Title, authors or `author_unknown:true`; optional status, dates, rating, topics, and notes. |
-| `reading_edit_book` | `PATCH /books/{id}` | ID, current version, changed fields. `archived:true` archives and `archived:false` restores. |
-| `reading_start_reading_session` | `POST /books/{id}/sessions` | Dates, rating, `session_status`; supports rereads. |
-| `reading_edit_reading_session` | `PATCH /reading-sessions/{id}` | Session ID/version, dates, rating, status, notes. |
+| `reading_lookup_book` | `GET /book-lookup` | `title` and `author`, or `isbn`, or free text `q`. Returns Open Library candidates (ISBN, cover link, and whether you already have each), your books matching the search, and the topics you already use. |
+| `reading_add_book` | `POST /books` | Title, authors or `author_unknown:true`, plus your answers `why_read` and `recommended_by`; optional status, dates, rating, review, topics, and notes. A missing cover is looked up by the API. |
+| `reading_finish_book` | `GET /books/{id}`, then `PATCH /books/{id}` or `POST /books/{id}/sessions` | ID, current version, and your `finished_on`, `rating` and `review`. Refuses a book that is already finished. If the last read was itself finished (the book went back on the wishlist), it records a new read so the earlier one is kept. |
+| `reading_edit_book` | `PATCH /books/{id}` | ID, current version, changed fields. `archived:true` archives and `archived:false` restores. Cannot set status to finished. |
+| `reading_start_reading_session` | `POST /books/{id}/sessions` | Dates, rating, review, `session_status`; supports rereads. |
+| `reading_edit_reading_session` | `PATCH /reading-sessions/{id}` | Session ID/version, dates, rating, status, review. |
 | `reading_give_feedback` | `POST /feedback` | Action, target ID, optional text/scope. A recommendation entry ID is sufficient to resolve article context. |
 | `reading_list_feedback` | `GET /feedback` | Optional reading/book ID and pagination. |
 | `reading_edit_feedback` / `reading_remove_feedback` | `PATCH` / `DELETE /feedback/{id}` | Edit with a version; deletion excludes the event from future personalization. |
@@ -228,6 +231,32 @@ through `tools/list`; [API.md](API.md) documents the underlying HTTP contract.
 | `reading_get_generation_config` | `GET /generation-config` | Provider readiness, models, estimates, spend/cap, and scheduler status. |
 
 JSON/CSV export and import remain API/website capabilities; they are not in the MCP tool set.
+
+## Questions only you can answer
+
+Some fields are yours alone: why you want to read a book, who recommended it, when you
+finished, your rating and your review. The server makes the assistant ask rather than fill
+them in:
+
+- `reading_add_book` will not save a book you want to read, or are reading, without
+  `why_read` and `recommended_by`. A book added as already finished needs `finished_on`,
+  `rating` and `review` instead.
+- `reading_finish_book` finishes the current read and needs `finished_on`, `rating` and
+  `review`. `reading_edit_book` rejects `library_status: finished`. The session tools
+  (`reading_start_reading_session` to log an earlier finished read, and
+  `reading_edit_reading_session`) need the same three answers when a read becomes finished.
+- When an answer is missing the tool saves nothing and returns `ask_owner` with the exact
+  questions to put to you.
+- If you tell the assistant to skip a question, or that you do not know, it lists that field
+  in `owner_skipped` and the field is left as it was. An unknown finish date is saved as unknown.
+- A bare-digit ISBN sent as a number is accepted, leading zeros restored.
+- `review` is stored as the reading session's notes (“What stayed with me” on the website).
+- Dates accept `today`, which is resolved in the time zone set in Preferences.
+
+The server's instructions and tool descriptions also tell the assistant to use your words,
+tidying spelling only, and never to guess a cover link. A newly added or finished book comes
+back with `missing_details`, its blank details (cover, ISBN, description, topics), so the
+assistant can offer to fill them.
 
 ## Typical workflows
 
@@ -262,10 +291,11 @@ case-insensitive and ignores repeated whitespace. To remove it, URL-encode the t
 
 ### Add and edit a book
 
-Create with `POST /books`:
+Look the book up first with `GET /book-lookup?title=Example%20Book&author=Example%20Author`,
+then create with `POST /books` (`enrich` asks the API to find a cover when none is given):
 
 ```json
-{"title":"Example Book","authors":["Example Author"],"library_status":"want_to_read"}
+{"title":"Example Book","authors":["Example Author"],"isbn":"9780000000002","cover_url":"https://covers.openlibrary.org/b/id/1-M.jpg","topics":["History"],"why_read":"To understand X","recommended_by":"A friend","library_status":"want_to_read","enrich":true}
 ```
 
 Read the current book before editing, then send only changed fields with its version:
@@ -340,7 +370,7 @@ Restart connected clients afterward. To remove only this integration from a prof
 `docker mcp profile server remove YOUR_EXISTING_PROFILE --name reading-app` and revoke the token
 in the website.
 
-Implementation files: `index.mjs` owns stdio startup; `server.mjs` defines the 30 tools;
+Implementation files: `index.mjs` owns stdio startup; `server.mjs` defines the 32 tools;
 `client.mjs` handles HTTP/auth/errors; `setup.mjs` and `setup-lib.mjs` build/register/configure;
 `check.mjs` verifies a read-only connection. Docker profile and server formats follow
 [Docker's profile documentation](https://github.com/docker/mcp-gateway/blob/main/docs/profiles.md)
