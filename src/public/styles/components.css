@@ -486,7 +486,11 @@
 }
 .nn-book3d__leaf {
   inset: 0;
-  transform: translateZ(-1px);
+  transform: translateZ(-4px);
+  /* Hidden while the cover is closed: some renderers let the title page bleed through near the
+     hinge. It shows as soon as the cover opens (hover, focus, the arrival swing). */
+  opacity: 0;
+  transition: opacity 0.25s ease 0.1s;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -497,6 +501,11 @@
   color: var(--ink);
   background: linear-gradient(90deg, #e9dfcc 0, #fbf6ea 9%, #fdf9ef 100%);
   border-radius: 0 3px 3px 0;
+}
+.nn-arrival__link:hover .nn-book3d__leaf,
+.nn-arrival__link:focus-visible .nn-book3d__leaf {
+  opacity: 1;
+  transition-delay: 0s;
 }
 .nn-book3d__leaf-title {
   font-family: var(--serif);

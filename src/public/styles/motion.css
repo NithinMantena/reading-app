@@ -118,6 +118,9 @@ html.nn-vt::view-transition-new(nn-header) {
   .nn-arrival.is-arriving .nn-book3d__cover {
     animation: nn-cover-swing 2.3s 0.75s backwards;
   }
+  .nn-arrival.is-arriving .nn-book3d__leaf {
+    animation: nn-leaf-show 2.3s 0.75s backwards;
+  }
   .nn-arrival.is-arriving .nn-book3d__stamp {
     animation: nn-stamp 0.5s 1.35s var(--spring) both;
   }
@@ -282,4 +285,10 @@ html.nn-vt::view-transition-new(nn-header) {
     --open: -9deg;
     transform: rotateX(-6deg) rotateY(-24deg);
   }
+}
+
+@keyframes nn-leaf-show {
+  0% { opacity: 0; }
+  8%, 78% { opacity: 1; }
+  100% { opacity: 0; }
 }
