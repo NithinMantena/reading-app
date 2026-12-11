@@ -13,6 +13,8 @@ on:
     branches: [main]
     paths:
       - "supabase/**"
+      - "mcp/server.mjs"
+      - "mcp/client.mjs"
       - ".github/workflows/supabase.yml"
   workflow_dispatch:
 

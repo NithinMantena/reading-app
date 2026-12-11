@@ -143,6 +143,8 @@ cut the connector off. Clients that can send headers may use `/mcp` with
 - “Add The Beginning of Infinity by David Deutsch to my wishlist.” (it looks the book up, then
   asks why you want to read it and who recommended it before saving)
 - “I just finished that book.” (it asks for the date, your rating and a short review)
+- “Here's my review of The Snowball: … Publish it.” (it saves your words as they are and publishes)
+- “Move Steve Jobs to the top of my wishlist.”
 - “The first recommendation is too superficial. Record that feedback and find alternatives.”
 - “What is still running, and did the replacement edition finish?”
 
@@ -219,6 +221,10 @@ through `tools/list`; [API.md](API.md) documents the underlying HTTP contract.
 | `reading_add_book` | `POST /books` | Title, authors or `author_unknown:true`, plus your answers `why_read` and `recommended_by`; optional status, dates, rating, review, topics, and notes. A missing cover is looked up by the API. |
 | `reading_finish_book` | `GET /books/{id}`, then `PATCH /books/{id}` or `POST /books/{id}/sessions` | ID, current version, and your `finished_on`, `rating` and `review`. Refuses a book that is already finished. If the last read was itself finished (the book went back on the wishlist), it records a new read so the earlier one is kept. |
 | `reading_edit_book` | `PATCH /books/{id}` | ID, current version, changed fields. `archived:true` archives and `archived:false` restores. Cannot set status to finished. |
+| `reading_set_public_review` | `GET /books/{id}`, then `PATCH /books/{id}` | Finished books only. Your public review, headline and key ideas, in your words; `publish:true` or `false` publishes or takes it down. Nothing is published unless you ask. |
+| `reading_set_public_visibility` | `PATCH /books/{id}` | `hidden:true` keeps a book off the public site entirely. |
+| `reading_list_wishlist` / `reading_set_wishlist_order` | `GET /books?status=want_to_read&sort=queue`, `PUT /books/queue-order` | Your wishlist in reading order; the books you name move to the front in that order. The first ten not hidden are the public "next ten". |
+| `reading_list_journal` / `reading_add_journal_entry` / `reading_edit_journal_entry` | `GET` / `POST /journal`, `PATCH /journal/{id}` | Journal entries in your words. New entries are private drafts unless you ask to publish. |
 | `reading_start_reading_session` | `POST /books/{id}/sessions` | Dates, rating, review, `session_status`; supports rereads. |
 | `reading_edit_reading_session` | `PATCH /reading-sessions/{id}` | Session ID/version, dates, rating, status, review. |
 | `reading_give_feedback` | `POST /feedback` | Action, target ID, optional text/scope. A recommendation entry ID is sufficient to resolve article context. |

@@ -191,3 +191,28 @@ test('no other tool can mark a book finished without the review', async () => {
   await call('edit_reading_session', { id, version: 3, status: 'finished', finished_on: null, rating: 8, review: 'Better the second time.', owner_skipped: ['finished_on'] });
   assert.deepEqual(requests.at(-1).body, { version: 3, status: 'finished', finished_on: null, rating: 8, session_notes: 'Better the second time.' });
 });
+
+test('public review tools save only what the owner gave and publish only on request', async () => {
+  state.bookStatus = 'finished';
+  const before = writes();
+  const empty = errorOf(await call('set_public_review', { id, version: 3 }));
+  assert.equal(empty.code, 'validation_failed'); assert.equal(writes(), before);
+  await call('set_public_review', { id, version: 3, public_review: 'Changed how I think about decisions.', key_ideas: ['Two systems'] });
+  assert.deepEqual(requests.at(-1).body, { version: 3, key_ideas: ['Two systems'], review: 'Changed how I think about decisions.' });
+  await call('set_public_review', { id, version: 4, publish: true });
+  assert.deepEqual(requests.at(-1).body, { version: 4, review_published: true });
+  state.bookStatus = 'reading';
+  const notFinished = errorOf(await call('set_public_review', { id, version: 4, public_review: 'x' }));
+  assert.equal(notFinished.code, 'not_finished');
+  await call('set_public_visibility', { id, version: 4, hidden: true });
+  assert.deepEqual(requests.at(-1).body, { version: 4, public_hidden: true });
+});
+test('wishlist order puts the named books first and journal entries stay drafts unless asked', async () => {
+  await call('set_wishlist_order', { ids: [id] });
+  assert.equal(requests.at(-2).path.startsWith('/v1/books?status=want_to_read&sort=queue'), true);
+  assert.equal(requests.at(-1).method, 'PUT'); assert.deepEqual(requests.at(-1).body.ids.slice(0, 1), [id]);
+  await call('add_journal_entry', { title: 'December', body: 'Notes in my words.' });
+  assert.deepEqual(requests.at(-1).body, { title: 'December', body: 'Notes in my words.' });
+  await call('edit_journal_entry', { id, version: 2, publish: true });
+  assert.deepEqual(requests.at(-1).body, { version: 2, published: true });
+});
