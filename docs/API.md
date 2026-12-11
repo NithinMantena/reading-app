@@ -58,6 +58,8 @@ Public-site fields on a book (PATCH): `public_hidden` (keep this book off the pu
 | --- | --- | --- | --- |
 | GET | `/book-ranking` | read | The saved head-to-head ranking of finished books: `{ state, version, started_at, completed_at, updated_at }`, or `{ state: null, version: null }` before one is started. |
 | PUT | `/book-ranking` | library:write | `{ state, version? }`. `state` is built by the desk (`src/desk/ranking.ts`): `ranked` ids best first, `pending`, the `current` book being placed, undo `history`. Every id must be one of your books. With `version`, `409 version_conflict` (with `details.current`) if another device saved first. Never shown on the public site or to the visitor Ask. |
+| GET | `/book-ranking/scores` | read | Scores on his 5 to 10 scale (half points, centred on 7.5) from the ranking: `{ ranking_version, complete, scoring, proposal: { n, tiers, mean, books, discrepancies } }`. `books[].original_rating` is the rating before the ranking first changed it. Writes nothing. |
+| POST | `/book-ranking/scores/apply` | admin | `{ counts, ranking_version }`: `counts` is how many books land at each score from 10 down to 5 and must add up to the ranking. Saves every rating it replaces in `rating_snapshots`, then sets the latest reading session's rating. `409` if the ranking changed since `ranking_version`. Afterwards, a book newly placed in a complete ranking gets the score of where it lands (kept between its neighbours), and the `PUT /book-ranking` reply lists it under `scored`. |
 
 ### Journal and public site (owner)
 

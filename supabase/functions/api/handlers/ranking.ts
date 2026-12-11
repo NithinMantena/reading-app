@@ -6,6 +6,7 @@ import type { Handler } from "../index.ts";
 import { ApiError } from "../../_shared/http.ts";
 import { fromPgError } from "../../_shared/db.ts";
 import { bad, isUuid, optVersion } from "../../_shared/validate.ts";
+import { parseScoring, rankedOf, scoreNewlyPlaced, type Scoring } from "./rankScores.ts";
 
 export const MAX_STATE_BYTES = 900_000;
 const MAX_BOOKS = 3000;
@@ -72,12 +73,29 @@ export const put: Handler = async (ctx, _p, body) => {
     if (error) throw fromPgError(error);
     if ((data ?? []).length !== ids.length) throw new ApiError(422, "validation_failed", "The ranking names books that are not in your library");
   }
-  const fields = { state: body.state, started_at: startedAt ?? new Date().toISOString(), completed_at: completedAt };
+  const fields: Record<string, unknown> = { state: body.state, started_at: startedAt ?? new Date().toISOString(), completed_at: completedAt };
+
+  // Once scores are applied, a book that newly lands in a complete ranking gets its score from
+  // where it landed. Mark it as known in the same save, then write its score after.
+  let scoring: Scoring | null = null;
+  const { ranked, complete } = rankedOf(body.state);
+  if (complete) {
+    const prev = await ctx.db.from("book_rankings").select("scoring").eq("owner_id", ctx.ownerId).maybeSingle();
+    if (prev.error) throw fromPgError(prev.error);
+    scoring = parseScoring(prev.data?.scoring);
+    if (scoring && ranked.some((id) => !scoring!.known.includes(id))) {
+      fields.scoring = { ...scoring, known: ranked };
+    } else scoring = null;
+  }
+  const finish = async (data: unknown) => {
+    const scored = scoring ? await scoreNewlyPlaced(ctx, ranked, scoring) : [];
+    return { status: 200, body: scored.length ? { ...(data as object), scored } : data };
+  };
 
   if (version === undefined) {
     const res = await ctx.db.from("book_rankings").upsert({ owner_id: ctx.ownerId, ...fields }, { onConflict: "owner_id" }).select(COLUMNS).single();
     if (res.error) throw fromPgError(res.error);
-    return { status: 200, body: res.data };
+    return finish(res.data);
   }
   const res = await ctx.db.from("book_rankings").update(fields).eq("owner_id", ctx.ownerId).eq("version", version).select(COLUMNS).maybeSingle();
   if (res.error) throw fromPgError(res.error);
@@ -85,5 +103,5 @@ export const put: Handler = async (ctx, _p, body) => {
     const current = await ctx.db.from("book_rankings").select(COLUMNS).eq("owner_id", ctx.ownerId).maybeSingle();
     throw new ApiError(409, "version_conflict", "Your ranking was changed on another device", { current: current.data ?? null });
   }
-  return { status: 200, body: res.data };
+  return finish(res.data);
 };

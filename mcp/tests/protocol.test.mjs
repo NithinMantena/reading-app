@@ -90,7 +90,7 @@ const errorOf = result => { assert.equal(result.isError, true); return JSON.pars
 
 test('the server tells the client how to add and finish a book', async () => {
   const names = (await client.listTools()).tools.map(t => t.name);
-  for (const name of ['lookup_book', 'add_book', 'finish_book']) assert(names.includes(`reading_${name}`));
+  for (const name of ['lookup_book', 'add_book', 'finish_book', 'get_book_ranking']) assert(names.includes(`reading_${name}`));
   const instructions = client.getInstructions();
   assert.match(instructions, /reading_lookup_book/); assert.match(instructions, /reading_finish_book/); assert.match(instructions, /owner_skipped/);
   const finish = (await client.listTools()).tools.find(t => t.name === 'reading_finish_book');

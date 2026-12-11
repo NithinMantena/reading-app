@@ -394,3 +394,14 @@ details.archive summary { cursor: pointer; color: var(--ink-2); font-weight: 500
   .rank-row { flex-wrap: wrap; }
   .rank-row-rating { width: 100%; padding-left: calc(2.2em + 0.6rem + 30px + 0.6rem); white-space: normal; }
 }
+
+/* Rank my books: scores on the 5 to 10 scale */
+.rank-scores { margin-bottom: 1rem; }
+.rank-tiers { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
+.rank-tiers th { text-align: left; font-size: 0.8rem; color: var(--ink-3); font-weight: 600; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--line); }
+.rank-tiers td { padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.rank-tier-score { font-weight: 700; font-variant-numeric: tabular-nums; width: 3.5rem; }
+.rank-tier-count { font-variant-numeric: tabular-nums; width: 3rem; }
+.rank-tier-btns { white-space: nowrap; width: 5.5rem; }
+.rank-tier-btns .btn { min-width: 2rem; padding-inline: 0.4rem; }
+.rank-score-list summary { cursor: pointer; font-weight: 600; margin: 0.5rem 0; }

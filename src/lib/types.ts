@@ -294,4 +294,24 @@ export interface BookRankingRow {
   started_at: string;
   completed_at: string | null;
   updated_at: string;
+  /** Books the save gave a score to (once scores from the ranking are applied). */
+  scored?: { id: string; score: number }[];
+}
+
+/** GET /v1/book-ranking/scores: scores on his 5 to 10 scale from the ranking. */
+export interface RankScoresResponse {
+  ranking_version: number | null;
+  complete: boolean;
+  scoring: { applied_at: string; counts: number[]; shares: number[] } | null;
+  default_shares?: number[];
+  proposal: {
+    n: number;
+    tiers: { score: number; count: number; meaning: string | null }[];
+    mean: number | null;
+    agreement: string;
+    rho: number | null;
+    books: { id: string; title: string; rank: number; rating: number | null; original_rating: number | null; proposed: number; change: number | null }[];
+    discrepancies: { id: string; title: string; rank: number; original_rating: number | null; proposed: number; reason: string | null }[];
+    changes: number;
+  } | null;
 }

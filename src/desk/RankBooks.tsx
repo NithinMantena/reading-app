@@ -16,6 +16,7 @@ import {
   skip, syncPool, totalBooks, undo, type RankState,
 } from "./ranking";
 import { consistencyReport, fmt, type BookCheck, type ConsistencyReport } from "./rankConsistency";
+import { RankScores } from "./RankScores";
 
 const nowIso = () => new Date().toISOString();
 
@@ -27,8 +28,10 @@ export function rankPool(books: Book[]): string[] {
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 /** Load the saved ranking and save every change, one request at a time, latest state wins. */
-function useRankingStore() {
+function useRankingStore(onScored: (scored: { id: string; score: number }[]) => void) {
   const toast = useToast();
+  const scoredRef = useRef(onScored);
+  scoredRef.current = onScored;
   const toastRef = useRef(toast);
   toastRef.current = toast;
   const [state, setState] = useState<RankState | null>(null);
@@ -63,6 +66,7 @@ function useRankingStore() {
         try {
           const row = await api.ranking.put({ state: s, version: version.current });
           version.current = row.version;
+          if (row.scored?.length) scoredRef.current(row.scored);
           if (!latest.current) setSaveStatus("saved");
         } catch (e) {
           if (e instanceof ApiClientError && e.status === 409) {
@@ -284,7 +288,14 @@ export function RankBooks() {
   const books = useMemo(() => booksQuery.data?.items ?? [], [booksQuery.data]);
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
   const pool = useMemo(() => rankPool(books), [books]);
-  const store = useRankingStore();
+  const bookTitles = useRef(byId);
+  bookTitles.current = byId;
+  const store = useRankingStore((scored) => {
+    const names = scored.map((x) => `${bookTitles.current.get(x.id)?.title ?? "A new book"} is now ${fmt(x.score)}`);
+    toast.notify(`Scored from your ranking: ${names.join("; ")}`);
+    invalidate("books");
+    void booksQuery.refresh();
+  });
   const { state, commit } = store;
   const [fresh, setFresh] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -407,8 +418,12 @@ export function RankBooks() {
           />
         </>
       ) : report ? (
-        <RankResults order={state.ranked} byId={byId} report={report} busyId={busyId} canUndo={canUndo(state)}
-          onMove={doMove} onUseSuggested={(id, r) => void applySuggested(id, r)} onUndo={doUndo} />
+        <>
+          <RankScores order={state.ranked} saving={store.saveStatus === "saving"}
+            onApplied={() => { invalidate("books"); void refreshBooks(); }} />
+          <RankResults order={state.ranked} byId={byId} report={report} busyId={busyId} canUndo={canUndo(state)}
+            onMove={doMove} onUseSuggested={(id, r) => void applySuggested(id, r)} onUndo={doUndo} />
+        </>
       ) : (
         <div className="card">
           <p>The saved ranking couldn’t be read. Start over to rank again.</p>

@@ -171,6 +171,7 @@ export function createServer(api) {
     sort: z.enum(['updated', 'created', 'rating', 'title', 'finished', 'started']).optional(), order: z.enum(['asc', 'desc']).optional(), ...page,
   });
   get('get_book', 'Get a book with all reading sessions and versions before editing.', (a) => `/books/${a.id}`, { id });
+  get('get_book_ranking', 'Read the owner\'s forced ranking of finished books (from "Rank my books" in the desk) with the score each book gets on his 5 to 10 scale, his current and original ratings, and the biggest disagreements. Read-only: scores are applied only by the owner in the desk.', '/book-ranking/scores');
   tool('lookup_book', 'Identify a book before adding it. Give title and author when known, or isbn, or free text in q. Returns up to five Open Library candidates (title, authors, first publication year, isbn, cover_url, and in_library when the owner already has that book), in_library (the owner\'s books matching the search itself) and topics_in_use (reuse these as topics).', {
     q: short.optional(), title: short.optional(), author: short.optional(), isbn: isbn.optional(),
   }, true, async (a, s) => {

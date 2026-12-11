@@ -2,7 +2,7 @@
 // OpenClaw bot share one set of business rules.
 import { API_BASE, SUPABASE_URL, supabase } from "./supabase";
 import type {
-  AiUsage, Book, BookRankingRow, DeskAskAnswer, FeedbackEvent, JournalEntry, PublicProfileSettings, GenerationConfig, IntegrationToken, Job, JobDetail, ModelSettings, ModelSettingsUpdate, Paged, Reading, ReadingSession, Settings, Shelf, Batch, BookLookup,
+  AiUsage, Book, BookRankingRow, RankScoresResponse, DeskAskAnswer, FeedbackEvent, JournalEntry, PublicProfileSettings, GenerationConfig, IntegrationToken, Job, JobDetail, ModelSettings, ModelSettingsUpdate, Paged, Reading, ReadingSession, Settings, Shelf, Batch, BookLookup,
 } from "./types";
 
 export class ApiClientError extends Error {
@@ -70,6 +70,9 @@ export const api = {
     get: () => call<BookRankingRow | { state: null; version: null }>("GET", "/book-ranking"),
     put: (body: { state: unknown; version?: number | null }) =>
       call<BookRankingRow>("PUT", "/book-ranking", { state: body.state, version: body.version ?? undefined }),
+    scores: () => call<RankScoresResponse>("GET", "/book-ranking/scores"),
+    applyScores: (body: { counts: number[]; ranking_version: number }) =>
+      call<{ changed: number; applied_at: string; batch_id: string }>("POST", "/book-ranking/scores/apply", body),
   },
 
   journal: {

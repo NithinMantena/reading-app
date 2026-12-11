@@ -217,6 +217,7 @@ through `tools/list`; [API.md](API.md) documents the underlying HTTP contract.
 | `reading_update_preferences` | `PATCH /preferences` | Current version and selected settings. Useful for explicit exclusions or trusted feeds. Array fields replace their lists. |
 | `reading_list_books` | `GET /books` | Search/filter/sort/pagination; supports wishlist, reading, finished, stopped, unknown, and archived records. |
 | `reading_get_book` | `GET /books/{id}` | Includes reading sessions and current versions. |
+| `reading_get_book_ranking` | `GET /book-ranking/scores` | His forced ranking with the score each book gets on his 5 to 10 scale, current and original ratings, and the biggest disagreements. Read-only. |
 | `reading_lookup_book` | `GET /book-lookup` | `title` and `author`, or `isbn`, or free text `q`. Returns Open Library candidates (ISBN, cover link, and whether you already have each), your books matching the search, and the topics you already use. |
 | `reading_add_book` | `POST /books` | Title, authors or `author_unknown:true`, plus your answers `why_read` and `recommended_by`; optional status, dates, rating, review, topics, and notes. A missing cover is looked up by the API. |
 | `reading_finish_book` | `GET /books/{id}`, then `PATCH /books/{id}` or `POST /books/{id}/sessions` | ID, current version, and your `finished_on`, `rating` and `review`. Refuses a book that is already finished. If the last read was itself finished (the book went back on the wishlist), it records a new read so the earlier one is kept. |
