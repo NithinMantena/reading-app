@@ -284,3 +284,12 @@ export interface BookLookup {
   }>;
   topics_in_use: { topic: string; books: number }[];
 }
+
+/** GET/PUT /v1/book-ranking: the owner's private ranking (shape in src/desk/ranking.ts). */
+export interface BookRankingRow {
+  state: unknown;
+  version: number;
+  started_at: string;
+  completed_at: string | null;
+  updated_at: string;
+}

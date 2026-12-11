@@ -51,7 +51,7 @@ Shown on the public site:
 Never sent to the public API, whatever its state: who recommended a book, why he wants to read
 it, private notes (book notes and session notes), the wishlist past ten, saved articles and
 discovery shelves, feedback, preferences, tokens, archived books, hidden books, draft reviews,
-draft journal entries, owner ids.
+draft journal entries, owner ids, the private "Rank my books" ranking (`book_rankings`).
 
 Defaults (easy to change in the desk):
 

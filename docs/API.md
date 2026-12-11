@@ -52,6 +52,13 @@ Scopes: `read`, `library:write`, `feedback:write`, `preferences:write`, `generat
 
 Public-site fields on a book (PATCH): `public_hidden` (keep this book off the public site), `favorite`, `review_headline`, `review` (the owner's own words; nothing writes it for them), `key_ideas[]` (up to 12), and `review_published: true|false`, which stamps or clears `review_published_at`. A review shows publicly only once published.
 
+### Rank my books (owner, private)
+
+| Method | Path | Scope | Notes |
+| --- | --- | --- | --- |
+| GET | `/book-ranking` | read | The saved head-to-head ranking of finished books: `{ state, version, started_at, completed_at, updated_at }`, or `{ state: null, version: null }` before one is started. |
+| PUT | `/book-ranking` | library:write | `{ state, version? }`. `state` is built by the desk (`src/desk/ranking.ts`): `ranked` ids best first, `pending`, the `current` book being placed, undo `history`. Every id must be one of your books. With `version`, `409 version_conflict` (with `details.current`) if another device saved first. Never shown on the public site or to the visitor Ask. |
+
 ### Journal and public site (owner)
 
 | Method | Path | Scope | Notes |

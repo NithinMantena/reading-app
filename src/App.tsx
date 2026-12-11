@@ -16,6 +16,7 @@ import { DeskAsk } from "./desk/DeskAsk";
 import { Tidy } from "./desk/Tidy";
 import { PublicShell, PublicOverview, PublicFeatured, PublicReviews, PublicShows, PublicSettingsPage } from "./desk/PublicSite";
 import { DeskFind } from "./desk/DeskFind";
+import { RankBooks } from "./desk/RankBooks";
 import { RETURN_KEY } from "./auth/returnTo";
 
 export default function App() {
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="wishlist" element={<Wishlist />} />
         <Route path="ask" element={<DeskAsk />} />
         <Route path="tidy" element={<Tidy />} />
+        <Route path="rank" element={<RankBooks />} />
 
         {/* Public site: everything that changes what visitors see */}
         <Route path="public" element={<PublicShell />}>

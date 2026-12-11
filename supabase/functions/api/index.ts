@@ -23,6 +23,7 @@ import { loadModelSetup, providerReady } from "../_shared/pipeline/setup.ts";
 import * as publicApi from "./handlers/public.ts";
 import * as journal from "./handlers/journal.ts";
 import * as deskAi from "./handlers/deskAi.ts";
+import * as ranking from "./handlers/ranking.ts";
 import { createRemoteMcp } from "./mcp.ts";
 
 export type Handler = (
@@ -100,6 +101,10 @@ route("POST", "/v1/journal", "library:write", journal.create, { idempotent: true
 route("GET", "/v1/journal/:id", "read", journal.get);
 route("PATCH", "/v1/journal/:id", "library:write", journal.patch);
 route("DELETE", "/v1/journal/:id", "library:write", journal.remove);
+
+// "Rank my books": private to the owner; the public routes never read it.
+route("GET", "/v1/book-ranking", "read", ranking.get);
+route("PUT", "/v1/book-ranking", "library:write", ranking.put);
 
 route("POST", "/v1/ask", "generation", deskAi.ask);
 route("GET", "/v1/ai-usage", "read", deskAi.usage);

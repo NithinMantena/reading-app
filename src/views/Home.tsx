@@ -116,6 +116,13 @@ export function Home() {
             ))}
           </section>
 
+          <section className="card">
+            <h3>Rank my books</h3>
+            <p className="small muted" style={{ margin: 0 }}>
+              Put your finished books in order by picking between two at a time, then see where your ratings disagree. <Link to="/desk/rank">Rank my books</Link>
+            </p>
+          </section>
+
           {tidy && (tidy.cover > 0 || tidy.topics > 0) && (
             <section className="card">
               <h3>Library details</h3>

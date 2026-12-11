@@ -2,7 +2,7 @@
 // OpenClaw bot share one set of business rules.
 import { API_BASE, SUPABASE_URL, supabase } from "./supabase";
 import type {
-  AiUsage, Book, DeskAskAnswer, FeedbackEvent, JournalEntry, PublicProfileSettings, GenerationConfig, IntegrationToken, Job, JobDetail, ModelSettings, ModelSettingsUpdate, Paged, Reading, ReadingSession, Settings, Shelf, Batch, BookLookup,
+  AiUsage, Book, BookRankingRow, DeskAskAnswer, FeedbackEvent, JournalEntry, PublicProfileSettings, GenerationConfig, IntegrationToken, Job, JobDetail, ModelSettings, ModelSettingsUpdate, Paged, Reading, ReadingSession, Settings, Shelf, Batch, BookLookup,
 } from "./types";
 
 export class ApiClientError extends Error {
@@ -63,6 +63,13 @@ export const api = {
       call<{ session: ReadingSession; book: Book }>("PATCH", `/reading-sessions/${id}`, body),
     /** Set the wishlist order: ids in reading order, first = next up. */
     queueOrder: (ids: string[]) => call<{ ok: boolean; count: number }>("PUT", "/books/queue-order", { ids }),
+  },
+
+  /** "Rank my books": the private head-to-head ranking of finished books. */
+  ranking: {
+    get: () => call<BookRankingRow | { state: null; version: null }>("GET", "/book-ranking"),
+    put: (body: { state: unknown; version?: number | null }) =>
+      call<BookRankingRow>("PUT", "/book-ranking", { state: body.state, version: body.version ?? undefined }),
   },
 
   journal: {

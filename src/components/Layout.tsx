@@ -9,6 +9,7 @@ const mine = [
   { to: "/desk/queue", label: "Reading queue" },
   { to: "/desk/wishlist", label: "Wishlist" },
   { to: "/desk/discover", label: "Discover" },
+  { to: "/desk/rank", label: "Rank my books" },
   { to: "/desk/ask", label: "Ask" },
   { to: "/desk/tidy", label: "Tidy" },
   { to: "/desk/preferences", label: "Preferences" },
