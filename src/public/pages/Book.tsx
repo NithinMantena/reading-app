@@ -252,8 +252,8 @@ export default function BookPage({ site }: { site: PublicSite }) {
       </header>
 
       <div className="nn-wrap nn-book__body">
-        {/* A finished book carries its review here too; a book still being read points to the review page. */}
-        {reviewed && (reading ? <ReviewTeaser book={book} /> : <Essay book={book} />)}
+        {/* A finished book carries its review here too; a book still being read, or a stand-in review, points to the review page. */}
+        {reviewed && (reading || isPlaceholderReview(book) ? <ReviewTeaser book={book} /> : <Essay book={book} />)}
 
         {!reviewed && book.key_ideas.length > 0 && (
           <section className="nn-ideas" aria-labelledby="nn-ideas-title">

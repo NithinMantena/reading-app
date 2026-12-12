@@ -2,6 +2,9 @@ import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import PublicApp from "./public/PublicApp";
+import { watchForStaleDeploy } from "./lib/staleDeploy";
+
+watchForStaleDeploy();
 
 const DeskApp = lazy(() => import("./desk/DeskApp"));
 

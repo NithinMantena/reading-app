@@ -13,6 +13,7 @@
 // Books that are not listed get GenericReview, coloured from their cover. Every word of a review
 // comes from the payload; a design never writes review text, quotes or opinions of its own.
 import { useEffect, useState, type ComponentType } from "react";
+import { reloadForNewDeploy } from "../../lib/staleDeploy";
 import type { PublicBook, PublicSite } from "../types";
 
 export interface ReviewDesignProps {
@@ -67,8 +68,10 @@ export function loadReviewDesign(slug: string | null | undefined): Promise<Revie
         return mod;
       },
       () => {
-        // Offline or a stale deploy: do not cache the failure, so the next visit can try again.
+        // Usually a stale build after a deploy: the chunk's old file name is gone. Reload once to
+        // get the new build (keeping the skeleton up meanwhile) rather than settle for the plain page.
         loading.delete(slug);
+        if (reloadForNewDeploy()) return new Promise<ReviewDesignModule | null>(() => {});
         return null;
       },
     );
