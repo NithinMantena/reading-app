@@ -118,9 +118,16 @@ function isVisible(b: BookRow): boolean {
   return !b.archived_at && !b.public_hidden;
 }
 
+/**
+ * The one book allowed to show a labeled placeholder review publicly (his words, Dec 11:
+ * "This will be the only ever exception"). Any other book marked placeholder stays private.
+ */
+export const PLACEHOLDER_REVIEW_SLUG = "chip-war";
+
 /** A published review: the owner flipped Publish and there is text. Drafts are never sent. */
-function publishedReview(b: BookRow) {
-  const live = Boolean(b.review_published_at) && Boolean((b.review ?? "").trim() || (b.review_headline ?? "").trim());
+function publishedReview(b: BookRow, slug: string) {
+  const placeholderOk = !b.review_placeholder || slug === PLACEHOLDER_REVIEW_SLUG;
+  const live = placeholderOk && Boolean(b.review_published_at) && Boolean((b.review ?? "").trim() || (b.review_headline ?? "").trim());
   return live
     ? {
         review_headline: (b.review_headline ?? "").trim() || null,
@@ -186,7 +193,7 @@ function toPublicBook(b: BookRow, slug: string, status: "finished" | "reading"):
   const finishedDay = status === "finished" ? day(b.finished_on) : null;
   const yearOnly = finishedDay !== null && b.finished_precision === "year";
   const finished = yearOnly ? null : finishedDay;
-  const review = publishedReview(b);
+  const review = publishedReview(b, slug);
   const news = [review.review_published_at, finished ? `${finished}T12:00:00.000Z` : null, status === "reading" && day(b.started_on) ? `${day(b.started_on)}T12:00:00.000Z` : null]
     .filter(Boolean)
     .sort()

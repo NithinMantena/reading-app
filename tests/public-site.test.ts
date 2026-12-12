@@ -114,6 +114,16 @@ describe("public site privacy", () => {
     expect(site.reading_now[0]).toMatchObject({ rating: null, review: "Placeholder words", review_headline: "Head", review_placeholder: true, status: "reading" });
   });
 
+  it("never publishes placeholder review text for any book but Chip War", () => {
+    const site = shape([
+      book({ title: "Dune", library_status: "reading", review: "Not his words", review_headline: "Not his", review_placeholder: true, review_published_at: "2026-12-11T20:00:00Z", started_on: "2026-12-01" }),
+      book({ title: "Shoe Dog", rating: 8, review: "Not his either", review_placeholder: true, review_published_at: "2026-12-11T20:00:00Z" }),
+    ]);
+    expect(site.reading_now[0]).toMatchObject({ review: null, review_headline: null, review_placeholder: false, review_published_at: null });
+    expect(site.finished[0]).toMatchObject({ review: null, review_headline: null, review_placeholder: false });
+    expect(JSON.stringify(site)).not.toContain("Not his");
+  });
+
   it("marks a real review as not a placeholder", () => {
     const site = shape([book({ rating: 8, review: "Mine", review_published_at: "2026-03-02T00:00:00Z" })]);
     expect(site.finished[0].review_placeholder).toBe(false);
