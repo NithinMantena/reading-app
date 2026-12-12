@@ -369,7 +369,7 @@ export function starterQuestions(site: Pick<PublicSite, "finished" | "reading_no
   const rated = site.finished.filter((b) => b.rating !== null);
   if (site.finished.some((b) => b.favorite)) out.push("Which books are the all-time favourites here?");
   else if (rated.length > 1) out.push("Which books are rated highest?");
-  const reviewed = site.finished.find(hasReview);
+  const reviewed = site.finished.find((b) => hasReview(b) && !isPlaceholderReview(b));
   if (reviewed) out.push(`What does the review of ${reviewed.title} say?`);
   const topic = topicsInUse(site.finished)[0];
   if (topic && topic.count > 1) out.push(`What's on the shelf about ${topic.topic.toLowerCase()}?`);
