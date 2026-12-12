@@ -294,7 +294,7 @@ export function shapePublicSite({ books, journal, profile, aiAvailable, now = ne
       finished_count: finished.length,
       finished_this_year: finished.filter((b) => b.finished_year === year).length,
       average_rating: rated.length ? Math.round((rated.reduce((s, b) => s + (b.rating ?? 0), 0) / rated.length) * 10) / 10 : null,
-      reviews_count: finished.filter((b) => b.review).length,
+      reviews_count: finished.filter((b) => (b.review || b.review_headline) && !b.review_placeholder).length,
       first_year: years.length ? Math.min(...years) : null,
     },
     ai_enabled: aiAvailable && settings.ai_public_enabled,

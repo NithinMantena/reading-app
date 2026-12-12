@@ -7,6 +7,8 @@ const WINDOW_MS = 60_000;
 /** Reloads the page to pick up the newest build, at most once a minute. Returns true when it reloads. */
 export function reloadForNewDeploy(): boolean {
   if (typeof window === "undefined") return false;
+  // Offline, a chunk fails because there is no network, and a reload would only show an error page.
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
   try {
     const last = Number(window.sessionStorage.getItem(KEY) ?? "0");
     if (Date.now() - last < WINDOW_MS) return false;

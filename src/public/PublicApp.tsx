@@ -1,5 +1,7 @@
 // The public face of Nithin's Nightstand: no sign-in, no supabase-js, one payload shared by every page.
+import { Component, type ReactNode } from "react";
 import { Route, Routes } from "react-router-dom";
+import { clearCachedSite } from "./api";
 import { LoadError, PageSkeleton } from "./components/Bits";
 import { Layout } from "./components/Layout";
 import Ask from "./pages/Ask";
@@ -55,10 +57,43 @@ function PublicRoutes() {
   );
 }
 
+/**
+ * Last line of defence: a page that throws (say, on an unexpected payload) shows a calm message
+ * instead of a blank screen. Reloading drops the stored copy so the fresh payload is used.
+ */
+class PageCrashGuard extends Component<{ children: ReactNode }, { crashed: boolean }> {
+  state = { crashed: false };
+  static getDerivedStateFromError() {
+    return { crashed: true };
+  }
+  render() {
+    if (!this.state.crashed) return this.props.children;
+    return (
+      <div className="nn-wrap nn-state" role="alert">
+        <p className="nn-eyebrow">A moment, please</p>
+        <h1 className="nn-state__title">This page didn't open properly.</h1>
+        <p className="nn-state__text">Reloading usually fixes it.</p>
+        <button
+          type="button"
+          className="nn-btn"
+          onClick={() => {
+            clearCachedSite();
+            window.location.reload();
+          }}
+        >
+          Reload
+        </button>
+      </div>
+    );
+  }
+}
+
 export default function PublicApp({ initialSite }: { initialSite?: PublicSite | null }) {
   return (
     <SiteProvider initial={initialSite}>
-      <PublicRoutes />
+      <PageCrashGuard>
+        <PublicRoutes />
+      </PageCrashGuard>
     </SiteProvider>
   );
 }

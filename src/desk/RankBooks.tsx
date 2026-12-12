@@ -269,7 +269,7 @@ export function RankBooks() {
           />
         </>
       ) : complete ? (
-        <RankScoreBoard order={state.ranked} byId={byId} saving={store.saveStatus === "saving"} canUndo={canUndo(state)}
+        <RankScoreBoard order={state.ranked} byId={byId} saving={store.saveStatus === "saving" || store.saveStatus === "error"} canUndo={canUndo(state)}
           onMove={doMove} onUndo={doUndo} onApplied={() => { invalidate("books"); void refreshBooks(); }} />
       ) : (
         <div className="card">

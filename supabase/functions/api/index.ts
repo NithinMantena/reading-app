@@ -62,8 +62,10 @@ function route(method: string, path: string, scope: Scope | null, handler: Handl
 
 // --- Route table ---------------------------------------------------------------------
 route("GET", "/v1/me", "read", me.getMe);
-route("GET", "/v1/health", null, async (_ctx, _p, _b, url) => {
+route("GET", "/v1/health", null, async (_ctx, _p, _b, url, req) => {
   if (url.searchParams.get("deep") !== "1") return { status: 200, body: { ok: true } };
+  // The deep check writes to the database and reports configuration, so it is owner-only.
+  requireScope(await authenticate(req, "health"), "read");
   // Deep check: database reachable, scheduler registered, provider present. No personal data.
   const db = serviceClient();
   // Idempotently tell cron where the worker lives (derived from this project's own URL).

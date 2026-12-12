@@ -44,7 +44,10 @@ export function Cover({ book, size = "M", eager = false, decorative = false, til
   }, [src]);
 
   // A scan that came out solid black or blank shows the designed cover instead.
+  // Runs only once the real cover has loaded, so it never competes with first paint and is
+  // skipped entirely for covers that fail anyway.
   useEffect(() => {
+    if (state !== "ok") return;
     let live = true;
     void coverLooksBlank(book.cover_url).then((blank) => {
       if (live && blank) setState("failed");
@@ -52,7 +55,7 @@ export function Cover({ book, size = "M", eager = false, decorative = false, til
     return () => {
       live = false;
     };
-  }, [book.cover_url]);
+  }, [book.cover_url, state]);
 
   const pal = paletteFromSeed(book.title);
   const authors = byline(book.authors);
@@ -82,6 +85,7 @@ export function Cover({ book, size = "M", eager = false, decorative = false, til
             width={200}
             height={300}
             loading={eager ? "eager" : "lazy"}
+            {...(eager ? { fetchpriority: "high" } : {})}
             decoding="async"
             onLoad={(e) => {
               // Open Library answers a missing cover with a 1×1 image rather than an error.

@@ -15,6 +15,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://covers.openlibrary.org" />
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
+    <script>
+      // Public pages start fetching the library while the app code downloads; the desk doesn't need it.
+      (function () {
+        var api = "%VITE_SUPABASE_URL%";
+        if (api.indexOf("http") !== 0 || /\/desk(\/|$)/.test(location.pathname)) return;
+        var l = document.createElement("link");
+        l.rel = "preload";
+        l.as = "fetch";
+        l.crossOrigin = "anonymous";
+        l.href = api + "/functions/v1/api/v1/public/site";
+        document.head.appendChild(l);
+      })();
+    </script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400..600&display=swap" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />

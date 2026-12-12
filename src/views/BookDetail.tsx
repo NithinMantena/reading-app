@@ -28,12 +28,6 @@ export function BookDetail() {
 
   const detail = queries.book(id);
   const { data: fetched, error, refresh } = useQuery(detail.key, detail.fetch);
-  useEffect(() => {
-    if (error) {
-      toast.fail(error);
-      navigate("/desk/library");
-    }
-  }, [error, navigate, toast]);
   const tables = useMemo(() => ["books", "reading_sessions"], []);
   useRealtime(tables, refresh);
 
@@ -43,6 +37,14 @@ export function BookDetail() {
     return find(queries.books.key) ?? find(queries.booksArchived.key) ?? null;
   }, [id]);
   const book = fetched ?? listed;
+  // A failed background refresh (wifi blip, laptop waking) must not throw away what is on
+  // screen, such as a half-written review: only leave when there is nothing to show.
+  const hasBook = Boolean(book);
+  useEffect(() => {
+    if (!error) return;
+    toast.fail(error);
+    if (!hasBook) navigate("/desk/library");
+  }, [error, hasBook, navigate, toast]);
 
   // Links from the Public site pages (?review=1) open straight at the review editor.
   const [params, setParams] = useSearchParams();
@@ -61,15 +63,19 @@ export function BookDetail() {
   if (!book) return <p className="muted">Loading…</p>;
   const latest = book.sessions?.[0] ?? null;
 
-  const run = async (fn: () => Promise<unknown>, done?: string) => {
+  // Resolves true on success. On failure the toast explains and the caller keeps its dialog
+  // open, so nothing typed is lost.
+  const run = async (fn: () => Promise<unknown>, done?: string): Promise<boolean> => {
     setBusy(true);
     try {
       await fn();
       if (done) toast.notify(done);
       await refresh();
       invalidate("books:all", "books:archived");
+      return true;
     } catch (e) {
       toast.fail(e);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -86,24 +92,23 @@ export function BookDetail() {
   };
 
   const confirmFinish = async () => {
-    await setStatus("finished", { finished_on: finishDate, rating: finishRating, session_notes: finishNotes || null });
+    if (!(await setStatus("finished", { finished_on: finishDate, rating: finishRating, session_notes: finishNotes || null }))) return;
     setFinishing(false);
     // The public review is the natural next step; bring its panel into view.
     window.setTimeout(() => document.querySelector(".public-panel")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 400);
   };
 
   const saveEdit = async () => {
-    await run(() => api.books.patch(book.id, { ...toPayload(form, "edit"), version: book.version }), "Saved");
-    setEditing(false);
+    if (await run(() => api.books.patch(book.id, { ...toPayload(form, "edit"), version: book.version }), "Saved")) setEditing(false);
   };
 
   const saveSession = async () => {
     if (!sessionEdit) return;
-    await run(() => api.books.patchSession(sessionEdit.id, {
+    const ok = await run(() => api.books.patchSession(sessionEdit.id, {
       started_on: sessionEdit.started_on, finished_on: sessionEdit.finished_on, status: sessionEdit.status,
       rating: sessionEdit.rating, notes: sessionEdit.notes, version: sessionEdit.version,
     }), "Session updated");
-    setSessionEdit(null);
+    if (ok) setSessionEdit(null);
   };
 
   const permanentlyDelete = async () => {

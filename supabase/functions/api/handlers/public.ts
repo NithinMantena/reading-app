@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Handler } from "../index.ts";
 import { serviceClient } from "../../_shared/auth.ts";
-import { ApiError } from "../../_shared/http.ts";
+import { ApiError, sha256Hex } from "../../_shared/http.ts";
 import { PUBLIC_BOOK_COLUMNS, shapePublicSite, profileSettings, type BookRow, type JournalRow } from "../../_shared/publicSite.ts";
 import { aiAvailable, localDay, parseAsk, publicLibraryText, runAsk } from "../../_shared/ask.ts";
 import type { PublicSite } from "../../_shared/publicTypes.ts";
@@ -40,27 +40,32 @@ export async function loadPublicSite(db: SupabaseClient, info: OwnerInfo): Promi
 }
 
 // A warm isolate serves the same payload for a short while.
-let cache: { site: PublicSite; at: number } | null = null;
+let cache: { site: PublicSite; info: OwnerInfo; body: string; etag: string; at: number } | null = null;
 const CACHE_MS = 20_000;
 
-async function currentSite(db: SupabaseClient): Promise<{ site: PublicSite; info: OwnerInfo }> {
+async function currentSite(db: SupabaseClient): Promise<{ site: PublicSite; info: OwnerInfo; body: string; etag: string }> {
+  if (cache && Date.now() - cache.at < CACHE_MS) return cache;
   const info = await ownerInfo(db);
-  if (cache && Date.now() - cache.at < CACHE_MS) return { site: cache.site, info };
   const site = await loadPublicSite(db, info);
-  cache = { site, at: Date.now() };
-  return { site, info };
+  const body = JSON.stringify(site);
+  const etag = `"${(await sha256Hex(body)).slice(0, 32)}"`;
+  cache = { site, info, body, etag, at: Date.now() };
+  return cache;
 }
 
-export const site: Handler = async () => {
-  const { site } = await currentSite(serviceClient());
-  const res = new Response(JSON.stringify(site), {
-    status: 200,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "public, max-age=30, stale-while-revalidate=300",
-      "access-control-allow-origin": "*",
-    },
-  });
+export const site: Handler = async (_ctx, _p, _b, _url, req) => {
+  const { body, etag } = await currentSite(serviceClient());
+  const headers = {
+    "cache-control": "public, max-age=30, stale-while-revalidate=300",
+    "access-control-allow-origin": "*",
+    "access-control-expose-headers": "etag",
+    etag,
+  };
+  const match = req?.headers.get("if-none-match");
+  if (match && match.split(",").some((t) => t.trim().replace(/^W\//, "") === etag)) {
+    return { status: 304, body: new Response(null, { status: 304, headers }) };
+  }
+  const res = new Response(body, { status: 200, headers: { ...headers, "content-type": "application/json; charset=utf-8" } });
   return { status: 200, body: res };
 };
 
@@ -81,9 +86,21 @@ export function throttle(key: string, now = Date.now()): boolean {
   return true;
 }
 
+/**
+ * The visitor's address for throttling. The left-most X-Forwarded-For entry is whatever the
+ * client sent, so prefer the address added by the platform's own proxy: cf-connecting-ip,
+ * else the right-most X-Forwarded-For entry.
+ */
+export function visitorAddress(req: Request): string {
+  const cf = req.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf;
+  const parts = (req.headers.get("x-forwarded-for") ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  return parts.at(-1) ?? "unknown";
+}
+
 export const ask: Handler = async (_ctx, _p, body, _url, req) => {
   const input = parseAsk(body);
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "unknown";
+  const ip = visitorAddress(req);
   if (!throttle(ip)) throw new ApiError(429, "too_many_questions", "That's a lot of questions at once. Please wait a few minutes.");
   const db = serviceClient();
   const { site, info } = await currentSite(db);

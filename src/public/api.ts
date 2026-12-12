@@ -19,9 +19,39 @@ export class PublicApiError extends Error {
 export function cachedSite(): PublicSite | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as PublicSite) : null;
+    if (!raw) return null;
+    const site: unknown = JSON.parse(raw);
+    if (looksLikeSite(site)) return site;
+    localStorage.removeItem(CACHE_KEY);
+    return null;
   } catch {
     return null;
+  }
+}
+
+/** Shape check for a stored payload: one from an older build, or a damaged one, is dropped. */
+export function looksLikeSite(s: unknown): s is PublicSite {
+  if (!s || typeof s !== "object") return false;
+  const o = s as Record<string, unknown>;
+  if (!o.profile || typeof o.profile !== "object" || !o.stats || typeof o.stats !== "object") return false;
+  const lists = ["finished", "reading_now", "up_next", "journal"];
+  if (!lists.every((k) => Array.isArray(o[k]))) return false;
+  const okItem = (b: unknown, books: boolean) => {
+    const x = b as Record<string, unknown> | null;
+    return !!x && typeof x.slug === "string" && Array.isArray(x.authors) && Array.isArray(x.topics) && (!books || Array.isArray(x.key_ideas));
+  };
+  return (
+    (o.finished as unknown[]).every((b) => okItem(b, true)) &&
+    (o.reading_now as unknown[]).every((b) => okItem(b, true)) &&
+    (o.up_next as unknown[]).every((b) => okItem(b, false))
+  );
+}
+
+export function clearCachedSite(): void {
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {
+    /* blocked storage: nothing to clear */
   }
 }
 

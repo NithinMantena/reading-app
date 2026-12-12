@@ -2,7 +2,8 @@
 //
 // Two principals are accepted:
 //   1. Browser sessions: a Supabase JWT issued after GitHub sign-in. The GitHub login
-//      must match app_owner.github_login; anyone else gets 403.
+//      must be app_owner.user_id (pinned at the owner's first sign-in from their GitHub
+//      identity, never from editable user_metadata); anyone else gets 403.
 //   2. Integration tokens: "rap_..." bearer tokens created from the website for the
 //      OpenClaw bot. Only the SHA-256 hash is stored. Tokens carry scopes.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -30,17 +31,38 @@ export function serviceClient(): SupabaseClient {
 }
 
 // The owner login changes only by migration, so one lookup per warm isolate is plenty.
-let ownerCache: { login: string; at: number } | null = null;
+// Once the owner has signed in, app_owner.user_id pins the owner to one auth user; until
+// then the user id is not cached, so the first genuine sign-in is seen at once.
+let ownerCache: { login: string; userId: string | null; at: number } | null = null;
 const OWNER_TTL_MS = 10 * 60_000;
 
-async function ownerLogin(db: SupabaseClient): Promise<string> {
-  if (ownerCache && Date.now() - ownerCache.at < OWNER_TTL_MS) return ownerCache.login;
+async function ownerRecord(db: SupabaseClient): Promise<{ login: string; userId: string | null }> {
+  if (ownerCache && ownerCache.userId && Date.now() - ownerCache.at < OWNER_TTL_MS) return ownerCache;
   const envLogin = Deno.env.get("OWNER_GITHUB_LOGIN");
-  const { data } = await db.from("app_owner").select("github_login").eq("id", 1).maybeSingle();
-  const login = data?.github_login ?? envLogin;
+  const { data } = await db.from("app_owner").select("github_login, user_id").eq("id", 1).maybeSingle();
+  const login = (data?.github_login as string | undefined) ?? envLogin;
   if (!login) throw new ApiError(500, "owner_not_configured", "App owner is not configured");
-  ownerCache = { login, at: Date.now() };
-  return login;
+  ownerCache = { login, userId: (data?.user_id as string | null | undefined) ?? null, at: Date.now() };
+  return ownerCache;
+}
+
+/**
+ * The GitHub login of a signed-in user, read from the GitHub identity Supabase stored at
+ * sign-in. Never from user_metadata: any signed-in user can rewrite their own metadata.
+ */
+export function githubLoginOf(user: { identities?: { provider?: string; identity_data?: Record<string, unknown> | null }[] | null }): string {
+  const gh = (user.identities ?? []).find((i) => i.provider === "github");
+  return String(gh?.identity_data?.user_name ?? gh?.identity_data?.preferred_username ?? "");
+}
+
+/** True when this auth user is the app owner: the pinned user id, or (before pinning) the owner's GitHub identity. */
+export function isOwnerUser(
+  user: { id: string; identities?: { provider?: string; identity_data?: Record<string, unknown> | null }[] | null },
+  owner: { login: string; userId: string | null },
+): boolean {
+  if (owner.userId) return user.id === owner.userId;
+  const login = githubLoginOf(user);
+  return !!login && login.toLowerCase() === owner.login.toLowerCase();
 }
 
 // Verified sessions, keyed by token hash. Verifying a session JWT costs a round trip to
@@ -80,6 +102,11 @@ export async function authenticate(req: Request, requestId: string): Promise<Ctx
     if (cred.expires_at && new Date(cred.expires_at) < new Date()) {
       throw new ApiError(401, "token_expired", "Integration token has expired");
     }
+    // A token only works for the owner's own account.
+    const owner = await ownerRecord(db);
+    if (owner.userId && cred.owner_id !== owner.userId) {
+      throw new ApiError(401, "invalid_token", "Integration token is not recognised");
+    }
     // Best-effort usage timestamp; never block the request on it.
     db.from("integration_credentials").update({ last_used_at: new Date().toISOString() }).eq("id", cred.id).then(() => {});
     return {
@@ -110,16 +137,17 @@ export async function authenticate(req: Request, requestId: string): Promise<Ctx
   const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const [{ data, error }, expected] = await Promise.all([anon.auth.getUser(token), ownerLogin(db)]);
+  const [{ data, error }, owner] = await Promise.all([anon.auth.getUser(token), ownerRecord(db)]);
   if (error || !data.user) throw new ApiError(401, "invalid_session", "Session is invalid or expired");
   const user = data.user;
-  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-  const login = String(meta.user_name ?? meta.preferred_username ?? "");
-  if (!login || login.toLowerCase() !== expected.toLowerCase()) {
+  if (!isOwnerUser(user, owner)) {
     throw new ApiError(403, "not_owner", "This app is private to its owner");
   }
-  // Remember the owner's user id the first time they sign in.
-  db.from("app_owner").update({ user_id: user.id }).eq("id", 1).is("user_id", null).then(() => {});
+  // Pin the owner's user id the first time they sign in with their GitHub identity.
+  if (!owner.userId) {
+    await db.from("app_owner").update({ user_id: user.id }).eq("id", 1).is("user_id", null);
+    ownerCache = null;
+  }
 
   const exp = jwtExpiryMs(token) ?? Date.now() + SESSION_TTL_MS;
   if (sessionCache.size >= SESSION_CACHE_MAX) sessionCache.delete(sessionCache.keys().next().value as string);

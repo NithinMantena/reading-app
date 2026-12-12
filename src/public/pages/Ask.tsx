@@ -12,7 +12,7 @@ import type { PublicAskTurn, PublicSite } from "../types";
 
 const MAX_QUESTION = 500;
 
-type Failure = "resting" | "unavailable" | "other";
+type Failure = "resting" | "busy" | "unavailable" | "other";
 
 interface Exchange {
   id: number;
@@ -25,6 +25,7 @@ interface Exchange {
 
 const FAILURE_COPY: Record<Failure, { title: string; text: string }> = {
   resting: { title: "The library is resting for today.", text: "It has answered as many questions as it can for one day. Come back tomorrow." },
+  busy: { title: "That's a lot of questions at once.", text: "Give it a few minutes, then ask again." },
   unavailable: { title: "The library assistant is unavailable right now.", text: "The books and reviews are all still here to browse. Please try again later." },
   other: { title: "That question didn't get through.", text: "Something went wrong on the way. You can ask it again." },
 };
@@ -32,6 +33,7 @@ const FAILURE_COPY: Record<Failure, { title: string; text: string }> = {
 function failureOf(err: unknown): Failure {
   if (err instanceof PublicApiError) {
     if (err.status === 429 && err.code === "ai_daily_cap_reached") return "resting";
+    if (err.status === 429) return "busy";
     if (err.status === 503) return "unavailable";
   }
   return "other";
@@ -78,7 +80,8 @@ export default function Ask({ site }: { site: PublicSite }) {
       .catch((err: unknown) => {
         if (c.signal.aborted) return;
         const failure = failureOf(err);
-        if (failure !== "other") setClosed(failure);
+        // "busy" passes in a few minutes, so it marks the answer but leaves the box open.
+        if (failure === "resting" || failure === "unavailable") setClosed(failure);
         setThread((t) => t.map((x) => (x.id === id ? { ...x, status: "failed", failure } : x)));
       });
   }, []);

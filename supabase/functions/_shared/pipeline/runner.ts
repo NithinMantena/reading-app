@@ -192,7 +192,10 @@ export async function runJob(db: SupabaseClient, job: JobRow, cfg: RunConfig): P
 export async function dispatch(db: SupabaseClient, log: (s: string) => void): Promise<{ created: string[]; skipped: string[] }> {
   const created: string[] = [];
   const skipped: string[] = [];
-  const { data: owners } = await db.from("user_settings").select("owner_id, time_zone, onboarding_complete, budget");
+  // Only the app owner gets scheduled work; any other row in user_settings is ignored.
+  const { data: ownerRow } = await db.from("app_owner").select("user_id").eq("id", 1).maybeSingle();
+  if (!ownerRow?.user_id) return { created, skipped: ["owner has not signed in yet"] };
+  const { data: owners } = await db.from("user_settings").select("owner_id, time_zone, onboarding_complete, budget").eq("owner_id", ownerRow.user_id);
   for (const o of owners ?? []) {
     const cap = Number((o.budget as { monthly_cap_usd?: number })?.monthly_cap_usd ?? 0);
     if (!o.onboarding_complete || cap <= 0) { skipped.push(`${o.owner_id}: onboarding/budget`); continue; }
