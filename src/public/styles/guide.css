@@ -1,0 +1,241 @@
+/* ---------- Home: the intro line and the four ways in ---------- */
+
+.nn-mast__intro {
+  flex-basis: 100%;
+  max-width: 46em;
+  margin-top: 6px;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.nn-guide {
+  flex-basis: 100%;
+  margin-top: 14px;
+}
+.nn-guide__list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nn-guide__link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 253, 248, 0.72);
+  color: var(--ink);
+  transition: border-color 0.2s ease, transform 0.35s var(--spring), box-shadow 0.25s ease;
+}
+.nn-guide__link:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-2px);
+}
+.nn-guide__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.nn-guide__label .nn-arrow {
+  color: var(--accent);
+  transition: transform 0.3s var(--spring);
+}
+.nn-guide__link:hover .nn-guide__label .nn-arrow {
+  transform: translateX(3px);
+}
+.nn-guide__note {
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+@media (max-width: 720px) {
+  .nn-guide__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Review cards (home and the Reviews page) ---------- */
+
+.nn-head__lede {
+  margin-top: 8px;
+  max-width: 52ch;
+  color: var(--ink-2);
+}
+.nn-revlist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.5vw, 28px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nn-revlist--one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.nn-revcard {
+  min-width: 0;
+}
+.nn-revcard--large {
+  grid-column: 1 / -1;
+}
+.nn-revcard__link {
+  display: grid;
+  grid-template-columns: clamp(92px, 22vw, 150px) minmax(0, 1fr);
+  gap: clamp(16px, 3vw, 32px);
+  align-items: center;
+  height: 100%;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  transition: transform 0.4s var(--spring), box-shadow 0.3s ease;
+}
+.nn-revcard--large .nn-revcard__link {
+  grid-template-columns: clamp(120px, 26vw, 220px) minmax(0, 1fr);
+  background: linear-gradient(135deg, var(--card) 0%, var(--paper-2) 100%);
+}
+.nn-revcard__link:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 2px 2px rgba(38, 33, 29, 0.05), 0 22px 40px -22px rgba(38, 33, 29, 0.4);
+}
+.nn-revcard__cover {
+  display: block;
+  transform: rotate(-1.5deg);
+  transition: transform 0.5s var(--spring);
+}
+.nn-revcard__link:hover .nn-revcard__cover {
+  transform: rotate(0deg) translateY(-4px);
+}
+.nn-revcard__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.nn-revcard__status {
+  margin-bottom: 2px;
+}
+.nn-revcard__title {
+  font-family: var(--serif);
+  font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.nn-revcard--large .nn-revcard__title {
+  font-size: clamp(1.7rem, 1.2rem + 2.4vw, 3rem);
+}
+.nn-revcard__author {
+  color: var(--ink-2);
+}
+.nn-revcard__headline {
+  margin-top: 4px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.08rem;
+  color: var(--ink-2);
+}
+.nn-revcard__placeholder {
+  margin-top: 6px;
+}
+.nn-revcard__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.nn-revcard__go .nn-arrow {
+  transition: transform 0.3s var(--spring);
+}
+.nn-revcard__link:hover .nn-revcard__go .nn-arrow {
+  transform: translateX(4px);
+}
+@media (max-width: 640px) {
+  .nn-revlist {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nn-revcard__link,
+  .nn-revcard--large .nn-revcard__link {
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* ---------- Reviews page ---------- */
+
+.nn-reviews {
+  padding-bottom: clamp(40px, 8vw, 96px);
+}
+.nn-revmore {
+  margin-top: clamp(32px, 6vw, 64px);
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.nn-revmore__text {
+  max-width: 58ch;
+  color: var(--ink-2);
+}
+.nn-revmore__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+
+/* ---------- Ratings key ---------- */
+
+.nn-ratingkey {
+  margin-top: clamp(40px, 7vw, 80px);
+}
+.nn-ratingkey__title {
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+.nn-ratingkey__text {
+  margin-top: 6px;
+  max-width: 60ch;
+  color: var(--ink-2);
+}
+.nn-ratingkey__scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.nn-ratingkey__scale li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+.nn-ratingkey__scale b {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--accent);
+}

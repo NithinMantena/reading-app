@@ -5,10 +5,11 @@ import { Book3D } from "../components/Book3D";
 import { Cover } from "../components/Cover";
 import { AboutBlurb, BookRow, FeatureCard, Spines } from "../components/Editorial";
 import { JournalCard } from "../components/JournalCard";
+import { ReviewCard } from "../components/ReviewCard";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
 import { Wash } from "../components/Wash";
-import { byline, featuredBooks, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, pickLead, pluralise, reviewPath, starterQuestions, type LeadPick } from "../lib/books";
+import { byline, featuredBooks, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, pickLead, pluralise, reviewedBooks, reviewPath, starterQuestions, type LeadPick } from "../lib/books";
 import { useReviewDesign } from "../reviews";
 import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
@@ -62,7 +63,11 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
           <h1 id="nn-lead-title" className="nn-mast__tagline">
             {site.profile.tagline || "Books finished, books in progress and books to come."}
           </h1>
+          <p className="nn-mast__intro">
+            Nithin's reading, kept in the open: what he thought of the books he has finished, how each one ranks, what he is reading now and what comes next.
+          </p>
           {counts.length > 0 && <p className="nn-mast__counts">{counts.join(" · ")}</p>}
+          <SiteGuide site={site} />
           <span className="nn-mast__rule" aria-hidden="true" />
         </header>
         {book && pick && (
@@ -108,6 +113,72 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
           </div>
         )}
       </div>
+    </section>
+  );
+}
+
+/** The four ways in, named for what a first-time visitor will find behind each. */
+function SiteGuide({ site }: { site: PublicSite }) {
+  const reviews = reviewedBooks(site).length;
+  const items = [
+    { to: "/reviews", label: "Reviews", note: reviews ? `${pluralise(reviews, "review")} in his words` : "In his own words" },
+    { to: "/books", label: "Books", note: site.finished.length ? `All ${site.finished.length}, rated and searchable` : "Every finished book" },
+    { to: "/up-next", label: "Up next", note: site.up_next.length ? `The next ${site.up_next.length}, in order` : "What he reads next" },
+    ...(site.ai_enabled ? [{ to: "/ask", label: "Ask", note: "Questions, answered from the shelf" }] : []),
+  ];
+  return (
+    <nav className="nn-guide" aria-label="What's on this site">
+      <ul className="nn-guide__list">
+        {items.map((it) => (
+          <li key={it.to}>
+            <TLink to={it.to} className="nn-guide__link">
+              <span className="nn-guide__label">
+                {it.label}
+                <Arrow />
+              </span>
+              <span className="nn-guide__note">{it.note}</span>
+            </TLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** Reviews get their own place near the top: the newest first and largest. */
+function ReviewsBand({ books }: { books: PublicBook[] }) {
+  if (!books.length) return null;
+  return (
+    <section className="nn-section nn-wrap nn-reviewsband" aria-labelledby="nn-reviews">
+      <SectionHead id="nn-reviews" eyebrow="Reviews" title={books.length === 1 ? "The latest review" : "Latest reviews"} more={{ to: "/reviews", label: "All reviews" }}>
+        <p className="nn-head__lede">Longer pieces on the books that stayed with him, each with its own page.</p>
+      </SectionHead>
+      <ul className={`nn-revlist${books.length === 1 ? " nn-revlist--one" : ""}`}>
+        {books.slice(0, 3).map((b, i) => (
+          <ReviewCard key={b.slug} book={b} large={i === 0} index={i} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** How to read a rating, once, where the ratings first appear. */
+function RatingKey() {
+  return (
+    <section className="nn-wrap nn-ratingkey" aria-labelledby="nn-ratingkey">
+      <h2 id="nn-ratingkey" className="nn-ratingkey__title">
+        How the ratings work
+      </h2>
+      <p className="nn-ratingkey__text">
+        Every finished book is ranked against the others, and the score comes from where it lands, on a scale from 5 to 10.
+      </p>
+      <ul className="nn-ratingkey__scale">
+        <li><b>10</b> changed how he thinks</li>
+        <li><b>9</b> highly recommended</li>
+        <li><b>7.5</b> average</li>
+        <li><b>6</b> not worth reading</li>
+        <li><b>5</b> misleading or wrong</li>
+      </ul>
     </section>
   );
 }
@@ -183,12 +254,12 @@ function NextTen({ books, now }: { books: PublicUpNext[]; now: number }) {
 }
 
 /** The emphasised pieces: one large, the rest smaller and slightly askew. */
-function Features({ books, now, anyReview }: { books: PublicBook[]; now: number; anyReview: boolean }) {
+function Features({ books, now }: { books: PublicBook[]; now: number }) {
   if (!books.length) return null;
   const leans = [0, -1.1, 0.8, -0.6, 1];
   return (
     <section className="nn-section nn-wrap" aria-labelledby="nn-features">
-      <SectionHead id="nn-features" eyebrow="From the shelf" title={anyReview ? "Reviews and favourites" : "Favourites and highest rated"} />
+      <SectionHead id="nn-features" eyebrow="From the shelf" title="Favourites and highest rated" />
       <ul className={`nn-features nn-features--${Math.min(books.length, 5)}`}>
         {books.map((b, i) => (
           <FeatureCard key={b.slug} book={b} large={i === 0} arrival={isBookArrival(b, now)} lean={leans[i % leans.length]} />
@@ -315,14 +386,17 @@ export default function Home({ site }: { site: PublicSite }) {
   useTitle(null);
   const pick = useMemo(() => pickLead(site, now), [site, now]);
   const leadSlug = pick?.book.slug;
-  const features = useMemo(() => featuredBooks(site.finished).filter((b) => b.slug !== leadSlug).slice(0, 5), [site, leadSlug]);
+  const reviews = useMemo(() => reviewedBooks(site), [site]);
+  const features = useMemo(() => {
+    const inReviews = new Set(reviews.slice(0, 3).map((b) => b.slug));
+    return featuredBooks(site.finished).filter((b) => b.slug !== leadSlug && !inReviews.has(b.slug)).slice(0, 5);
+  }, [site, leadSlug, reviews]);
   const { recent, rest } = useMemo(() => {
-    const shown = new Set([leadSlug, ...features.map((b) => b.slug)]);
+    const shown = new Set([leadSlug, ...features.map((b) => b.slug), ...reviews.slice(0, 3).map((b) => b.slug)]);
     // Everything not shown above runs on quietly, including emphasised books that did not fit.
     const quiet = site.finished.filter((b) => !shown.has(b.slug));
     return { recent: quiet.slice(0, 8), rest: quiet.slice(8, 30) };
-  }, [site, features, leadSlug]);
-  const anyReview = useMemo(() => site.finished.some(hasReview), [site]);
+  }, [site, features, leadSlug, reviews]);
   const empty = !site.finished.length && !site.reading_now.length && !site.up_next.length && !site.journal.length;
 
   return (
@@ -333,6 +407,7 @@ export default function Home({ site }: { site: PublicSite }) {
           <p className="nn-state__text">The shelves are still being set up. Books will appear here as they are finished.</p>
         </div>
       )}
+      <ReviewsBand books={reviews} />
       {(site.reading_now.length > 0 || site.up_next.length > 0) && (
         <div className="nn-band">
           <div className="nn-wrap nn-band__in">
@@ -341,7 +416,8 @@ export default function Home({ site }: { site: PublicSite }) {
           </div>
         </div>
       )}
-      <Features books={features} now={now} anyReview={anyReview} />
+      <Features books={features} now={now} />
+      {site.finished.some((b) => b.rating !== null) && <RatingKey />}
       <Recent books={recent} rest={rest} total={site.finished.length} now={now} />
       <JournalTeaser site={site} />
       <Stats stats={site.stats} />

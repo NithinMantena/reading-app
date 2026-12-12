@@ -195,8 +195,9 @@ describe("links into the review page", () => {
   });
 
   it("offers no review link where there is no review", () => {
-    expect(render("/books/zero-to-one")).not.toContain("/review");
-    expect(render("/books/the-coming-wave")).not.toContain("/review");
+    // The menu always links to /reviews; what must be missing is a link to this book's review page.
+    expect(render("/books/zero-to-one")).not.toContain("/books/zero-to-one/review");
+    expect(render("/books/the-coming-wave")).not.toContain("/books/the-coming-wave/review");
   });
 
   it("links the home page's lead and cards, and the shelf's tiles, to review pages", () => {

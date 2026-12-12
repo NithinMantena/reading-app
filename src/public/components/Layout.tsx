@@ -53,7 +53,9 @@ export function Layout({ children }: { children: ReactNode }) {
   }, [pathname, navType]);
 
   const navItem = (to: string, label: string) => {
-    const active = pathname === to || pathname.startsWith(`${to}/`);
+    // A book's review page belongs to Reviews, not Books.
+    const onReview = /^\/books\/[^/]+\/review\/?$/.test(pathname);
+    const active = to === "/reviews" ? pathname.startsWith("/reviews") || onReview : !(to === "/books" && onReview) && (pathname === to || pathname.startsWith(`${to}/`));
     return (
       <TLink to={to} className={`nn-nav__link${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined}>
         {label}
@@ -74,6 +76,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <span className="nn-brand__name">{name}</span>
           </TLink>
           <nav className="nn-nav" aria-label="Main">
+            {navItem("/reviews", "Reviews")}
             {navItem("/books", "Books")}
             {navItem("/up-next", "Up next")}
             {journal && navItem("/journal", "Journal")}
@@ -93,6 +96,7 @@ export function Layout({ children }: { children: ReactNode }) {
             {site?.profile.tagline && <p className="nn-footer__tag">{site.profile.tagline}</p>}
           </div>
           <nav className="nn-footer__nav" aria-label="Footer">
+            <TLink to="/reviews">Reviews</TLink>
             <TLink to="/books">Books</TLink>
             <TLink to="/up-next">Up next</TLink>
             <TLink to="/journal">Journal</TLink>

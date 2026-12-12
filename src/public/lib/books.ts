@@ -405,3 +405,15 @@ export function resolveSlugs(site: Pick<PublicSite, "finished" | "reading_now" |
 export function pluralise(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/**
+ * Every published review, finished books and current reads alike: written reviews first,
+ * then labeled placeholders, newest first within each.
+ */
+export function reviewedBooks(site: Pick<PublicSite, "finished" | "reading_now">): PublicBook[] {
+  return [...site.finished, ...site.reading_now]
+    .map((book, i) => ({ book, i }))
+    .filter((x) => hasReview(x.book))
+    .sort((a, b) => Number(isPlaceholderReview(a.book)) - Number(isPlaceholderReview(b.book)) || time(b.book.review_published_at) - time(a.book.review_published_at) || a.i - b.i)
+    .map((x) => x.book);
+}

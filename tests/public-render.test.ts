@@ -23,7 +23,8 @@ describe("public site pages", () => {
     const html = render("/");
     expect(html).toContain("On the nightstand");
     expect(html).toContain("Recently finished");
-    expect(html).toContain("Reviews and favourites");
+    expect(html).toMatch(/The latest review|Latest reviews/);
+    expect(html).toContain('href="/reviews"');
     expect(html).toContain("My best book of");
     expect(html).toContain("From the journal");
     expect(html).toContain("Ask my library");
@@ -37,10 +38,9 @@ describe("public site pages", () => {
     expect(html).toMatch(/<nav class="nn-nav"[^>]*>.*?href="\/up-next".*?<\/nav>/s);
     const next = html.indexOf('id="nn-next"');
     expect(next).toBeGreaterThan(-1);
-    expect(next).toBeLessThan(html.indexOf('id="nn-features"'));
     expect(next).toBeLessThan(html.indexOf('id="nn-recent"'));
     // The queue is not inside a scroll reveal: it can never be left hidden.
-    const strip = html.slice(next, html.indexOf('id="nn-features"'));
+    const strip = html.slice(next, html.indexOf('</section>', next));
     expect(strip).not.toContain("nn-reveal");
     for (const b of FIXTURE.up_next) expect(strip).toContain(`href="/up-next/${b.slug}"`);
   });
@@ -192,5 +192,27 @@ describe("owner links", () => {
     expect(render("/up-next/steve-jobs")).toContain('href="/desk/find/up-next/steve-jobs"');
     expect(render("/journal/placeholder-journal-entry")).toContain('href="/desk/find/journal/placeholder-journal-entry"');
     expect(render("/")).toContain('href="/desk/public"');
+  });
+});
+
+describe("reviews are easy to find", () => {
+  it("lists every published review on /reviews, placeholder labeled", () => {
+    const html = render("/reviews");
+    expect(html).toContain('<h1 class="nn-h1">Reviews</h1>');
+    expect(html).toContain('href="/books/chip-war/review"');
+    expect(html).toContain("Placeholder text. Nithin");
+  });
+
+  it("puts Reviews first in the main menu and shows the guide and latest review on the home page", () => {
+    const html = render("/");
+    expect(html).toMatch(/<nav class="nn-nav"[^>]*><a class="nn-nav__link[^"]*" href="\/reviews">Reviews<\/a>/);
+    expect(html).toContain('class="nn-guide"');
+    expect(html).toContain('id="nn-reviews"');
+    expect(html).toContain("How the ratings work");
+  });
+
+  it("highlights Reviews, not Books, on a review page", () => {
+    const html = render("/books/chip-war/review");
+    expect(html).toMatch(/is-active" aria-current="page" href="\/reviews"/);
   });
 });
