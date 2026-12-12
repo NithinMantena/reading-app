@@ -47,11 +47,11 @@ describe("public site pages", () => {
 
   it("leads with his best-rated book of the year and keeps unreviewed books quiet", () => {
     const html = render("/");
-    const lead = html.slice(html.indexOf('class="nn-lead"'), html.indexOf('class="nn-band"'));
+    const lead = html.slice(html.indexOf('class="nn-lead"'), html.indexOf("</section>", html.indexOf('class="nn-lead"')));
     expect(lead).toContain("Thinking, Fast and Slow");
     expect(lead).toContain("My best book of 2026");
     // A book with no review, favourite mark or high rating is a row, not a card.
-    const features = html.slice(html.indexOf('id="nn-features"'), html.indexOf('id="nn-recent"'));
+    const features = html.slice(html.indexOf('id="nn-reviews"'), html.indexOf('id="nn-recent"'));
     expect(features).not.toContain("Zero to One");
     expect(html.slice(html.indexOf('id="nn-recent"'))).toContain("Zero to One");
   });
@@ -203,12 +203,20 @@ describe("reviews are easy to find", () => {
     expect(html).toContain("Placeholder text. Nithin");
   });
 
-  it("puts Reviews first in the main menu and shows the guide and latest review on the home page", () => {
-    const html = render("/");
+  it("puts Reviews first in the main menu and leads the home page with reviews and favourites, no signposts", () => {
+    const site: PublicSite = { ...FIXTURE, finished: FIXTURE.finished.map((b) => (b.title === "Noise" ? { ...b, rating: 9.5 } : b)) };
+    const html = render("/", site);
     expect(html).toMatch(/<nav class="nn-nav"[^>]*><a class="nn-nav__link[^"]*" href="\/reviews">Reviews<\/a>/);
-    expect(html).toContain('class="nn-guide"');
-    expect(html).toContain('id="nn-reviews"');
-    expect(html).toContain("How the ratings work");
+    expect(html).not.toContain('class="nn-guide"');
+    expect(html).not.toContain("How the ratings work");
+    const reviews = html.indexOf('id="nn-reviews"');
+    const year = html.indexOf('id="nn-year"');
+    const allTime = html.indexOf('id="nn-alltime"');
+    const band = html.indexOf('class="nn-band nn-band--quiet"');
+    expect(reviews).toBeGreaterThan(0);
+    expect(year).toBeGreaterThan(reviews);
+    expect(allTime).toBeGreaterThan(year);
+    expect(band).toBeGreaterThan(allTime);
   });
 
   it("highlights Reviews, not Books, on a review page", () => {

@@ -1,76 +1,5 @@
-/* ---------- Home: the intro line and the four ways in ---------- */
+/* ---------- Review cards (home page and the Reviews page) ---------- */
 
-.nn-mast__intro {
-  flex-basis: 100%;
-  max-width: 46em;
-  margin-top: 6px;
-  font-size: 1rem;
-  line-height: 1.55;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
-.nn-guide {
-  flex-basis: 100%;
-  margin-top: 14px;
-}
-.nn-guide__list {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.nn-guide__link {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-height: 64px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: rgba(255, 253, 248, 0.72);
-  color: var(--ink);
-  transition: border-color 0.2s ease, transform 0.35s var(--spring), box-shadow 0.25s ease;
-}
-.nn-guide__link:hover {
-  border-color: var(--accent);
-  box-shadow: var(--shadow-card);
-  transform: translateY(-2px);
-}
-.nn-guide__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--serif);
-  font-size: 1.15rem;
-  font-weight: 500;
-}
-.nn-guide__label .nn-arrow {
-  color: var(--accent);
-  transition: transform 0.3s var(--spring);
-}
-.nn-guide__link:hover .nn-guide__label .nn-arrow {
-  transform: translateX(3px);
-}
-.nn-guide__note {
-  font-size: 0.82rem;
-  line-height: 1.35;
-  color: var(--ink-3);
-}
-@media (max-width: 720px) {
-  .nn-guide__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* ---------- Review cards (home and the Reviews page) ---------- */
-
-.nn-head__lede {
-  margin-top: 8px;
-  max-width: 52ch;
-  color: var(--ink-2);
-}
 .nn-revlist {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -199,43 +128,22 @@
   margin-top: 16px;
 }
 
-/* ---------- Ratings key ---------- */
+/* ---------- Home: what matters is set larger, the rest steps back ---------- */
 
-.nn-ratingkey {
-  margin-top: clamp(40px, 7vw, 80px);
+.nn-section--major .nn-head .nn-h2 {
+  font-size: clamp(1.9rem, 1.4rem + 2vw, 2.8rem);
 }
-.nn-ratingkey__title {
-  font-family: var(--serif);
-  font-size: 1.3rem;
-  font-weight: 500;
-}
-.nn-ratingkey__text {
-  margin-top: 6px;
-  max-width: 60ch;
-  color: var(--ink-2);
-}
-.nn-ratingkey__scale {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-}
-.nn-ratingkey__scale li {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  font-size: 0.9rem;
-  color: var(--ink-2);
-}
-.nn-ratingkey__scale b {
-  font-family: var(--serif);
-  font-size: 1.05rem;
-  font-weight: 600;
+.nn-section--major .nn-head .nn-eyebrow {
   color: var(--accent);
+}
+.nn-band--quiet {
+  margin-top: clamp(48px, 8vw, 96px);
+  background: none;
+  border-block: 1px solid var(--line);
+}
+.nn-band--quiet .nn-striphead__title {
+  font-size: clamp(1.05rem, 1rem + 0.4vw, 1.25rem);
+}
+.nn-band--quiet .nn-strip {
+  --sw: clamp(52px, 14vw, 64px);
 }

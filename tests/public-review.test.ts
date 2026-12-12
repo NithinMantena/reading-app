@@ -202,7 +202,7 @@ describe("links into the review page", () => {
 
   it("links the home page's lead and cards, and the shelf's tiles, to review pages", () => {
     const home = render("/");
-    const lead = home.slice(home.indexOf('class="nn-lead"'), home.indexOf('class="nn-band"'));
+    const lead = home.slice(home.indexOf('class="nn-lead"'), home.indexOf("</section>", home.indexOf('class="nn-lead"')));
     // The lead is his best-rated book of the year; the fixture's has a review.
     expect(lead).toContain('href="/books/thinking-fast-and-slow/review"');
     expect(lead).toContain("Read the review");
@@ -241,7 +241,7 @@ describe("the home page's lead story", () => {
     expect(plain).toContain("nn-lead__sweep");
     expect(plain).not.toContain("cw-lead");
     const html = render("/", onlyPlaceholder);
-    const lead = html.slice(html.indexOf('class="nn-lead"'), html.indexOf('class="nn-band"'));
+    const lead = html.slice(html.indexOf('class="nn-lead"'), html.indexOf("</section>", html.indexOf('class="nn-lead"')));
     expect(lead).toContain("Chip War");
     expect(lead).toContain("Reading now · review to come");
     expect(lead).toContain(LABEL_HTML);

@@ -417,3 +417,23 @@ export function reviewedBooks(site: Pick<PublicSite, "finished" | "reading_now">
     .sort((a, b) => Number(isPlaceholderReview(a.book)) - Number(isPlaceholderReview(b.book)) || time(b.book.review_published_at) - time(a.book.review_published_at) || a.i - b.i)
     .map((x) => x.book);
 }
+
+function byRatingThenFavourite(a: PublicBook, b: PublicBook): number {
+  return (b.rating ?? 0) - (a.rating ?? 0) || Number(b.favorite) - Number(a.favorite);
+}
+
+/** The best-rated books finished in one year (8 and up), highest first, leaving out any already shown. */
+export function favouritesOfYear(books: readonly PublicBook[], year: number, exclude: ReadonlySet<string> = new Set(), max = 4): PublicBook[] {
+  return books
+    .filter((b) => b.finished_year === year && (b.rating ?? 0) >= 8 && !exclude.has(b.slug))
+    .sort(byRatingThenFavourite)
+    .slice(0, max);
+}
+
+/** All-time favourites: books marked as favourites or rated 9 and up, highest first. */
+export function allTimeFavourites(books: readonly PublicBook[], exclude: ReadonlySet<string> = new Set(), max = 5): PublicBook[] {
+  return books
+    .filter((b) => (b.favorite || (b.rating ?? 0) >= 9) && !exclude.has(b.slug))
+    .sort(byRatingThenFavourite)
+    .slice(0, max);
+}
