@@ -6,7 +6,7 @@ import { filterBooks, groupByYear, hasReview, isBookArrival, isFiltered, NO_FILT
 import { useSiteState, useTitle } from "../site";
 import type { PublicSite } from "../types";
 
-const RATING_STEPS = [9, 8, 7] as const;
+const RATING_STEPS = [9, 8] as const;
 const TOPIC_TONES = ["sage", "sky", "clay"] as const;
 
 function tone(topic: string): string {

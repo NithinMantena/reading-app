@@ -97,3 +97,15 @@ export interface PublicAskResponse {
   /** Slugs of books the answer mentions, for cover chips. */
   books: string[];
 }
+
+/**
+ * Ratings below this are never shown publicly (his words, Dec 12 2026: "any book below an 8
+ * should not have rating showing on public site"). The book still shows; its score does not.
+ * The owner desk keeps every rating.
+ */
+export const PUBLIC_MIN_RATING = 8;
+
+/** The rating as the public may see it: the score at 8 or above, otherwise null. */
+export function publicRating(rating: number | null | undefined): number | null {
+  return typeof rating === "number" && Number.isFinite(rating) && rating >= PUBLIC_MIN_RATING ? rating : null;
+}

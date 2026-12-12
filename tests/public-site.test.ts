@@ -178,6 +178,20 @@ describe("public site shaping", () => {
     expect(JSON.stringify(site)).not.toContain("2025-01-01");
   });
 
+  it("shows ratings of 8 and above only, everywhere in the public payload", () => {
+    const site = shape([
+      book({ title: "Low", finished_on: "2026-01-01", rating: 7.5 }),
+      book({ title: "Edge", finished_on: "2026-02-01", rating: 8 }),
+      book({ title: "High", finished_on: "2026-03-01", rating: 9.5 }),
+    ]);
+    const by = Object.fromEntries(site.finished.map((b) => [b.title, b.rating]));
+    expect(by).toEqual({ Low: null, Edge: 8, High: 9.5 });
+    expect(site.finished.map((b) => b.title)).toContain("Low");
+    expect(site.stats.average_rating).toBeNull();
+    expect(JSON.stringify(site)).not.toContain("7.5");
+    expect(publicLibraryText(site)).not.toContain("7.5");
+  });
+
   it("orders finished books newest first and computes stats", () => {
     const site = shape([
       book({ title: "Old", finished_on: "2024-05-01", rating: 7 }),
@@ -185,7 +199,7 @@ describe("public site shaping", () => {
       book({ title: "Undated", finished_on: null }),
     ]);
     expect(site.finished.map((b) => b.title)).toEqual(["New", "Old", "Undated"]);
-    expect(site.stats).toMatchObject({ finished_count: 3, finished_this_year: 1, average_rating: 8, first_year: 2024 });
+    expect(site.stats).toMatchObject({ finished_count: 3, finished_this_year: 1, average_rating: null, first_year: 2024 });
   });
 
   it("turns off public AI when he disables it or no key is saved", () => {

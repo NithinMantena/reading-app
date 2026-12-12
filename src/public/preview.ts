@@ -2,6 +2,7 @@
 // opens /preview/... on the public site, which lays the draft over the live payload. Nothing is
 // sent anywhere; only the browser that wrote the draft can see it.
 import type { PublicBook, PublicJournalEntry, PublicSite } from "./types";
+import { publicRating } from "@shared/publicTypes";
 
 const KEY = "nn.preview.v1";
 
@@ -40,7 +41,7 @@ export function mergePreview(site: PublicSite, draft: PreviewDraft): PublicSite 
     b.slug === d.slug
       ? {
           ...b,
-          rating: d.rating ?? b.rating,
+          rating: publicRating(d.rating ?? b.rating),
           review_headline: d.review_headline,
           review: d.review,
           key_ideas: d.key_ideas,

@@ -2,6 +2,7 @@
 // into the public pages. The slug mirrors the server's; if two books share a title the public
 // page for the second one gets "-2", so this is a best guess for the rare duplicate.
 import { slugify, splitTitle } from "@shared/publicSite";
+import { publicRating } from "@shared/publicTypes";
 import { excerptOf, writePreview } from "../public/preview";
 import type { PublicBook } from "../public/types";
 import type { Book } from "../lib/types";
@@ -53,7 +54,7 @@ export function openBookPreview(book: Book, draft: ReviewDraft): void {
     finished_on: finished,
     finished_year: finished ? Number(finished.slice(0, 4)) : null,
     times_read: Math.max(1, done.length),
-    rating: book.rating ?? latest?.rating ?? null,
+    rating: publicRating(book.rating ?? latest?.rating ?? null),
     review_headline: draft.review_headline,
     review: draft.review,
     key_ideas: draft.key_ideas,

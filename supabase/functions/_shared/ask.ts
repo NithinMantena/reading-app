@@ -59,7 +59,7 @@ export function publicLibraryText(site: PublicSite): string {
     const parts = [
       `[${b.slug}] ${b.title}${b.subtitle ? `: ${b.subtitle}` : ""} by ${b.authors.join(", ") || "unknown"}`,
       `finished ${b.finished_on ?? "date unknown"}`,
-      b.rating !== null ? `rating ${b.rating}/10` : "unrated",
+      b.rating !== null ? `rating ${b.rating}/10` : "no rating shown",
       b.times_read > 1 ? `read ${b.times_read} times` : "",
       b.favorite ? "all-time favourite" : "",
       b.topics.length ? `topics: ${b.topics.join(", ")}` : "",
@@ -87,6 +87,7 @@ export function systemPrompt(surface: Surface, library: string, owner = "Nithin"
 Rules:
 - Answer only from the LIBRARY below. If the answer is not there, say so briefly and, where it helps, point to the closest books that are.
 - Report ${owner}'s opinions only as written in the reviews, key ideas, ratings or notes. Never invent or embellish those opinions, and never write, draft or suggest a review.
+- Only some books show a rating. For a book marked "no rating shown", never guess, imply or describe its rating, and never call it low or unrated; talk about its review or topics instead.
 - You may add a sentence of widely known context about a book (what it is about) but keep the focus on ${owner}'s reading.
 - Refer to ${owner} by name. Do not use "he", "she", "his" or "her" for ${owner}.
 - Be warm, concise and specific: at most about 150 words, plain text, no markdown headings or tables. Separate paragraphs with a blank line.

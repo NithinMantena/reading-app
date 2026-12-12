@@ -2,7 +2,7 @@
 // field is copied explicitly from an allowlist, so private columns (notes, who recommended a
 // book, why it was added, owner ids, import details, archived or hidden rows, draft reviews)
 // can never reach the public API by accident. Pure functions, unit tested.
-import type { PublicBook, PublicJournalEntry, PublicProfile, PublicSite, PublicUpNext } from "./publicTypes.ts";
+import { publicRating, type PublicBook, type PublicJournalEntry, type PublicProfile, type PublicSite, type PublicUpNext } from "./publicTypes.ts";
 
 export const UP_NEXT_LIMIT = 10;
 
@@ -212,7 +212,7 @@ function toPublicBook(b: BookRow, slug: string, status: "finished" | "reading"):
     finished_on: finished,
     finished_year: finishedDay ? Number(finishedDay.slice(0, 4)) : null,
     times_read: status === "finished" ? Math.max(1, b.finished_sessions ?? 1) : 0,
-    rating: status === "finished" ? num(b.rating) : null,
+    rating: status === "finished" ? publicRating(num(b.rating)) : null,
     ...review,
     favorite: Boolean(b.favorite),
     news_at: news,
@@ -278,7 +278,6 @@ export function shapePublicSite({ books, journal, profile, aiAvailable, now = ne
     });
 
   const year = now.getUTCFullYear();
-  const rated = finished.filter((b) => b.rating !== null);
   const years = finished.map((b) => b.finished_year).filter((y): y is number => y !== null);
   const topics = [...new Set([...finished, ...reading_now].flatMap((b) => b.topics))].sort((a, b) => a.localeCompare(b));
   const profileOut: PublicProfile = { name: settings.name, tagline: settings.tagline };
@@ -293,7 +292,8 @@ export function shapePublicSite({ books, journal, profile, aiAvailable, now = ne
     stats: {
       finished_count: finished.length,
       finished_this_year: finished.filter((b) => b.finished_year === year).length,
-      average_rating: rated.length ? Math.round((rated.reduce((s, b) => s + (b.rating ?? 0), 0) / rated.length) * 10) / 10 : null,
+      // Ratings under 8 are not public, so an average would either leak them or mislead.
+      average_rating: null,
       reviews_count: finished.filter((b) => (b.review || b.review_headline) && !b.review_placeholder).length,
       first_year: years.length ? Math.min(...years) : null,
     },
