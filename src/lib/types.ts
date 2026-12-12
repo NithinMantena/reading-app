@@ -39,7 +39,7 @@ export interface Book {
   updated_at: string;
   app_link?: string;
   sessions?: ReadingSession[];
-  // Public site ("Nithin's Notes")
+  // Public site ("Nithin's Nightstand")
   public_hidden?: boolean;
   favorite?: boolean;
   review_headline?: string | null;

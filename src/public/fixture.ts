@@ -4,7 +4,7 @@ import type { PublicSite } from "./types";
 
 export const FIXTURE: PublicSite = {
   "profile": {
-    "name": "Nithin's Notes",
+    "name": "Nithin's Nightstand",
     "tagline": "Books I've read, what I thought of them, and what I'm reading next."
   },
   "reading_now": [

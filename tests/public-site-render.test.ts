@@ -11,7 +11,7 @@ const books = [
   { ...base, id: "4", title: "Secret Book", library_status: "finished", public_hidden: true },
 ];
 const journal = [{ id: "j1", title: "Reading ten books at once", body: "Text", book_id: null, published_at: "2026-11-02T00:00:00Z", archived_at: null, version: 1, created_at: "2026-11-01", updated_at: "2026-11-01" }];
-const profile = { name: "Nithin's Notes", tagline: "Books I've read.", ai_daily_cap_usd: 5, ai_public_enabled: false };
+const profile = { name: "Nithin's Nightstand", tagline: "Books I've read.", ai_daily_cap_usd: 5, ai_public_enabled: false };
 
 vi.mock("../src/lib/supabase", () => ({ API_BASE: "", SUPABASE_URL: "", supabase: { auth: { getSession: async () => ({ data: {} }) } } }));
 vi.mock("../src/lib/cache", () => ({

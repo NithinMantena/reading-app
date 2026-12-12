@@ -269,7 +269,8 @@ export function findCover(slug: string): HTMLElement | null {
 /**
  * Runs a navigation inside a view transition so one cover carries across the page change.
  * - Going to a book: the pressed cover (`source`) becomes the book page's hero cover.
- * - Leaving a book: its hero cover flies back to the same book on the next page, when it is on screen.
+ * - Leaving a book: no cover travels. The hero cover fades where it is while the page crossfades, so
+ *   going back is a quiet change rather than a cover flying back onto the shelf (owner's ask, 12 Dec).
  * Falls back to calling `update` directly when the browser cannot do it or motion is reduced.
  */
 export function transitionTo(update: () => void, source?: HTMLElement | null): void {
@@ -279,10 +280,8 @@ export function transitionTo(update: () => void, source?: HTMLElement | null): v
   }
   const doc = document as TransitionDocument;
   const root = document.documentElement;
-  const oldHero = document.querySelector<HTMLElement>("[data-cover-hero]");
-  const leavingSlug = oldHero?.dataset.cover ?? null;
   clearNames();
-  setName(source ?? oldHero, COVER_NAME);
+  setName(source, COVER_NAME);
   root.classList.add("nn-vt");
   let transition: ViewTransitionLike;
   try {
@@ -291,11 +290,7 @@ export function transitionTo(update: () => void, source?: HTMLElement | null): v
       clearNames();
       window.scrollTo(0, 0);
       const hero = document.querySelector<HTMLElement>("[data-cover-hero]");
-      if (hero) {
-        setName(hero, COVER_NAME);
-      } else if (leavingSlug) {
-        setName(findCover(leavingSlug), COVER_NAME);
-      }
+      if (source && hero) setName(hero, COVER_NAME);
     });
   } catch {
     root.classList.remove("nn-vt");

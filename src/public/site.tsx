@@ -63,9 +63,9 @@ export function useSiteState(): SiteState {
   return ctx;
 }
 
-const SITE_NAME = "Nithin's Notes";
+const SITE_NAME = "Nithin's Nightstand";
 
-/** Sets the tab title: "Page · Nithin's Notes", or just the site name on the home page. */
+/** Sets the tab title: "Page · Nithin's Nightstand", or just the site name on the home page. */
 export function useTitle(page?: string | null) {
   const name = useContext(SiteContext)?.site?.profile.name || SITE_NAME;
   useEffect(() => {

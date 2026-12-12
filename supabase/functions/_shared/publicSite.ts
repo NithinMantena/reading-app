@@ -55,7 +55,7 @@ export interface ProfileSettings {
 }
 
 export const DEFAULT_PROFILE: Required<ProfileSettings> = {
-  name: "Nithin's Notes",
+  name: "Nithin's Nightstand",
   tagline: "Books I've read, what I thought of them, and what I'm reading next.",
   ai_daily_cap_usd: 5,
   ai_public_enabled: true,

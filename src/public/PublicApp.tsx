@@ -1,4 +1,4 @@
-// The public face of Nithin's Notes: no sign-in, no supabase-js, one payload shared by every page.
+// The public face of Nithin's Nightstand: no sign-in, no supabase-js, one payload shared by every page.
 import { Route, Routes } from "react-router-dom";
 import { LoadError, PageSkeleton } from "./components/Bits";
 import { Layout } from "./components/Layout";

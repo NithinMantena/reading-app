@@ -1,4 +1,4 @@
-# Nithin's Notes: public site and owner desk
+# Nithin's Nightstand: public site and owner desk
 
 Plan written 11 Dec 2026. This is the design spec and data plan for turning the private
 reading app into two faces of one app:
@@ -11,7 +11,7 @@ reading app into two faces of one app:
    the public site. Wishlist and full queue, AI article discovery, finished books with private
    notes, the review editor, journal editor, publish controls and a preview of the public page.
 
-The name on the site is **Nithin's Notes**. It is inspired by the feel of a personal reading
+The name on the site is **Nithin's Nightstand**. It is inspired by the feel of a personal reading
 site such as gatesnotes.com (generous type, real book covers, calm motion) but shares no
 assets, branding or text with it.
 

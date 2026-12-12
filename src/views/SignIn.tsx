@@ -1,6 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { RETURN_KEY } from "../auth/returnTo";
+import { Logo } from "../public/components/Logo";
 
 export function SignIn() {
   const { status, signIn, signOut, error, user } = useAuth();
@@ -17,9 +18,9 @@ export function SignIn() {
   return (
     <main className="content">
       <div className="signin">
-        <div style={{ fontSize: "3rem" }} aria-hidden>📖</div>
+        <Logo size={72} style={{ color: "var(--ink)" }} />
         <h1>Nithin's desk</h1>
-        <p className="muted">The private side of Nithin's Notes: the full wishlist, notes, reviews in progress and daily readings. Only the owner can sign in.</p>
+        <p className="muted">The private side of Nithin's Nightstand: the full wishlist, notes, reviews in progress and daily readings. Only the owner can sign in.</p>
         {status === "unconfigured" && (
           <div className="notice" style={{ textAlign: "left" }}>
             <b>Not configured yet.</b> Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (repository variables for the Pages build, or a local <code>.env</code>), then rebuild. See <code>docs/DEPLOY.md</code>.

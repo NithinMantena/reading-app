@@ -1,17 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
 import { attachDepth, attachTilt } from "../lib/motion";
+import { Logo } from "./Logo";
 import { OwnerLink } from "./OwnerLink";
 import { useSiteState } from "../site";
 import { TLink } from "./TLink";
-
-function BrandMark() {
-  return (
-    <svg className="nn-brand__mark" viewBox="0 0 20 26" width="15" height="20" aria-hidden="true" focusable="false">
-      <path d="M2 1.5h16v22.4l-8-5.6-8 5.6z" fill="currentColor" />
-    </svg>
-  );
-}
 
 /** SVG filter that roughens straight edges so fills read as ink on paper. Referenced from CSS. */
 function InkDefs() {
@@ -34,7 +27,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const first = useRef(true);
-  const name = site?.profile.name || "Nithin's Notes";
+  const name = site?.profile.name || "Nithin's Nightstand";
   const ask = site?.ai_enabled ?? false;
   // The journal joins the main nav once it has something in it; the footer always links to it.
   const journal = !site || site.journal.length > 0 || pathname.startsWith("/journal");
@@ -72,7 +65,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="nn-header">
         <div className="nn-wrap nn-header__in">
           <TLink to="/" className="nn-brand" aria-label={`${name}, home`}>
-            <BrandMark />
+            <Logo className="nn-brand__mark" size={26} />
             <span className="nn-brand__name">{name}</span>
           </TLink>
           <nav className="nn-nav" aria-label="Main">
@@ -92,7 +85,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <footer className="nn-footer">
         <div className="nn-wrap nn-footer__in">
           <div>
-            <p className="nn-footer__name">{name}</p>
+            <p className="nn-footer__name">
+              <Logo className="nn-footer__mark" size={22} />
+              {name}
+            </p>
             {site?.profile.tagline && <p className="nn-footer__tag">{site.profile.tagline}</p>}
           </div>
           <nav className="nn-footer__nav" aria-label="Footer">

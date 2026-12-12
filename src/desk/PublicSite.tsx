@@ -1,4 +1,4 @@
-// "Public site": the half of the desk that manages what visitors see on Nithin's Notes.
+// "Public site": the half of the desk that manages what visitors see on Nithin's Nightstand.
 // Overview, Featured, Reviews, What shows and Settings live under /desk/public; the Journal
 // keeps its own routes (/desk/journal) but sits inside the same frame. Everything here reuses
 // the same API calls as the rest of the desk. Reviews are only ever the owner's own words:
@@ -27,7 +27,7 @@ export function PublicShell() {
       <div className="public-band">
         <div>
           <span className="public-eyebrow">Public site</span>
-          <p>Changes here show on <a href={publicHome} target="_blank" rel="noreferrer">Nithin's Notes</a> for every visitor. Drafts stay private until you publish.</p>
+          <p>Changes here show on <a href={publicHome} target="_blank" rel="noreferrer">Nithin's Nightstand</a> for every visitor. Drafts stay private until you publish.</p>
         </div>
         <a className="btn" href={publicHome} target="_blank" rel="noreferrer">View public site ↗</a>
       </div>

@@ -1,4 +1,4 @@
-/* Nithin's Notes, public site. Everything is scoped under .nn (or uses nn- names) because this
+/* Nithin's Nightstand, public site. Everything is scoped under .nn (or uses nn- names) because this
    stylesheet ships in the entry chunk and must never restyle the desk. Light and warm only. */
 
 body:has(.nn) {
@@ -198,13 +198,28 @@ body:has(.nn) {
   white-space: nowrap;
 }
 .nn-brand__mark {
-  color: var(--accent);
   flex: none;
-  transform-origin: 50% 0;
-  transition: transform 0.5s var(--spring);
+  /* The shelf sits low in the mark; lift it so the books centre on the name. */
+  margin-top: -3px;
 }
-.nn-brand:hover .nn-brand__mark {
-  transform: translateY(2px) scaleY(1.08);
+/* The leaning book pivots on the corner that rests on the shelf (38.6, 52 on the 64 grid). */
+.nn-logo__lean {
+  transform-box: view-box;
+  transform-origin: 38.6px 52px;
+  transition: transform 0.5s var(--spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+.nn-brand:hover .nn-logo__lean,
+.nn-brand:focus-visible .nn-logo__lean {
+  transform: rotate(5deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-logo__lean {
+    transition: none;
+  }
+  .nn-brand:hover .nn-logo__lean,
+  .nn-brand:focus-visible .nn-logo__lean {
+    transform: none;
+  }
 }
 .nn-nav {
   display: flex;
@@ -247,28 +262,36 @@ body:has(.nn) {
   .nn-header__in {
     gap: 8px;
   }
+  /* On a phone the name stacks in two lines beside the mark, which leaves the row to the links. */
   .nn-brand {
-    gap: 8px;
-    font-size: 1.08rem;
+    gap: 7px;
+  }
+  .nn-brand__mark {
+    width: 24px;
+    height: 24px;
+    margin-top: -2px;
+  }
+  .nn-brand__name {
+    width: min-content;
+    font-size: 0.875rem;
+    line-height: 1.04;
+    white-space: normal;
   }
   .nn-nav {
     gap: 0;
   }
   .nn-nav__link {
-    padding: 0 7px;
+    padding: 0 6px;
     font-size: 0.88rem;
   }
   .nn-nav__link::after {
-    left: 7px;
-    right: 7px;
+    left: 6px;
+    right: 6px;
   }
 }
 @media (max-width: 350px) {
   .nn-brand__mark {
     display: none;
-  }
-  .nn-brand {
-    font-size: 1rem;
   }
 }
 
@@ -288,9 +311,16 @@ body:has(.nn) {
   padding-block: 32px 40px;
 }
 .nn-footer__name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   font-family: var(--serif);
   font-style: italic;
   font-size: 1.15rem;
+}
+.nn-footer__mark {
+  flex: none;
+  margin-top: -2px;
 }
 .nn-footer__tag {
   margin-top: 4px;
