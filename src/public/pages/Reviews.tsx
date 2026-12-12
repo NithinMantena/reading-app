@@ -10,6 +10,7 @@ import type { PublicSite } from "../types";
 export default function Reviews({ site }: { site: PublicSite }) {
   useTitle("Reviews");
   const books = useMemo(() => reviewedBooks(site), [site]);
+  const rated = site.finished.filter((b) => b.rating != null).length;
   const unreviewed = site.finished.length - books.filter((b) => b.status === "finished").length;
   return (
     <div className="nn-wrap nn-reviews">
@@ -33,8 +34,12 @@ export default function Reviews({ site }: { site: PublicSite }) {
 
       <aside className="nn-revmore" aria-label="More on the shelf">
         <p className="nn-revmore__text">
-          {unreviewed > 0
-            ? `More reviews are added as books are finished. Every one of the ${pluralise(site.finished.length, "finished book")} on the shelf already has a rating from his own ranking.`
+          {unreviewed > 0 && rated > 0
+            ? `More reviews are added as books are finished. ${
+                rated === site.finished.length
+                  ? "Every finished book on the shelf has a rating from his own ranking."
+                  : `${rated} of the ${pluralise(site.finished.length, "finished book")} have a rating from his own ranking, and the newest get theirs once he places them.`
+              }`
             : "More reviews are added as books are finished."}
         </p>
         <div className="nn-revmore__links">
