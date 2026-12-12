@@ -9,7 +9,6 @@ import { Cover, type CoverBook } from "./Cover";
 import { RatingMark, RatingPips } from "./Rating";
 import { Reveal } from "./Reveal";
 import { TLink } from "./TLink";
-import { useBookWorld } from "./Wash";
 
 const TIER_LABEL: Record<Exclude<FeatureTier, null>, string> = {
   reviewed: "Review",
@@ -73,16 +72,17 @@ interface FeatureCardProps {
   /** A small resting rotation in degrees, so the cards do not sit on a ruler. */
   lean?: number;
   /** Sit the card on the book's own colour world (tint and motif from its cover). */
-  world?: boolean;
+  world?: { style: CSSProperties; motif: number } | null;
+  /** The feature panel: the one book of a band given the whole width and a backdrop of its own. */
+  panel?: boolean;
 }
 
 /** An emphasised book: large cover, title, why it is here, rating. The whole card is one link. */
-export function FeatureCard({ book, large = false, arrival = false, lean = 0, world = false }: FeatureCardProps) {
-  const own = useBookWorld(book, { base: large ? 88 : 90, enabled: world });
+export function FeatureCard({ book, large = false, arrival = false, lean = 0, world = null, panel = false }: FeatureCardProps) {
   const authors = byline(book.authors);
   const finished = formatDate(book.finished_on, "month") ?? (book.finished_year ? String(book.finished_year) : null);
   return (
-    <Reveal as="li" className={`nn-feature${large ? " nn-feature--large" : ""}${arrival ? " is-arrival" : ""}${world ? ` nn-feature--world nn-world--m${own.motif}` : ""}`} style={{ ...own.style, "--lean": `${lean}deg` } as CSSProperties}>
+    <Reveal as="li" className={`nn-feature${large ? " nn-feature--large" : ""}${arrival ? " is-arrival" : ""}${world ? ` nn-feature--world nn-world--m${world.motif}` : ""}${panel ? " nn-feature--panel nn-deep" : ""}`} style={{ ...world?.style, "--lean": `${lean}deg` } as CSSProperties}>
       {/* The card's promise is "Read the review", so a reviewed book opens on its review page. */}
       <TLink to={hasReview(book) ? reviewPath(book.slug) : `/books/${book.slug}`} morph className="nn-feature__link">
         <span className="nn-feature__cover" data-depth="">

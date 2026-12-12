@@ -8,7 +8,8 @@ import { JournalCard } from "../components/JournalCard";
 import { ReviewCard } from "../components/ReviewCard";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
-import { useBookWorld, Wash } from "../components/Wash";
+import { useBookPalettes, useBookWorld, Wash } from "../components/Wash";
+import { ALLTIME_AVOID, BANDS, companionWorld, spreadMotifs, spreadWorlds, worldVars } from "../lib/color";
 import { byline, favouritesOfYear, allTimeFavourites, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, pickLead, pluralise, reviewedBooks, reviewPath, starterQuestions, type LeadPick } from "../lib/books";
 import { useReviewDesign } from "../reviews";
 import { PlaceholderNotice } from "../reviews/parts";
@@ -39,8 +40,9 @@ function leadEyebrow(pick: LeadPick, arrival: boolean): string {
  * decoration on a layer of their own; the content sits in the usual column on top.
  */
 function Tint({ tone, labelledBy, children }: { tone: "reviews" | "year" | "alltime"; labelledBy: string; children: ReactNode }) {
+  const band = BANDS[tone];
   return (
-    <section className={`nn-tint nn-tint--${tone}`} aria-labelledby={labelledBy}>
+    <section className={`nn-tint nn-tint--${tone}${band.ink === "deep" ? " nn-deep" : ""}`} aria-labelledby={labelledBy} style={{ "--t-h": band.h, "--t-s": `${band.s}%`, "--t-l": `${band.l}%` } as CSSProperties}>
       <span className="nn-tint__bg" aria-hidden="true" />
       <div className="nn-wrap nn-tint__in">{children}</div>
     </section>
@@ -69,9 +71,10 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
     site.up_next.length ? `${site.up_next.length} up next` : "",
   ].filter(Boolean);
   // The lead book colours its own band: a ground and a motif taken from its cover.
-  const world = useBookWorld(book, { base: 86 });
+  // It is the richest ground on the page: more saturated, and deep enough that its text is darkened to match.
+  const world = useBookWorld(book, { base: 84, world: { ink: "deep", rich: 10 } });
   return (
-    <section className="nn-lead" aria-labelledby="nn-lead-title" style={world.style}>
+    <section className={`nn-lead${book ? " nn-deep" : ""}`} aria-labelledby="nn-lead-title" style={world.style}>
       <span className="nn-lead__ground" aria-hidden="true" />
       {book && <Wash book={book} className="nn-lead__wash" />}
       <div className="nn-wrap nn-lead__in">
@@ -215,14 +218,37 @@ function NextTen({ books, now }: { books: PublicUpNext[]; now: number }) {
 
 /** The emphasised pieces: one large, the rest smaller and slightly askew. */
 function Features({ id, tone, eyebrow, title, books, now, more, worlds = false }: { id: string; tone: "year" | "alltime"; eyebrow: string; title: string; books: PublicBook[]; now: number; more?: { to: string; label: string }; worlds?: boolean }) {
+  // With worlds on, the cards are coloured together: each from its own cover, kept out of the
+  // band's hue family and the one above, and clearly apart from one another. The first book gets
+  // the feature panel, on a deeper two-tone ground of its own.
+  const palettes = useBookPalettes(books, worlds);
+  const dressed = useMemo(() => {
+    if (!worlds) return null;
+    const found = spreadWorlds(
+      books.map((b, i) => ({ palette: palettes[i], seed: b.slug, base: i === 0 ? 82 : 90, opts: i === 0 ? { ink: "deep" as const, rich: 10 } : {} })),
+      ALLTIME_AVOID,
+    );
+    const motifs = spreadMotifs(books.map((b) => b.slug));
+    return found.map((w, i) => {
+      const style: Record<string, string> = worldVars(w, books[i].slug);
+      if (i === 0) {
+        const second = companionWorld(w, ALLTIME_AVOID, w.l, "deep");
+        style["--w2-h"] = String(second.h);
+        style["--w2-l"] = `${second.l}%`;
+      }
+      return { style: style as CSSProperties, motif: motifs[i] };
+    });
+    // The palettes are compared by value: the array is new on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [worlds, books, palettes.map((p) => `${p.h}.${p.s}`).join(",")]);
   if (!books.length) return null;
   const leans = [0, -1.1, 0.8, -0.6, 1];
   return (
     <Tint tone={tone} labelledBy={id}>
       <SectionHead id={id} eyebrow={eyebrow} title={title} more={more} />
-      <ul className={`nn-features nn-features--${Math.min(books.length, 5)}`}>
+      <ul className={`nn-features nn-features--${Math.min(books.length, 5)}${worlds ? " nn-features--panel" : ""}`}>
         {books.map((b, i) => (
-          <FeatureCard key={b.slug} book={b} large={i === 0} arrival={isBookArrival(b, now)} lean={leans[i % leans.length]} world={worlds} />
+          <FeatureCard key={b.slug} book={b} large={i === 0} panel={worlds && i === 0} arrival={isBookArrival(b, now)} lean={leans[i % leans.length]} world={dressed?.[i]} />
         ))}
       </ul>
     </Tint>

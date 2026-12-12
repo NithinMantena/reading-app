@@ -2,8 +2,19 @@
    The page is broken into full-bleed bands, each with its own light ground and its own motif, so
    the eye is led from one part to the next. Featured books sit on a colour world taken from their
    own cover (see bookWorld in lib/color.ts). Two rules keep text readable everywhere:
-   1. every ground is light enough for the accent colour to keep WCAG AA contrast;
+   1. every ground is light enough for the lightest text set on it to keep WCAG AA contrast
+      (the fixed bands are BANDS in lib/color.ts, handed over as --t-h/--t-s/--t-l; the book
+      worlds are solved there too, and tests/public-color.test.ts holds both to it);
    2. every motif is drawn LIGHTER than its ground, so a pattern can only raise contrast. */
+
+/* A deep scope: a richer ground, paid for by darker text. The accent steps down to the deep
+   accent and the greys to #4f453c; grounds marked ink "deep" are solved against exactly these. */
+.nn-deep {
+  --accent: #7f3220;
+  --accent-deep: #672616;
+  --ink-2: #4f453c;
+  --ink-3: #4f453c;
+}
 
 .nn-lead,
 .nn-tint {
@@ -32,8 +43,8 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(165deg, hsl(var(--w-h) var(--w-s) 96% / 0.85) 0%, hsl(var(--w-h) var(--w-s) 96% / 0) 46%),
-    linear-gradient(to top, hsl(calc(var(--w-h) + 24) var(--w-s) 95% / 0.55) 0%, hsl(calc(var(--w-h) + 24) var(--w-s) 95% / 0) 38%);
+    linear-gradient(165deg, hsl(var(--w-h) var(--w-s) 96% / 0.5) 0%, hsl(var(--w-h) var(--w-s) 96% / 0) 34%),
+    linear-gradient(to top, hsl(calc(var(--w-h) + 24) var(--w-s) 95% / 0.4) 0%, hsl(calc(var(--w-h) + 24) var(--w-s) 95% / 0) 30%);
 }
 /* Rings spreading out from behind the book, like a stone dropped in water. */
 .nn-lead__ground::before {
@@ -60,8 +71,7 @@
 /* ----- Tinted bands ----- */
 
 .nn-tint {
-  /* The small grey used for dates and notes, a step darker so it holds on a tint. */
-  --ink-3: #5a4f45;
+  --t-bg: hsl(var(--t-h, 28) var(--t-s, 30%) var(--t-l, 92%));
   position: relative;
   isolation: isolate;
   padding-block: clamp(44px, 7vw, 92px);
@@ -94,21 +104,81 @@
   color: var(--accent);
 }
 
-/* Reviews: a sheet of ruled writing paper in a warm blush, with a red margin line. The review
-   card hangs over the band's lower edge, so the band hands the eye on to what follows. */
+/* The small grey used for dates and notes, a step darker so it holds on a tint. */
+.nn-tint:not(.nn-deep) {
+  --ink-3: #5a4f45;
+}
+
+/* Reviews: a sheet of ruled writing paper in a warm blush, with a red margin line and one large
+   opening quotation mark pressed into it. The band is given height, and the leading review sits
+   on a small stack of loose sheets, so one review alone still reads as a section of its own.
+   The card hangs over the band's lower edge, so the band hands the eye on to what follows. */
 .nn-tint--reviews {
-  --t-bg: hsl(16 58% 91%);
+  padding-top: clamp(56px, 9vw, 118px);
   padding-bottom: 0;
 }
 .nn-tint--reviews .nn-tint__bg {
   bottom: var(--hang);
-  background-image: linear-gradient(to bottom, hsl(16 58% 94% / 0.9), hsl(16 58% 94% / 0) 60%);
-  border-bottom: 1px solid hsl(12 48% 82%);
+  background-image: linear-gradient(to bottom, hsl(var(--t-h) 70% 94% / 0.7), hsl(var(--t-h) 70% 94% / 0) 45%);
+  border-bottom: 2px solid hsl(10 52% 78%);
 }
 .nn-tint--reviews .nn-tint__bg::before {
   background:
-    linear-gradient(hsl(6 58% 78% / 0.75), hsl(6 58% 78% / 0.75)) max(7px, calc(50% - 560px - 30px)) 0 / 1.5px 100% no-repeat,
-    repeating-linear-gradient(to bottom, hsl(20 70% 98% / 0) 0 33px, hsl(20 70% 98% / 0.95) 33px 34.5px);
+    linear-gradient(hsl(6 62% 74% / 0.8), hsl(6 62% 74% / 0.8)) max(7px, calc(50% - 560px - 30px)) 0 / 1.5px 100% no-repeat,
+    repeating-linear-gradient(to bottom, hsl(20 80% 98% / 0) 0 33px, hsl(20 80% 98% / 0.95) 33px 34.5px);
+}
+/* The quotation mark is decoration on the hidden ground layer: lighter than the paper, never text. */
+.nn-tint--reviews .nn-tint__bg::after {
+  content: "\201C";
+  position: absolute;
+  top: clamp(4px, 2.5vw, 36px);
+  right: max(8px, calc(50% - 590px));
+  font-family: var(--serif);
+  font-size: clamp(250px, 44vw, 600px);
+  font-weight: 700;
+  line-height: 0.82;
+  color: hsl(22 90% 97% / 0.85);
+  pointer-events: none;
+  user-select: none;
+}
+.nn-tint--reviews .nn-revcard--large {
+  position: relative;
+  isolation: isolate;
+}
+.nn-tint--reviews .nn-revcard--large::before,
+.nn-tint--reviews .nn-revcard--large::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid hsl(12 40% 84%);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 8px 18px -14px rgba(38, 33, 29, 0.35);
+  pointer-events: none;
+}
+.nn-tint--reviews .nn-revcard--large::before {
+  transform: rotate(-1.1deg);
+}
+.nn-tint--reviews .nn-revcard--large::after {
+  transform: rotate(0.8deg) translateY(3px);
+  background: hsl(24 60% 97%);
+}
+.nn-tint--reviews .nn-revcard--large .nn-revcard__link {
+  border-top-width: 4px;
+  box-shadow: 0 2px 2px rgba(38, 33, 29, 0.05), 0 26px 44px -26px rgba(92, 40, 24, 0.5);
+}
+/* Alone on the band, the review takes the room three would have shared. */
+.nn-tint--reviews .nn-revlist--one .nn-revcard__link {
+  grid-template-columns: clamp(112px, 28vw, 250px) minmax(0, 1fr);
+  gap: clamp(18px, 4vw, 52px);
+  padding: clamp(20px, 4.4vw, 52px);
+}
+.nn-tint--reviews .nn-revlist--one .nn-revcard__title {
+  font-size: clamp(1.8rem, 1.2rem + 3vw, 3.4rem);
+}
+.nn-tint--reviews .nn-revlist--one .nn-revcard__headline {
+  font-size: clamp(1.08rem, 1rem + 0.6vw, 1.4rem);
 }
 .nn-tint--reviews + .nn-tint {
   margin-top: clamp(40px, 6vw, 76px);
@@ -116,12 +186,11 @@
 
 /* Favourites of the year: sage, with a field of fine pale dots. Its top edge is cut at a slant. */
 .nn-tint--year {
-  --t-bg: hsl(100 24% 88%);
   padding-top: calc(clamp(44px, 7vw, 92px) + var(--slant));
 }
 .nn-tint--year .nn-tint__bg {
   clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
-  background-image: linear-gradient(200deg, hsl(100 26% 92% / 0.9), hsl(100 26% 92% / 0) 55%);
+  background-image: linear-gradient(200deg, hsl(var(--t-h) 28% 92% / 0.8), hsl(var(--t-h) 28% 92% / 0) 55%);
 }
 .nn-tint--year .nn-tint__bg::before {
   background: radial-gradient(hsl(90 40% 98% / 0.95) 1.5px, hsl(90 40% 98% / 0) 2px) 0 0 / 17px 17px;
@@ -133,20 +202,20 @@
   bottom: calc(var(--slant) * -1 - 1px);
 }
 
-/* Favourites of all time: a cool, pale slate with contour lines, like a map of ground covered.
-   It is kept quiet on purpose: here the books bring the colour, each on its own world. */
+/* Favourites of all time: a slate blue with contour lines, like a map of ground covered. It is a
+   deep scope, so it reads as a room of its own; the books on it bring every other colour, each
+   kept clear of this blue and of the sage above (ALLTIME_AVOID in lib/color.ts). */
 .nn-tint--alltime {
-  --t-bg: hsl(214 30% 92%);
   padding-top: calc(clamp(44px, 7vw, 92px) + var(--slant));
   padding-bottom: calc(clamp(44px, 7vw, 92px) + var(--curve));
 }
 .nn-tint--alltime .nn-tint__bg {
   clip-path: polygon(0 0, 100% var(--slant), 100% 100%, 0 100%);
   border-radius: 0 0 50% 50% / 0 0 var(--curve) var(--curve);
-  background-image: linear-gradient(to bottom, hsl(214 30% 95% / 0), hsl(214 34% 95% / 0.9));
+  background-image: linear-gradient(to bottom, hsl(var(--t-h) 44% 90% / 0), hsl(var(--t-h) 44% 90% / 0.75));
 }
 .nn-tint--alltime .nn-tint__bg::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='180' viewBox='0 0 360 180' fill='none' stroke='%23fff' stroke-opacity='.9' stroke-width='1.3'%3E%3Cpath d='M0 28c45-22 75 20 120 0s75-22 120 0 75 20 120 0'/%3E%3Cpath d='M0 64c40-14 80 26 120 10s80-30 120-8 80 16 120-2'/%3E%3Cpath d='M0 104c50-26 70 10 120-6s70-14 120 8 70 22 120-2'/%3E%3Cpath d='M0 146c45-12 75 24 120 4s75-26 120-4 75 18 120 0'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='180' viewBox='0 0 360 180' fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='1.4'%3E%3Cpath d='M0 28c45-22 75 20 120 0s75-22 120 0 75 20 120 0'/%3E%3Cpath d='M0 64c40-14 80 26 120 10s80-30 120-8 80 16 120-2'/%3E%3Cpath d='M0 104c50-26 70 10 120-6s70-14 120 8 70 22 120-2'/%3E%3Cpath d='M0 146c45-12 75 24 120 4s75-26 120-4 75 18 120 0'/%3E%3C/svg%3E");
   background-size: 360px 180px;
   -webkit-mask-image: linear-gradient(160deg, #000 15%, rgba(0, 0, 0, 0.35) 90%);
   mask-image: linear-gradient(160deg, #000 15%, rgba(0, 0, 0, 0.35) 90%);
@@ -160,8 +229,10 @@
 
 /* ----- A book's own world: the card is tinted and patterned from its cover ----- */
 
-.nn-feature--world .nn-feature__link {
+.nn-feature--world:not(.nn-deep) .nn-feature__link {
   --ink-3: #5a4f45;
+}
+.nn-feature--world .nn-feature__link {
   --w-hi: hsl(var(--w-h) var(--w-s) 98% / 0.85);
   isolation: isolate;
   background-color: hsl(var(--w-h) var(--w-s) var(--w-l));
@@ -200,7 +271,105 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='22' viewBox='0 0 80 22' fill='none' stroke='%23fff' stroke-opacity='.85' stroke-width='1.3'%3E%3Cpath d='M0 11c10-9 30-9 40 0s30 9 40 0'/%3E%3C/svg%3E") 0 0 / 80px 22px;
 }
 
+/* ----- The feature panel: the best book of a band, on a two-tone world of its own -----
+   It takes the band's whole width. Behind the cover stands a block of a second colour, a near
+   neighbour of the book's own (--w2-h, --w2-l), ringed like the lead; the cover straddles the
+   edge between the two. Size and ground carry the rank: there is no label saying so. */
+
+.nn-features--panel .nn-feature--panel {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+.nn-feature--panel .nn-feature__link {
+  --pc: clamp(128px, 38vw, 176px);
+  --pp: clamp(22px, 5vw, 30px);
+  --w2: hsl(var(--w2-h, var(--w-h)) var(--w-s) var(--w2-l, var(--w-l)));
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pp);
+  padding: var(--pp);
+  border-width: 0;
+  border-top: 5px solid hsl(var(--w-h) calc(var(--w-s) + 12%) 34%);
+  background-image: linear-gradient(var(--w-a, 135deg), hsl(var(--w-h) var(--w-s) 97% / 0.35), hsl(var(--w-h) var(--w-s) 97% / 0) 60%);
+  box-shadow: 0 2px 2px rgba(38, 33, 29, 0.05), 0 30px 50px -30px rgba(38, 33, 29, 0.5);
+}
+.nn-feature--panel .nn-feature__link::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  height: calc(var(--pp) + var(--pc) * 0.96);
+  /* The top corners follow the card's own, inside its top rule. */
+  border-radius: var(--radius) var(--radius) 50% 50% / 9px 9px 18px 18px;
+  pointer-events: none;
+  background:
+    repeating-radial-gradient(circle at 50% 100%, hsl(var(--w2-h, var(--w-h)) var(--w-s) 98% / 0) 0 22px, hsl(var(--w2-h, var(--w-h)) var(--w-s) 98% / 0.6) 22.5px 24px, hsl(var(--w2-h, var(--w-h)) var(--w-s) 98% / 0) 24.5px 46px),
+    var(--w2);
+}
+.nn-feature--panel .nn-feature__cover {
+  width: var(--pc);
+  justify-self: center;
+}
+.nn-feature--panel .nn-feature__title {
+  font-size: clamp(1.8rem, 1.2rem + 3.2vw, 3.3rem);
+  line-height: 1.03;
+}
+.nn-feature--panel .nn-feature__author {
+  font-size: clamp(0.9rem, 0.86rem + 0.3vw, 1.05rem);
+}
+.nn-feature--panel .nn-feature__headline {
+  font-size: clamp(1.08rem, 1rem + 0.7vw, 1.45rem);
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+.nn-feature--panel .nn-blurb {
+  display: block;
+}
+@media (min-width: 600px) {
+  .nn-feature--panel .nn-feature__link {
+    --pc: clamp(150px, 21vw, 236px);
+    --pp: clamp(26px, 3.6vw, 48px);
+    grid-template-columns: var(--pc) minmax(0, 1fr);
+    gap: clamp(28px, 5vw, 72px);
+    min-height: calc(var(--pc) * 1.5 + var(--pp) * 2);
+  }
+  /* Beside the text the block stands upright, its inner edge cut at a slant. */
+  .nn-feature--panel .nn-feature__link::after {
+    right: auto;
+    bottom: 0;
+    width: calc(var(--pp) + var(--pc) * 0.74);
+    height: auto;
+    border-radius: var(--radius) 0 0 var(--radius) / 9px 0 0 var(--radius);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%);
+    background:
+      repeating-radial-gradient(circle at 0% 50%, hsl(var(--w2-h, var(--w-h)) var(--w-s) 98% / 0) 0 26px, hsl(var(--w2-h, var(--w-h)) var(--w-s) 98% / 0.6) 26.5px 28px, hsl(var(--w2-h, var(--w-h)) var(--w-s) 98% / 0) 28.5px 54px),
+      var(--w2);
+  }
+  .nn-feature--panel .nn-feature__cover {
+    justify-self: stretch;
+  }
+}
+@media (min-width: 760px) {
+  /* Under the panel the others pair up; a lone last one takes the row. */
+  .nn-features--panel .nn-feature:not(.nn-feature--panel) {
+    grid-column: span 6;
+  }
+  .nn-features--panel.nn-features--2 .nn-feature:not(.nn-feature--panel),
+  .nn-features--panel.nn-features--4 .nn-feature:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1000px) {
+  .nn-features--panel.nn-features--4 .nn-feature:not(.nn-feature--panel) {
+    grid-column: span 4;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .nn-feature--panel .nn-feature__link::after {
+    transition: background-color 1.2s ease;
+  }
   /* A world starts from the title's colour and eases to the cover's once it has been read. */
   .nn-lead {
     transition: background-color 1.2s ease;
@@ -218,7 +387,11 @@
   }
   .nn-lead__ground,
   .nn-tint__bg::before,
-  .nn-feature--world .nn-feature__link::before {
+  .nn-tint__bg::after,
+  .nn-tint--reviews .nn-revcard--large::before,
+  .nn-tint--reviews .nn-revcard--large::after,
+  .nn-feature--world .nn-feature__link::before,
+  .nn-feature--world .nn-feature__link::after {
     display: none !important;
   }
 }

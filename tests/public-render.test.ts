@@ -47,7 +47,7 @@ describe("public site pages", () => {
 
   it("leads with his best-rated book of the year and keeps unreviewed books quiet", () => {
     const html = render("/");
-    const lead = html.slice(html.indexOf('class="nn-lead"'), html.indexOf("</section>", html.indexOf('class="nn-lead"')));
+    const lead = html.slice(html.indexOf('class="nn-lead'), html.indexOf("</section>", html.indexOf('class="nn-lead')));
     expect(lead).toContain("Thinking, Fast and Slow");
     expect(lead).toContain("My best book of 2026");
     // A book with no review, favourite mark or high rating is a row, not a card.
@@ -204,7 +204,9 @@ describe("reviews are easy to find", () => {
   });
 
   it("puts Reviews first in the main menu and leads the home page with reviews and favourites, no signposts", () => {
-    const site: PublicSite = { ...FIXTURE, finished: FIXTURE.finished.map((b) => (b.title === "Noise" ? { ...b, rating: 9.5 } : b)) };
+    // Earlier years supply a full row of all-time favourites.
+    const older = ["Lying", "The Selfish Gene", "The Most Important Thing", "How to Win Friends and Influence People"].map((title, i) => ({ ...FIXTURE.finished[0], slug: title.toLowerCase().replace(/ /g, "-"), title, rating: 9.4 - i / 10, favorite: true, finished_year: 2019 + i, finished_on: null, review: null, review_headline: null }));
+    const site: PublicSite = { ...FIXTURE, finished: [...FIXTURE.finished.map((b) => (b.title === "Noise" ? { ...b, rating: 9.5 } : b)), ...older] };
     const html = render("/", site);
     expect(html).toMatch(/<nav class="nn-nav"[^>]*><a class="nn-nav__link[^"]*" href="\/reviews">Reviews<\/a>/);
     expect(html).not.toContain('class="nn-guide"');
@@ -219,12 +221,27 @@ describe("reviews are easy to find", () => {
     expect(band).toBeGreaterThan(allTime);
     // Each of the three sits in its own full-bleed band of colour, and the all-time favourites
     // each wear a colour world of their own; the decoration is hidden from assistive tech.
-    for (const tone of ["reviews", "year", "alltime"]) expect(html).toContain(`class="nn-tint nn-tint--${tone}"`);
+    for (const tone of ["reviews", "year"]) expect(html).toMatch(new RegExp(`class="nn-tint nn-tint--${tone}" aria-labelledby="[^"]+" style="--t-h:\\d+;--t-s:[\\d.]+%;--t-l:[\\d.]+%"`));
+    expect(html).toMatch(/class="nn-tint nn-tint--alltime nn-deep" aria-labelledby="nn-alltime" style="--t-h:\d+;/);
     expect(html).toContain('<span class="nn-tint__bg" aria-hidden="true"></span>');
     const favourites = html.slice(allTime, band);
     expect(favourites).toMatch(/nn-feature--world nn-world--m\d[^>]*style="[^"]*--w-h:/);
     expect(html.slice(year, allTime)).not.toContain("nn-feature--world");
-    expect(html).toMatch(/class="nn-lead" aria-labelledby="nn-lead-title" style="[^"]*--w-h:/);
+    // The best of them is the one feature panel, with a second ground of its own; rank is shown
+    // by size and colour, so the panel adds no words the other cards do not have.
+    expect(favourites.match(/nn-feature--panel/g)?.length).toBe(1);
+    expect(favourites).toMatch(/<li class="[^"]*nn-feature--large[^"]*nn-feature--panel nn-deep[^"]*" style="[^"]*--w2-h:\d+;--w2-l:[\d.]+%/);
+    // No card on the band is tinted in the sage band's greens or the band's own blue, and
+    // neighbours differ clearly.
+    const hues = [...favourites.matchAll(/nn-feature--world[^>]*style="[^"]*--w-h:(\d+)/g)].map((m) => Number(m[1]));
+    expect(hues.length).toBeGreaterThan(1);
+    const apart = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+    hues.forEach((h, i) => {
+      expect(apart(h, 100)).toBeGreaterThanOrEqual(58);
+      expect(apart(h, 222)).toBeGreaterThanOrEqual(30);
+      if (i > 0) expect(apart(h, hues[i - 1])).toBeGreaterThanOrEqual(32);
+    });
+    expect(html).toMatch(/class="nn-lead nn-deep" aria-labelledby="nn-lead-title" style="[^"]*--w-h:/);
   });
 
   it("highlights Reviews, not Books, on a review page", () => {

@@ -124,26 +124,157 @@ export interface World {
 }
 
 const WORLD_TEXT = luminance(0xa4, 0x43, 0x2a);
+/**
+ * A deeper ground is possible where the scope also darkens its text: the accent becomes the deep
+ * accent (#7f3220) and the greys drop to #4f453c (see ".nn-deep" in bands.css). The lightest of
+ * those is what the ground is solved against.
+ */
+const WORLD_TEXT_DEEP = Math.max(luminance(0x7f, 0x32, 0x20), luminance(0x4f, 0x45, 0x3c));
 /** The motif a world wears, picked by the slug: dots, hatching, rings, grid, waves. */
 export const WORLD_MOTIFS = 5;
+
+export interface WorldOptions {
+  /** Which text the ground must carry: the normal accent, or the darker set of a "deep" scope. */
+  ink?: "accent" | "deep";
+  /** Extra saturation, for the grounds that are meant to read as the richest on the page. */
+  rich?: number;
+}
+
+/** No yellow on this site: a yellow hue leans to amber or to olive instead. */
+function offYellow(h: number): number {
+  return h > 40 && h < 72 ? (h < 56 ? 36 : 76) : h;
+}
+function isYellow(h: number): boolean {
+  return h > 40 && h < 72;
+}
+
+/** Lightness solved so the scope's lightest text keeps WCAG AA on the ground, with a margin. */
+function solveWorld(h: number, s: number, base: number, ink: "accent" | "deep"): World {
+  const text = ink === "deep" ? WORLD_TEXT_DEEP : WORLD_TEXT;
+  let l = Math.max(ink === "deep" ? 74 : 80, Math.min(95, base));
+  while (l < 96 && contrastRatio(luminance(...hslToRgb(h, s, l)), text) < 4.6) l += 0.5;
+  return { h, s, l };
+}
+
+function worldSaturation(p: Palette, h: number, opts: WorldOptions): number {
+  let s = Math.max(22, Math.min(50, p.s));
+  // Covers that were yellow calm down as well as shifting.
+  if (isYellow(h)) s = Math.min(s, 40);
+  return Math.min(60, s + (opts.rich ?? 0));
+}
+
+function seededHue(p: Palette, seed: string): number {
+  return (((p.h + (seed ? (hashString(seed) % 13) - 6 : 0)) % 360) + 360) % 360;
+}
 
 /**
  * @param seed  Usually the slug: nudges the hue a few degrees so two books that share a palette
  *              still differ, and stays the same on every visit.
  * @param base  The lightness to start from; deeper for a full band, lighter for a card.
  */
-export function bookWorld(p: Palette, seed = "", base = 88): World {
-  const n = hashString(seed);
-  let h = (((p.h + (seed ? (n % 13) - 6 : 0)) % 360) + 360) % 360;
-  let s = Math.max(22, Math.min(50, p.s));
-  // No yellow on this site: yellow covers lean to amber or to olive instead, and calm down.
-  if (h > 40 && h < 72) {
-    h = h < 56 ? 36 : 76;
-    s = Math.min(s, 40);
+export function bookWorld(p: Palette, seed = "", base = 88, opts: WorldOptions = {}): World {
+  const raw = seededHue(p, seed);
+  return solveWorld(offYellow(raw), worldSaturation(p, raw, opts), base, opts.ink ?? "accent");
+}
+
+/** The shortest way round the wheel between two hues, 0 to 180. */
+export function hueDistance(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+}
+
+/**
+ * The grounds of the home page's fixed bands. One source for the stylesheet (the Tint wrapper
+ * hands them over as custom properties) and for the cards that have to keep clear of them.
+ * `ink` says which text set the band carries; tests hold every one of them to WCAG AA.
+ */
+export const BANDS = {
+  reviews: { h: 14, s: 66, l: 89.5, ink: "accent" },
+  year: { h: 100, s: 26, l: 86.5, ink: "accent" },
+  alltime: { h: 222, s: 40, l: 84, ink: "deep" },
+} as const satisfies Record<string, World & { ink: "accent" | "deep" }>;
+
+/** A hue family to keep out of: everything within `within` degrees of `h`. */
+export interface HueFamily {
+  h: number;
+  within: number;
+}
+/** How far apart the hues of cards on one band are kept. */
+export const HUE_APART = 32;
+/**
+ * What a card on the all-time band keeps clear of: every green (the sage year band sits directly
+ * above, and green runs wide, from olive to mint) and the band's own slate blue.
+ */
+export const ALLTIME_AVOID: readonly HueFamily[] = [
+  { h: BANDS.year.h, within: 58 },
+  { h: BANDS.alltime.h, within: 30 },
+];
+
+/** The hue nearest to `from` that is not yellow, not in an avoided family, and clear of `taken`. */
+function freeHue(from: number, avoid: readonly HueFamily[], taken: readonly number[], apart: number, clockwiseFirst: boolean): number | null {
+  const ok = (h: number) => !isYellow(h) && avoid.every((a) => hueDistance(h, a.h) >= a.within) && taken.every((t) => hueDistance(h, t) >= apart);
+  for (let d = 0; d <= 180; d += 2) {
+    const a = (from + (clockwiseFirst ? d : -d) + 360) % 360;
+    if (ok(a)) return a;
+    const b = (from + (clockwiseFirst ? -d : d) + 360) % 360;
+    if (ok(b)) return b;
   }
-  let l = Math.max(80, Math.min(95, base));
-  while (l < 96 && contrastRatio(luminance(...hslToRgb(h, s, l)), WORLD_TEXT) < 4.6) l += 0.5;
-  return { h, s, l };
+  return null;
+}
+
+export interface WorldSpec {
+  palette: Palette;
+  /** Usually the slug. */
+  seed: string;
+  base?: number;
+  opts?: WorldOptions;
+}
+
+/**
+ * Worlds for a set of cards that sit together on a band. Each card starts from its own cover hue
+ * and moves the shortest distance that keeps it out of the hue families in `avoid` (the band it
+ * sits on, the band next door) and clearly apart from every card placed before it. The first card
+ * moves least, so the best book stays truest to its cover. Pure, and the same on every visit.
+ */
+export function spreadWorlds(specs: readonly WorldSpec[], avoid: readonly HueFamily[] = []): World[] {
+  const taken: number[] = [];
+  return specs.map(({ palette, seed, base = 88, opts = {} }) => {
+    const raw = seededHue(palette, seed);
+    const clockwise = ((hashString(seed) >>> 4) & 1) === 1;
+    let h: number | null = null;
+    // Only a very crowded band has to settle for less than the full gap.
+    for (let apart = HUE_APART; h === null && apart >= 0; apart -= 8) h = freeHue(offYellow(raw), avoid, taken, apart, clockwise);
+    if (h === null) h = offYellow(raw);
+    taken.push(h);
+    return solveWorld(h, worldSaturation(palette, raw, opts), base, opts.ink ?? "accent");
+  });
+}
+
+/** A second ground for a feature panel: a near neighbour of its world, under the same rules. */
+export function companionWorld(w: World, avoid: readonly HueFamily[] = [], base = w.l, ink: "accent" | "deep" = "accent"): World {
+  // Of the hues that are allowed, the one whose distance from the world's own is nearest to 34 degrees.
+  let h = w.h;
+  let best = Infinity;
+  for (let d = 0; d < 360; d += 2) {
+    const c = (w.h + d) % 360;
+    const score = Math.abs(hueDistance(c, w.h) - 34);
+    if (score < best && freeHue(c, avoid, [], 0, true) === c) {
+      best = score;
+      h = c;
+    }
+  }
+  return solveWorld(h, w.s, base, ink);
+}
+
+/** Motifs for cards side by side: each book's own, stepped on when it would repeat its neighbour's. */
+export function spreadMotifs(seeds: readonly string[]): number[] {
+  const out: number[] = [];
+  for (const seed of seeds) {
+    let m = worldMotif(seed);
+    if (out.length && out[out.length - 1] === m) m = (m + 1) % WORLD_MOTIFS;
+    out.push(m);
+  }
+  return out;
 }
 
 /** CSS custom properties for a world, plus the angle its motif is drawn at. */
