@@ -85,6 +85,76 @@ export function paletteVars(p: Palette): Record<string, string> {
   return { "--tone-h": String(p.h), "--tone-s": `${p.s}%` };
 }
 
+/** HSL (degrees, percent, percent) to 8-bit RGB. */
+export function hslToRgb(h: number, s: number, l: number): [r: number, g: number, b: number] {
+  const sn = s / 100;
+  const ln = l / 100;
+  const c = (1 - Math.abs(2 * ln - 1)) * sn;
+  const hp = (((h % 360) + 360) % 360) / 60;
+  const x = c * (1 - Math.abs((hp % 2) - 1));
+  const [r, g, b] = hp < 1 ? [c, x, 0] : hp < 2 ? [x, c, 0] : hp < 3 ? [0, c, x] : hp < 4 ? [0, x, c] : hp < 5 ? [x, 0, c] : [c, 0, x];
+  const m = ln - c / 2;
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+
+/** WCAG relative luminance of an 8-bit RGB colour. */
+export function luminance(r: number, g: number, b: number): number {
+  const lin = (v: number) => {
+    const n = v / 255;
+    return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+export function contrastRatio(a: number, b: number): number {
+  const hi = Math.max(a, b);
+  const lo = Math.min(a, b);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * A book's "colour world": the tinted ground its band or card sits on. Hue and saturation come
+ * from the palette (cover or title); lightness is solved so the lightest text colour the site sets
+ * on a tint (the accent, #a4432a) keeps WCAG AA contrast. Everything darker passes with it.
+ */
+export interface World {
+  h: number;
+  s: number;
+  l: number;
+}
+
+const WORLD_TEXT = luminance(0xa4, 0x43, 0x2a);
+/** The motif a world wears, picked by the slug: dots, hatching, rings, grid, waves. */
+export const WORLD_MOTIFS = 5;
+
+/**
+ * @param seed  Usually the slug: nudges the hue a few degrees so two books that share a palette
+ *              still differ, and stays the same on every visit.
+ * @param base  The lightness to start from; deeper for a full band, lighter for a card.
+ */
+export function bookWorld(p: Palette, seed = "", base = 88): World {
+  const n = hashString(seed);
+  let h = (((p.h + (seed ? (n % 13) - 6 : 0)) % 360) + 360) % 360;
+  let s = Math.max(22, Math.min(50, p.s));
+  // No yellow on this site: yellow covers lean to amber or to olive instead, and calm down.
+  if (h > 40 && h < 72) {
+    h = h < 56 ? 36 : 76;
+    s = Math.min(s, 40);
+  }
+  let l = Math.max(80, Math.min(95, base));
+  while (l < 96 && contrastRatio(luminance(...hslToRgb(h, s, l)), WORLD_TEXT) < 4.6) l += 0.5;
+  return { h, s, l };
+}
+
+/** CSS custom properties for a world, plus the angle its motif is drawn at. */
+export function worldVars(w: World, seed = ""): Record<string, string> {
+  return { "--w-h": String(w.h), "--w-s": `${w.s}%`, "--w-l": `${w.l}%`, "--w-a": `${20 + ((hashString(seed) >>> 5) % 6) * 25}deg` };
+}
+
+export function worldMotif(seed: string): number {
+  return (hashString(seed) >>> 11) % WORLD_MOTIFS;
+}
+
 const sampled = new Map<string, Promise<Palette | null>>();
 const settled = new Map<string, Palette | null>();
 const STORE = "nn.palette.v1:";

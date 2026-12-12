@@ -217,6 +217,14 @@ describe("reviews are easy to find", () => {
     expect(year).toBeGreaterThan(reviews);
     expect(allTime).toBeGreaterThan(year);
     expect(band).toBeGreaterThan(allTime);
+    // Each of the three sits in its own full-bleed band of colour, and the all-time favourites
+    // each wear a colour world of their own; the decoration is hidden from assistive tech.
+    for (const tone of ["reviews", "year", "alltime"]) expect(html).toContain(`class="nn-tint nn-tint--${tone}"`);
+    expect(html).toContain('<span class="nn-tint__bg" aria-hidden="true"></span>');
+    const favourites = html.slice(allTime, band);
+    expect(favourites).toMatch(/nn-feature--world nn-world--m\d[^>]*style="[^"]*--w-h:/);
+    expect(html.slice(year, allTime)).not.toContain("nn-feature--world");
+    expect(html).toMatch(/class="nn-lead" aria-labelledby="nn-lead-title" style="[^"]*--w-h:/);
   });
 
   it("highlights Reviews, not Books, on a review page", () => {

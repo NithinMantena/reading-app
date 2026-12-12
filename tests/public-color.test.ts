@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dominantPalette, hashString, isBlankPixels, paletteFromSeed, paletteVars, rgbToHsl } from "../src/public/lib/color";
+import { bookWorld, contrastRatio, dominantPalette, hashString, hslToRgb, isBlankPixels, luminance, paletteFromSeed, paletteVars, rgbToHsl, worldMotif, worldVars, WORLD_MOTIFS } from "../src/public/lib/color";
 
 function pixels(...colours: Array<[number, number, number, number?]>): number[] {
   return colours.flatMap(([r, g, b, a = 255]) => [r, g, b, a]);
@@ -57,5 +57,30 @@ describe("colour helpers", () => {
     for (let i = 0; i < 864; i += 7) dark.set([235, 220, 180, 255], i * 4);
     expect(isBlankPixels(dark)).toBe(false);
     expect(isBlankPixels([])).toBe(false);
+  });
+
+  it("gives every book a colour world light enough for the accent text, and never yellow", () => {
+    const accent = luminance(0xa4, 0x43, 0x2a);
+    for (let h = 0; h < 360; h += 3) {
+      for (const s of [24, 40, 62]) {
+        for (const base of [80, 86, 90]) {
+          const w = bookWorld({ h, s }, "some-book", base);
+          expect(contrastRatio(luminance(...hslToRgb(w.h, w.s, w.l)), accent)).toBeGreaterThanOrEqual(4.5);
+          expect(w.l).toBeLessThanOrEqual(96);
+          expect(w.h > 40 && w.h < 72).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("derives a world, its motif and its angle from the book alone, the same on every visit", () => {
+    const p = paletteFromSeed("The Selfish Gene");
+    expect(bookWorld(p, "the-selfish-gene")).toEqual(bookWorld(p, "the-selfish-gene"));
+    expect(worldVars(bookWorld(p, "the-selfish-gene"), "the-selfish-gene")).toEqual(worldVars(bookWorld(p, "the-selfish-gene"), "the-selfish-gene"));
+    const motifs = new Set(["lying", "the-selfish-gene", "the-most-important-thing", "how-to-win-friends-and-influence-people", "thinking-fast-and-slow", "the-snowball", "chip-war", "noise"].map(worldMotif));
+    for (const m of motifs) expect(m).toBeLessThan(WORLD_MOTIFS);
+    expect(motifs.size).toBeGreaterThan(1);
+    expect(hslToRgb(0, 100, 50)).toEqual([255, 0, 0]);
+    expect(hslToRgb(240, 100, 50)).toEqual([0, 0, 255]);
   });
 });

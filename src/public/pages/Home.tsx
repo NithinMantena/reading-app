@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Arrow, NewMark, SectionHead, Topics } from "../components/Bits";
 import { Book3D } from "../components/Book3D";
@@ -8,7 +8,7 @@ import { JournalCard } from "../components/JournalCard";
 import { ReviewCard } from "../components/ReviewCard";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
-import { Wash } from "../components/Wash";
+import { useBookWorld, Wash } from "../components/Wash";
 import { byline, favouritesOfYear, allTimeFavourites, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, pickLead, pluralise, reviewedBooks, reviewPath, starterQuestions, type LeadPick } from "../lib/books";
 import { useReviewDesign } from "../reviews";
 import { PlaceholderNotice } from "../reviews/parts";
@@ -34,6 +34,19 @@ function leadEyebrow(pick: LeadPick, arrival: boolean): string {
   }
 }
 
+/**
+ * A full-bleed band of colour that sets one part of the page apart. The ground and its motif are
+ * decoration on a layer of their own; the content sits in the usual column on top.
+ */
+function Tint({ tone, labelledBy, children }: { tone: "reviews" | "year" | "alltime"; labelledBy: string; children: ReactNode }) {
+  return (
+    <section className={`nn-tint nn-tint--${tone}`} aria-labelledby={labelledBy}>
+      <span className="nn-tint__bg" aria-hidden="true" />
+      <div className="nn-wrap nn-tint__in">{children}</div>
+    </section>
+  );
+}
+
 /** Arrivals that have already made their entrance during this page load: once is a delight, twice is a tic. */
 const arrived = new Set<string>();
 
@@ -55,8 +68,11 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
     site.reading_now.length ? `${site.reading_now.length} in progress` : "",
     site.up_next.length ? `${site.up_next.length} up next` : "",
   ].filter(Boolean);
+  // The lead book colours its own band: a ground and a motif taken from its cover.
+  const world = useBookWorld(book, { base: 86 });
   return (
-    <section className="nn-lead" aria-labelledby="nn-lead-title">
+    <section className="nn-lead" aria-labelledby="nn-lead-title" style={world.style}>
+      <span className="nn-lead__ground" aria-hidden="true" />
       {book && <Wash book={book} className="nn-lead__wash" />}
       <div className="nn-wrap nn-lead__in">
         <header className="nn-mast">
@@ -117,14 +133,14 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
 function ReviewsBand({ books }: { books: PublicBook[] }) {
   if (!books.length) return null;
   return (
-    <section className="nn-section nn-section--major nn-wrap nn-reviewsband" aria-labelledby="nn-reviews">
+    <Tint tone="reviews" labelledBy="nn-reviews">
       <SectionHead id="nn-reviews" eyebrow="Reviews" title={books.length === 1 ? "The latest review" : "Latest reviews"} more={{ to: "/reviews", label: "All reviews" }} />
       <ul className={`nn-revlist${books.length === 1 ? " nn-revlist--one" : ""}`}>
         {books.slice(0, 3).map((b, i) => (
           <ReviewCard key={b.slug} book={b} large={i === 0} index={i} />
         ))}
       </ul>
-    </section>
+    </Tint>
   );
 }
 
@@ -198,18 +214,18 @@ function NextTen({ books, now }: { books: PublicUpNext[]; now: number }) {
 }
 
 /** The emphasised pieces: one large, the rest smaller and slightly askew. */
-function Features({ id, eyebrow, title, books, now, more }: { id: string; eyebrow: string; title: string; books: PublicBook[]; now: number; more?: { to: string; label: string } }) {
+function Features({ id, tone, eyebrow, title, books, now, more, worlds = false }: { id: string; tone: "year" | "alltime"; eyebrow: string; title: string; books: PublicBook[]; now: number; more?: { to: string; label: string }; worlds?: boolean }) {
   if (!books.length) return null;
   const leans = [0, -1.1, 0.8, -0.6, 1];
   return (
-    <section className="nn-section nn-section--major nn-wrap" aria-labelledby={id}>
+    <Tint tone={tone} labelledBy={id}>
       <SectionHead id={id} eyebrow={eyebrow} title={title} more={more} />
       <ul className={`nn-features nn-features--${Math.min(books.length, 5)}`}>
         {books.map((b, i) => (
-          <FeatureCard key={b.slug} book={b} large={i === 0} arrival={isBookArrival(b, now)} lean={leans[i % leans.length]} />
+          <FeatureCard key={b.slug} book={b} large={i === 0} arrival={isBookArrival(b, now)} lean={leans[i % leans.length]} world={worlds} />
         ))}
       </ul>
-    </section>
+    </Tint>
   );
 }
 
@@ -355,8 +371,8 @@ export default function Home({ site }: { site: PublicSite }) {
         </div>
       )}
       <ReviewsBand books={reviews} />
-      <Features id="nn-year" eyebrow={String(year)} title={`More favourites of ${year}`} books={yearFavs} now={now} />
-      <Features id="nn-alltime" eyebrow="All time" title="Favourites of all time" books={allTime} now={now} more={{ to: "/books?rating=9", label: "Highest rated" }} />
+      <Features id="nn-year" tone="year" eyebrow={String(year)} title={`More favourites of ${year}`} books={yearFavs} now={now} />
+      <Features id="nn-alltime" tone="alltime" worlds eyebrow="All time" title="Favourites of all time" books={allTime} now={now} more={{ to: "/books?rating=9", label: "Highest rated" }} />
       {(site.reading_now.length > 0 || site.up_next.length > 0) && (
         <div className="nn-band nn-band--quiet">
           <div className="nn-wrap nn-band__in">
