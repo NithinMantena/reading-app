@@ -258,7 +258,8 @@ body:has(.nn) {
   transform: scaleX(1);
 }
 
-@media (max-width: 430px) {
+/* The long name and four links no longer fit one row below about 640px, so the name stacks. */
+@media (max-width: 640px) {
   .nn-header__in {
     gap: 8px;
   }
@@ -287,6 +288,23 @@ body:has(.nn) {
   .nn-nav__link::after {
     left: 6px;
     right: 6px;
+  }
+}
+@media (min-width: 431px) and (max-width: 640px) {
+  .nn-brand__mark {
+    width: 28px;
+    height: 28px;
+  }
+  .nn-brand__name {
+    font-size: 1rem;
+  }
+  .nn-nav__link {
+    padding: 0 9px;
+    font-size: 0.92rem;
+  }
+  .nn-nav__link::after {
+    left: 9px;
+    right: 9px;
   }
 }
 @media (max-width: 350px) {
