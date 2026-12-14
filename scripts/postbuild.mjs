@@ -2,7 +2,14 @@
 // the BrowserRouter handle deep links such as /reading-app/library/<id>.
 // The main public sections also get a real index.html, so a shared link to them
 // loads with a 200 status (search engines and link previews skip 404 pages).
-import { copyFileSync, mkdirSync } from "node:fs";
+// Every copy carries the Content-Security-Policy <meta> that vite.config.ts puts in index.html.
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+
+// The policy forbids inline scripts, so the build must not contain any.
+const html = readFileSync("dist/index.html", "utf8");
+if (!html.includes('http-equiv="Content-Security-Policy"')) throw new Error("dist/index.html has no Content-Security-Policy meta");
+const inline = [...html.matchAll(/<script\b([^>]*)>/gi)].filter((m) => !/\bsrc=/i.test(m[1]));
+if (inline.length) throw new Error(`dist/index.html has ${inline.length} inline <script> tag(s); the CSP would block them`);
 copyFileSync("dist/index.html", "dist/404.html");
 for (const dir of ["books", "reviews", "up-next", "journal", "ask", "books/chip-war/review"]) {
   mkdirSync(`dist/${dir}`, { recursive: true });

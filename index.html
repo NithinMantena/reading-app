@@ -2,6 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!--
+      Hello, curious reader of page sources! This is a small personal reading site:
+      the books live in a database you can't reach from here, and the keys aren't in this page.
+      Since you came all this way, have a flag: FLAG{nightstand_view_source_bookworm}
+      Now go read a good book.
+    -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#faf6ef" />
@@ -16,19 +22,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://covers.openlibrary.org" />
     <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
-    <script>
-      // Public pages start fetching the library while the app code downloads; the desk doesn't need it.
-      (function () {
-        var api = "%VITE_SUPABASE_URL%";
-        if (api.indexOf("http") !== 0 || /\/desk(\/|$)/.test(location.pathname)) return;
-        var l = document.createElement("link");
-        l.rel = "preload";
-        l.as = "fetch";
-        l.crossOrigin = "anonymous";
-        l.href = api + "/functions/v1/api/v1/public/site";
-        document.head.appendChild(l);
-      })();
-    </script>
+    <meta name="nn-api" content="%VITE_SUPABASE_URL%" />
+    <script src="%BASE_URL%preload.js" vite-ignore></script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400..600&display=swap" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
