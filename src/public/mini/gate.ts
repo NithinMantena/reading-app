@@ -4,8 +4,9 @@
 /**
  * Flip to true to show the cameo to every visitor of the home page.
  * While false it appears only when the address asks for it: ?mini=1 or ?mini-t=<seconds>.
+ * Now true: every home page visit gets it (once per session; ?mini=0 turns it off).
  */
-export const CAMEO_PUBLIC = false;
+export const CAMEO_PUBLIC = true;
 
 export interface CameoRequest {
   /** ?mini-t=<seconds>: show the sequence frozen at that moment. */
