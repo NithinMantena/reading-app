@@ -10,3 +10,5 @@ supabase/.temp/
 supabase/.branches/
 coverage/
 mcp/config.local.json
+# The joke .env served by the site is fake on purpose (see public/.env).
+!/public/.env

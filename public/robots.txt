@@ -1,0 +1,14 @@
+# Hello, robots! Index the books and reviews all you like.
+# The paths below are a little joke for scanners: there is nothing behind them
+# but ASCII art and a flag. Please don't tell the hackers. (Hi, hackers.)
+User-agent: *
+Allow: /
+Disallow: /reading-app/admin.html
+Disallow: /reading-app/admin
+Disallow: /reading-app/wp-admin
+Disallow: /reading-app/wp-login.php
+Disallow: /reading-app/login.php
+Disallow: /reading-app/phpmyadmin/
+Disallow: /reading-app/.env
+Disallow: /reading-app/config
+Disallow: /reading-app/dashboard

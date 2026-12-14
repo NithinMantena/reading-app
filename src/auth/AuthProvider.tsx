@@ -4,6 +4,7 @@ import { isConfigured, supabase } from "../lib/supabase";
 import { api, ApiClientError } from "../lib/api";
 import { clearCache } from "../lib/cache";
 import { prefetchAll } from "../lib/queries";
+import { clearPreview } from "../public/preview";
 import type { Settings } from "../lib/types";
 
 export type AuthStatus = "unconfigured" | "loading" | "signed_out" | "not_owner" | "ready";
@@ -40,6 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus("signed_out");
         setSettings(null);
         clearCache();
+        // Draft previews hold unpublished text; don't leave them behind once signed out.
+        clearPreview();
       }
     });
     return () => sub.subscription.unsubscribe();

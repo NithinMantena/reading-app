@@ -1,0 +1,17 @@
+import { describe, expect, it } from "vitest";
+import { contentSecurityPolicy } from "../vite.config";
+
+describe("content security policy", () => {
+  it("allows the Supabase API and its realtime socket, and nothing inline for scripts", () => {
+    const csp = contentSecurityPolicy("https://abc.supabase.co");
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("script-src 'self';");
+    expect(csp).toContain("connect-src 'self' https://abc.supabase.co wss://abc.supabase.co https://openlibrary.org https://covers.openlibrary.org");
+    expect(csp).not.toMatch(/script-src[^;]*unsafe/);
+  });
+
+  it("still builds a policy without a backend address", () => {
+    expect(contentSecurityPolicy(undefined)).toContain("connect-src 'self' https://openlibrary.org");
+    expect(contentSecurityPolicy("%VITE_SUPABASE_URL%")).toContain("connect-src 'self' https://openlibrary.org");
+  });
+});

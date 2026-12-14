@@ -4,7 +4,10 @@
 import type { PublicBook, PublicJournalEntry, PublicSite } from "./types";
 import { publicRating } from "@shared/publicTypes";
 
-const KEY = "nn.preview.v1";
+export const PREVIEW_KEY = "nn.preview.v1";
+const KEY = PREVIEW_KEY;
+/** A draft left in storage longer than this is ignored (and dropped), so an old one can't linger. */
+export const PREVIEW_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export type PreviewDraft =
   | { kind: "book"; book: PublicBook; written_at: string }
@@ -18,13 +21,32 @@ export function writePreview(draft: PreviewDraft): void {
   }
 }
 
+/** Removes any stored draft (on sign-out, or when it has gone stale). */
+export function clearPreview(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* storage blocked: nothing stored */
+  }
+}
+
+/** True when the draft was written within the last 24 hours (a missing or bad timestamp is stale). */
+export function isFreshPreview(d: Pick<PreviewDraft, "written_at">, now = Date.now()): boolean {
+  const at = typeof d.written_at === "string" ? Date.parse(d.written_at) : NaN;
+  return Number.isFinite(at) && now - at <= PREVIEW_MAX_AGE_MS;
+}
+
 export function readPreview(): PreviewDraft | null {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const d = JSON.parse(raw) as PreviewDraft;
-    if (d && (d.kind === "book" ? d.book?.slug : d.kind === "journal" ? d.entry?.slug : false)) return d;
-    return null;
+    if (!d || !(d.kind === "book" ? d.book?.slug : d.kind === "journal" ? d.entry?.slug : false)) return null;
+    if (!isFreshPreview(d)) {
+      clearPreview();
+      return null;
+    }
+    return d;
   } catch {
     return null;
   }
