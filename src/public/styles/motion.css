@@ -12,7 +12,9 @@
 .nn-page {
   animation: nn-page-in 0.4s ease both;
 }
-html.nn-vt .nn-page {
+/* A page that arrived inside a view transition keeps its fade off for good (see transitionTo). */
+html.nn-vt .nn-page,
+.nn-page[data-entered] {
   animation: none;
 }
 

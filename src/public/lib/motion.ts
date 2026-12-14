@@ -287,6 +287,10 @@ export function transitionTo(update: () => void, source?: HTMLElement | null): v
   try {
     transition = doc.startViewTransition!(() => {
       flushSync(update);
+      // The view transition is this page's entrance, so its own fade-in must never run. It is
+      // switched off on the element itself, not only through the html class: removing the class
+      // once the transition ends would otherwise start the fade from scratch and make the page blink.
+      document.querySelectorAll<HTMLElement>(".nn-page").forEach((el) => el.setAttribute("data-entered", ""));
       clearNames();
       window.scrollTo(0, 0);
       const hero = document.querySelector<HTMLElement>("[data-cover-hero]");
