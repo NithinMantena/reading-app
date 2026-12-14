@@ -305,7 +305,9 @@ function idlePose(tau: number, s: Stage): { pose: Pose; bubble: number } {
     p.lPoint = s.aimSide < 0 ? again : 0;
     p.rPoint = s.aimSide > 0 ? again : 0;
   }
-  const bubble = outBack(seg(t, 7.3, 7.6)) * (1 - smooth(seg(t, 9.8, 10.05)));
+  // The bubble stays up the whole time he is on the card, so nobody has to guess what he means;
+  // it gives a little bounce when he points again.
+  const bubble = 1 + 0.12 * bump(t, 7.25, 7.7);
   return { pose: p, bubble };
 }
 
@@ -591,11 +593,8 @@ export function frameAt(t: number, s: Stage): Frame {
     return onCard(s, out, outBack(seg(tau, 0.22, 0.5)));
   }
 
-  const tau = t - B.idle;
-  const { pose: p, bubble } = idlePose(tau, s);
-  // The first bubble lingers into the idle loop before it goes.
-  const first = tau < 3 ? 1 - smooth(seg(tau, 2.4, 2.7)) : 0;
-  return onCard(s, p, Math.max(bubble, first));
+  const { pose: p, bubble } = idlePose(t - B.idle, s);
+  return onCard(s, p, bubble);
 }
 
 /**
@@ -615,14 +614,15 @@ export function frameReturn(tau: number, s: Stage): Frame {
     headRot: 4 * Math.sin(TAU * 2.2 * tau),
     blink: idle.blink,
   });
-  const f = onCard(s, mix(idle, waving, hello), bubble);
+  // He says it once the wave is done, and keeps saying it.
+  const f = onCard(s, mix(idle, waving, hello), tau < 2.3 ? outBack(seg(tau, 1.65, 1.95)) : bubble);
   f.opacity = seg(tau, 0, 0.25);
   return f;
 }
 
-/** For readers who prefer no motion: standing on the card, pointing, quite still. */
+/** For readers who prefer no motion: standing on the card, pointing, quite still, and saying so. */
 export function frameStill(s: Stage): Frame {
-  return onCard(s, pointPose(s.aimSide, s.aimDrop, 1));
+  return onCard(s, pointPose(s.aimSide, s.aimDrop, 1), 1);
 }
 
 /* ---------- The clock ---------- */

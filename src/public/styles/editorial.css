@@ -856,6 +856,25 @@
   font-variant-numeric: lining-nums;
   opacity: 0.9;
 }
+/* Room at the end of the row for Mini Nithin, who holds up the last book (mini/ShelfSpot.tsx).
+   Kept from the first paint, so nothing moves when he arrives. 88px matches SHELF.room. */
+.nn-spines--held .nn-spine:last-child {
+  position: relative;
+  margin-right: 88px;
+}
+/* A little room under the books, inside the row (which clips on a phone), for his shoes. */
+.nn-spines--held .nn-spines__row {
+  padding-bottom: 6px;
+  margin-bottom: -6px;
+}
+.nn-spine__holder {
+  position: absolute;
+  left: 100%;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
 .nn-spines__board {
   display: block;
   height: 9px;

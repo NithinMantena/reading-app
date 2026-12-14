@@ -4,6 +4,7 @@ import { prefersReducedMotion } from "../lib/motion";
 import { cameoRequest } from "./gate";
 import { MINI_VIEW, MiniNithin, type MiniHandle } from "./MiniNithin";
 import { planStage } from "./layout";
+import { join } from "./presence";
 import { BEATS, TRAP_HALF, advance, frameAt, frameReturn, frameStill, newRun, type Frame, type Stage } from "./timeline";
 import "./mini.css";
 
@@ -20,6 +21,8 @@ import "./mini.css";
  *   (including the wait, hanging, until the card is scrolled into view) and writes the result out.
  * - Once per browser session. Afterwards, and for readers who prefer reduced motion, he simply
  *   stands on the card.
+ * - He is the first of the places Mini Nithin appears (see presence.ts): while he is in the window,
+ *   no other Mini Nithin shows.
  */
 
 const SEEN_KEY = "nn-mini-home";
@@ -130,10 +133,29 @@ export default function HomeCameo() {
     let cardSettled = false;
     let onCardAlpha = 1;
 
+    // Where he was last drawn, to tell the other places whether he is in the window.
+    // Until he is first drawn, count him as on screen: he is about to be.
+    const seat = join(0, () => undefined, true);
+    let shown: { x: number; y: number; unit: number; opacity: number } | null = null;
+    const report = () => {
+      if (!shown || shown.opacity < 0.02) {
+        seat.report(false);
+        return;
+      }
+      const { x, y, unit } = shown;
+      // A generous box: he turns over as he falls.
+      const r = 75 * unit;
+      const cy = y - 55 * unit;
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      seat.report(cy + r > window.scrollY && cy - r < window.scrollY + window.innerHeight && x + r > window.scrollX && x - r < window.scrollX + vw);
+    };
+
     const hide = () => {
       actor.style.opacity = "0";
       trap.style.opacity = "0";
       bubble.style.opacity = "0";
+      shown = null;
+      report();
     };
 
     /** Reads the page. False when a part he needs is missing, in which case he stays away. */
@@ -201,6 +223,8 @@ export default function HomeCameo() {
 
     const paint = (frame: Frame, s: Stage, opacity: number) => {
       actor.style.opacity = opacity.toFixed(3);
+      shown = { x: frame.x, y: frame.y, unit: frame.unit, opacity };
+      report();
       actor.style.transform = `translate(${frame.x.toFixed(2)}px, ${frame.y.toFixed(2)}px) scale(${(frame.unit / s.unitCard).toFixed(4)})`;
       mini.set(frame.pose);
 
@@ -213,7 +237,8 @@ export default function HomeCameo() {
       }
 
       const b = frame.bubble;
-      bubble.style.opacity = clamp(b * 3, 0, 1).toFixed(3);
+      // The bubble is his, so it is never shown without him (on a card still fading in, say).
+      bubble.style.opacity = (clamp(b * 3, 0, 1) * opacity).toFixed(3);
       if (b > 0) {
         const vw = document.documentElement.clientWidth || window.innerWidth;
         const bx = clamp(frame.x - s.aimSide * 4 * frame.unit, window.scrollX + bubbleHalf + 6, window.scrollX + vw - bubbleHalf - 6);
@@ -361,9 +386,11 @@ export default function HomeCameo() {
       if (!measure()) {
         // The page may still be settling. Look a few more times, then give up for this visit.
         if (++tries < 8) timer = window.setTimeout(begin, 700);
+        else seat.report(false);
         return;
       }
       window.addEventListener("resize", remeasure, { passive: true });
+      window.addEventListener("scroll", report, { passive: true });
       if (typeof ResizeObserver !== "undefined" && els?.site) {
         sizeWatch = new ResizeObserver(remeasure);
         sizeWatch.observe(els.site);
@@ -397,6 +424,8 @@ export default function HomeCameo() {
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
       if (timer) window.clearTimeout(timer);
       window.removeEventListener("resize", remeasure);
+      window.removeEventListener("scroll", report);
+      seat.leave();
       sizeWatch?.disconnect();
       cardWatch?.disconnect();
     };
@@ -413,7 +442,7 @@ export default function HomeCameo() {
         <MiniNithin ref={miniRef} size={100} />
       </div>
       <div className="nn-cameo__bubble" ref={bubbleRef}>
-        Read this one!
+        Read this review!
       </div>
     </div>,
     document.body,

@@ -73,7 +73,7 @@
   box-shadow: 0 6px 14px -10px rgba(38, 33, 29, 0.6);
   color: #26211d;
   font-family: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-style: italic;
   font-weight: 500;
   line-height: 1.2;
@@ -94,8 +94,39 @@
   transform: rotate(45deg);
 }
 
+/* Mini Nithin holding up the last book on the shelf (ShelfSpot.tsx). His box sits on the shelf
+   at the book's bottom right corner; he is shown only while he may be (one Nithin at a time), and
+   leaves at once, with no fade, so that two are never seen together. */
+.nn-shelfmini {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.nn-shelfmini svg {
+  max-width: none;
+}
+.nn-shelfmini.is-on {
+  opacity: 1;
+  transition: opacity 0.2s ease-out;
+}
+.nn-spine.is-held .nn-spine__link,
+.nn .nn-spine.is-held .nn-spine__link:hover,
+.nn .nn-spine.is-held .nn-spine__link:focus-visible {
+  transform: rotate(calc(var(--held, 0) * 1deg));
+  transform-origin: 100% 100%;
+  transition: none;
+}
+
 @media print {
-  .nn-cameo {
+  .nn-cameo,
+  .nn-shelfmini {
     display: none;
+  }
+  .nn-spine.is-held .nn-spine__link {
+    transform: none;
   }
 }
