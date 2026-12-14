@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FIXTURE } from "../src/public/fixture";
-import { excerptOf, mergePreview } from "../src/public/preview";
+import { excerptOf, isFreshPreview, mergePreview } from "../src/public/preview";
 import type { PublicBook } from "../src/public/types";
 
 const finished = FIXTURE.finished[0];
@@ -53,5 +53,17 @@ describe("AI answer text", () => {
       { kind: "p", text: "Plain paragraph soft wrapped." },
     ]);
     expect(answerBlocks("")).toEqual([]);
+  });
+});
+
+describe("draft preview freshness", () => {
+  const now = Date.parse("2026-12-14T12:00:00Z");
+  it("keeps a draft written within the last day", () => {
+    expect(isFreshPreview({ written_at: "2026-12-14T00:00:00Z" }, now)).toBe(true);
+  });
+  it("ignores a draft older than 24 hours or without a usable timestamp", () => {
+    expect(isFreshPreview({ written_at: "2026-12-13T11:59:00Z" }, now)).toBe(false);
+    expect(isFreshPreview({ written_at: "not a date" }, now)).toBe(false);
+    expect(isFreshPreview({} as { written_at: string }, now)).toBe(false);
   });
 });
