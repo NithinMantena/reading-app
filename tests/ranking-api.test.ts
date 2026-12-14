@@ -36,6 +36,8 @@ function fakeDb(responses: { data?: unknown; error?: unknown }[]) {
           is: (k: string, v: unknown) => { call.filters.push([k, v]); return chain; },
           not: () => chain,
           limit: () => chain,
+          order: () => chain,
+          range: () => chain,
           maybeSingle: done,
           single: done,
           then: (res: (v: unknown) => unknown) => done().then(res),
@@ -113,7 +115,7 @@ describe("ranking handlers", () => {
 
 describe("ranking privacy", () => {
   it("is never read by the public site, the public API or the visitor Ask", async () => {
-    const f = fakeDb([{ data: [] }, { data: [] }, { data: [] }]);
+    const f = fakeDb([{ data: [] }, { data: [] }, { data: [] }, { data: [] }]);
     await loadPublicSite(f.db as unknown as Ctx["db"], { ownerId: owner, timeZone: "UTC", profile: null });
     expect(f.calls.map((c) => c.table)).not.toContain("book_rankings");
     for (const file of [

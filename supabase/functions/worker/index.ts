@@ -8,6 +8,14 @@ import { ApiError, CORS_HEADERS, errorResponse, json } from "../_shared/http.ts"
 import { claimJob, dispatch, runConfigFromEnv, runJob } from "../_shared/pipeline/runner.ts";
 import { loadModelSetup, providerReady } from "../_shared/pipeline/setup.ts";
 
+/** Constant-time comparison of two secrets (compares their SHA-256 digests byte by byte). */
+async function sameSecret(a: string, b: string): Promise<boolean> {
+  const [x, y] = await Promise.all([a, b].map(async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))));
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
 Deno.serve(async (req: Request) => {
   const requestId = crypto.randomUUID().slice(0, 8);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -21,8 +29,11 @@ Deno.serve(async (req: Request) => {
     let authorised = false;
     if (provided) {
       const { data: secret, error } = await db.rpc("worker_secret");
-      if (error) throw new ApiError(500, "secret_unavailable", `worker_secret(): ${error.message}`);
-      authorised = Boolean(secret) && provided === secret;
+      if (error) {
+        console.error(`[${requestId}] worker_secret()`, error);
+        throw new ApiError(500, "secret_unavailable", "Worker is not ready");
+      }
+      authorised = Boolean(secret) && (await sameSecret(provided, String(secret)));
       if (!authorised) throw new ApiError(401, "bad_secret", "Worker secret mismatch");
     } else {
       const ctx = await authenticate(req, requestId);

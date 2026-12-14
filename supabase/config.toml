@@ -15,7 +15,13 @@ major_version = 15
 site_url = "http://localhost:5173"
 additional_redirect_urls = ["http://localhost:5173", "https://nithinmantena.github.io/reading-app", "https://nithinmantena.github.io/reading-app/"]
 jwt_expiry = 3600
-enable_signup = true
+# Only the owner signs in, with GitHub. No new accounts, no email or anonymous sign-in.
+enable_signup = false
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+
+[auth.email]
+enable_signup = false
 
 [auth.external.github]
 enabled = true

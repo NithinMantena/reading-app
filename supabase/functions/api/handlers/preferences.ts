@@ -87,7 +87,7 @@ export const patch: Handler = async (ctx, _p, body) => {
     const b = body.budget as Record<string, unknown>;
     if (!b || typeof b !== "object") bad("budget", "must be an object");
     const cap = b.monthly_cap_usd === undefined ? current.budget.monthly_cap_usd : Number(b.monthly_cap_usd);
-    if (!Number.isFinite(Number(cap)) || Number(cap) < 0) bad("budget.monthly_cap_usd", "must be a non-negative number");
+    if (!Number.isFinite(Number(cap)) || Number(cap) < 0 || Number(cap) > 200) bad("budget.monthly_cap_usd", "must be between 0 and 200");
     update.budget = { ...current.budget, ...b, monthly_cap_usd: Number(cap) };
   }
   if (body.sources !== undefined) {

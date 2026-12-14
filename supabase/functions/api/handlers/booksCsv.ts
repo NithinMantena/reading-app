@@ -69,7 +69,8 @@ export function parseDateCell(s: string): string | null | "invalid" {
 
 /** Read one cell into the value the API stores, or a problem message. */
 export function readCell(field: Field, raw: string): { value: Value } | { problem: string } {
-  const v = raw.trim();
+  // Undo the apostrophe the CSV export adds in front of formula-like cells.
+  const v = raw.trim().replace(/^'(?=[=+\-@\t\r])/, "");
   switch (field) {
     case "authors":
     case "topics":

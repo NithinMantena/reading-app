@@ -11,16 +11,16 @@ export function must<T>(res: { data: T; error: PostgrestError | null }, what = "
 export function fromPgError(e: PostgrestError): ApiError {
   switch (e.code) {
     case "23505":
-      return new ApiError(409, "conflict", "A record with the same unique key already exists", { detail: e.details });
+      return new ApiError(409, "conflict", "A record with the same unique key already exists");
     case "23514":
       return new ApiError(422, "validation_failed", e.message.replace(/^new row .* violates check constraint /, "Constraint: "));
     case "22P02":
-      return new ApiError(400, "invalid_value", e.message);
+      return new ApiError(400, "invalid_value", "A value has the wrong format");
     case "PGRST116":
       return new ApiError(404, "not_found", "Record not found");
     default:
       console.error("db error", e);
-      return new ApiError(500, "database_error", e.message);
+      return new ApiError(500, "database_error", "Database error");
   }
 }
 

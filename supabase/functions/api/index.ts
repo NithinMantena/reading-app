@@ -27,6 +27,7 @@ import * as ranking from "./handlers/ranking.ts";
 import * as rankScores from "./handlers/rankScores.ts";
 import * as rankPlace from "./handlers/rankPlace.ts";
 import { createRemoteMcp } from "./mcp.ts";
+import { trapFor } from "../_shared/traps.ts";
 
 export type Handler = (
   ctx: Ctx,
@@ -104,7 +105,7 @@ route("GET", "/v1/journal", "read", journal.list);
 route("POST", "/v1/journal", "library:write", journal.create, { idempotent: true });
 route("GET", "/v1/journal/:id", "read", journal.get);
 route("PATCH", "/v1/journal/:id", "library:write", journal.patch);
-route("DELETE", "/v1/journal/:id", "library:write", journal.remove);
+route("DELETE", "/v1/journal/:id", "admin", journal.remove);
 
 // "Rank my books": private to the owner; the public routes never read it.
 route("GET", "/v1/book-ranking", "read", ranking.get);
@@ -116,7 +117,8 @@ route("POST", "/v1/book-ranking/place", "library:write", rankPlace.place);
 route("POST", "/v1/ask", "generation", deskAi.ask);
 route("GET", "/v1/ai-usage", "read", deskAi.usage);
 route("GET", "/v1/public-profile", "read", deskAi.getProfile);
-route("PATCH", "/v1/public-profile", "preferences:write", deskAi.patchProfile);
+// Changing the public site name and tagline is website-only: a bot token cannot deface the site.
+route("PATCH", "/v1/public-profile", "admin", deskAi.patchProfile);
 
 route("GET", "/v1/readings", "read", readings.list);
 route("POST", "/v1/readings", "library:write", readings.create, { idempotent: true });
@@ -153,7 +155,8 @@ route("DELETE", "/v1/integration-tokens/:id", "admin", tokens.revoke);
 
 route("GET", "/v1/export", "read", transfer.exportJson);
 route("GET", "/v1/export/books.csv", "read", transfer.exportBooksCsv);
-route("POST", "/v1/import", "library:write", transfer.importJson);
+// A JSON import can restore every column, so it is website-only.
+route("POST", "/v1/import", "admin", transfer.importJson);
 route("POST", "/v1/import/books-csv", "library:write", booksCsv.importBooksCsv);
 
 // --- Dispatcher ---------------------------------------------------------------------
@@ -171,15 +174,24 @@ async function handle(req: Request): Promise<Response> {
   try {
     const url = new URL(req.url);
     const path = apiPath(url);
+    if (path.length > 512) throw new ApiError(414, "uri_too_long", "Path is too long");
     const candidates = routes.filter((r) => r.pattern.test(path));
     const match = candidates.find((r) => r.method === req.method);
     if (!match) {
+      const trap = trapFor(path, req);
+      if (trap) return trap;
       if (candidates.length) throw new ApiError(405, "method_not_allowed", `${req.method} not allowed for ${path}`);
       throw new ApiError(404, "not_found", `No route for ${req.method} ${path}`);
     }
     const params: Record<string, string> = {};
     const m = match.pattern.exec(path)!;
-    match.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1])));
+    match.keys.forEach((k, i) => {
+      try {
+        params[k] = decodeURIComponent(m[i + 1]);
+      } catch {
+        throw new ApiError(400, "invalid_path", "Malformed path");
+      }
+    });
 
     let ctx: Ctx | null = null;
     if (match.scope !== null) {
@@ -187,7 +199,11 @@ async function handle(req: Request): Promise<Response> {
       requireScope(ctx, match.scope);
     }
 
+    // Public routes take small bodies; signed-in routes allow imports up to a few MB.
+    const maxBody = match.scope === null ? 32_000 : 6_000_000;
+    if (Number(req.headers.get("content-length") ?? 0) > maxBody) throw new ApiError(413, "too_large", "Request body is too large");
     const rawBody = req.method === "GET" || req.method === "DELETE" ? "" : await req.text();
+    if (rawBody.length > maxBody) throw new ApiError(413, "too_large", "Request body is too large");
     let body: Record<string, unknown> = {};
     if (rawBody) {
       try {
@@ -222,6 +238,7 @@ Deno.serve(async (req: Request) => {
   if (!remote) return handle(req);
   const requestId = crypto.randomUUID().slice(0, 8);
   try {
+    if (Number(req.headers.get("content-length") ?? 0) > 1_000_000) throw new ApiError(413, "too_large", "Request body is too large");
     const token = remote[1] ? decodeURIComponent(remote[1]) : (/^Bearer\s+(.+)$/i.exec(req.headers.get("authorization") ?? "")?.[1] ?? "").trim();
     if (!token.startsWith("rap_")) throw new ApiError(401, "invalid_token", "Use a Reading integration token (rap_...)");
     await authenticate(new Request(req.url, { headers: { authorization: `Bearer ${token}` } }), requestId);

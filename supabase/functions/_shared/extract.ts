@@ -22,18 +22,24 @@ function isPrivateIpv4(ip: string): boolean {
   return (
     p[0] === 10 || p[0] === 127 || p[0] === 0 || (p[0] === 169 && p[1] === 254) ||
     (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 192 && p[1] === 168) ||
-    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) || p[0] >= 224
+    (p[0] === 100 && p[1] >= 64 && p[1] <= 127) || p[0] >= 224 ||
+    (p[0] === 192 && p[1] === 0 && p[2] === 0) || (p[0] === 198 && (p[1] === 18 || p[1] === 19))
   );
 }
 
 function isPrivateIpv6(ip: string): boolean {
   const s = ip.toLowerCase();
-  return s === "::1" || s === "::" || s.startsWith("fc") || s.startsWith("fd") || s.startsWith("fe80") ||
-    s.startsWith("::ffff:") || s.startsWith("2001:db8");
+  // Loopback, unspecified, unique-local, link-local (fe80::/10), IPv4-mapped/compatible,
+  // NAT64 (64:ff9b::/96), 6to4 (2002::/16) and documentation ranges.
+  return s === "::1" || s === "::" || s.startsWith("fc") || s.startsWith("fd") || /^fe[89ab]/.test(s) ||
+    s.startsWith("::ffff:") || /^::\d+\.\d+\.\d+\.\d+$/.test(s) || s.startsWith("64:ff9b:") || s.startsWith("2002:") ||
+    s.startsWith("2001:db8");
 }
 
 export async function assertPublicHost(u: URL): Promise<void> {
   if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("Unsupported scheme");
+  if (u.port && u.port !== "80" && u.port !== "443") throw new Error("Refusing non-standard port");
+  if (u.username || u.password) throw new Error("Refusing URL with credentials");
   const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
     throw new Error("Refusing local destination");
@@ -120,7 +126,11 @@ function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function meta(html: string, keys: string[]): string | undefined {
+// Metadata lives near the top of a page; bounding the input keeps the regexes below fast on hostile pages.
+const META_SCAN = 400_000;
+
+export function meta(html0: string, keys: string[]): string | undefined {
+  const html = html0.slice(0, META_SCAN);
   for (const key of keys) {
     const k = escapeRe(key);
     const re = new RegExp(
@@ -135,7 +145,8 @@ export function meta(html: string, keys: string[]): string | undefined {
   return undefined;
 }
 
-export function metaAll(html: string, key: string): string[] {
+export function metaAll(html0: string, key: string): string[] {
+  const html = html0.slice(0, META_SCAN);
   const out: string[] = [];
   const re = new RegExp(`<meta[^>]+(?:property|name)=["']${escapeRe(key)}["'][^>]*content=["']([^"']*)["']`, "gi");
   let m: RegExpExecArray | null;
@@ -143,7 +154,8 @@ export function metaAll(html: string, key: string): string[] {
   return out;
 }
 
-export function jsonLd(html: string): Record<string, unknown>[] {
+export function jsonLd(html0: string): Record<string, unknown>[] {
+  const html = html0.slice(0, META_SCAN);
   const out: Record<string, unknown>[] = [];
   const re = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
   let m: RegExpExecArray | null;
@@ -239,7 +251,8 @@ export function parseMetadata(html: string, finalUrl: string): PageMetadata {
 }
 
 /** Main body text, roughly: drop scripts/nav/footer, prefer <article>/<main>, collapse whitespace. */
-export function extractMainText(html: string, maxChars = 60000): string {
+export function extractMainText(html0: string, maxChars = 60000): string {
+  const html = html0.slice(0, 800_000);
   let scope = html;
   const article = /<article[\s\S]*?<\/article>/i.exec(html)?.[0];
   const main = /<main[\s\S]*?<\/main>/i.exec(html)?.[0];

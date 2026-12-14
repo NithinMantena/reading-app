@@ -8,6 +8,7 @@
 //      OpenClaw bot. Only the SHA-256 hash is stored. Tokens carry scopes.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { ApiError, sha256Hex } from "./http.ts";
+import { HONEYTOKEN_PREFIX, honeytokenError } from "./traps.ts";
 
 export type Scope = "read" | "library:write" | "feedback:write" | "preferences:write" | "generation" | "admin";
 export const ALL_SCOPES: Scope[] = ["read", "library:write", "feedback:write", "preferences:write", "generation", "admin"];
@@ -69,7 +70,7 @@ export function isOwnerUser(
 // the Auth server on every request; the browser sends the same token for up to an hour,
 // so remember the verdict for a few minutes (never past the token's own expiry).
 const sessionCache = new Map<string, { ownerId: string; until: number }>();
-const SESSION_TTL_MS = 5 * 60_000;
+const SESSION_TTL_MS = 60_000;
 const SESSION_CACHE_MAX = 200;
 
 function jwtExpiryMs(token: string): number | null {
@@ -88,9 +89,13 @@ export async function authenticate(req: Request, requestId: string): Promise<Ctx
   const m = /^Bearer\s+(.+)$/i.exec(header);
   if (!m) throw new ApiError(401, "unauthenticated", "Missing bearer token");
   const token = m[1].trim();
+  if (token.length > 8192) throw new ApiError(401, "unauthenticated", "Bearer token is too long");
+  // The decoy token planted in the site's fake .env file: answer with a joke, never a lookup.
+  if (token.startsWith(HONEYTOKEN_PREFIX)) throw honeytokenError(req);
   const db = serviceClient();
 
   if (token.startsWith("rap_")) {
+    if (token.length > 100) throw new ApiError(401, "invalid_token", "Integration token is not recognised");
     const hash = await sha256Hex(token);
     const { data: cred } = await db
       .from("integration_credentials")
@@ -104,7 +109,8 @@ export async function authenticate(req: Request, requestId: string): Promise<Ctx
     }
     // A token only works for the owner's own account.
     const owner = await ownerRecord(db);
-    if (owner.userId && cred.owner_id !== owner.userId) {
+    // Fail closed: until the owner is pinned, no token works.
+    if (!owner.userId || cred.owner_id !== owner.userId) {
       throw new ApiError(401, "invalid_token", "Integration token is not recognised");
     }
     // Best-effort usage timestamp; never block the request on it.

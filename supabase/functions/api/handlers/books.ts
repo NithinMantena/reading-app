@@ -81,6 +81,7 @@ function bookFields(body: Record<string, unknown>, creating: boolean): Record<st
   if (unknown !== undefined) out.author_unknown = unknown;
   for (const f of ["isbn", "edition", "cover_url", "description", "recommended_by", "why_read", "notes"] as const) {
     const v = optString(body[f], f, f === "description" || f === "notes" ? 20000 : 1000);
+    if (f === "cover_url" && v && !/^https:\/\/[^\s"'<>]+$/i.test(v)) bad("cover_url", "must be an https link");
     if (v !== undefined) out[f] = f === "isbn" ? normalizeIsbn(v) : v;
   }
   const topics = optStringArray(body.topics, "topics");

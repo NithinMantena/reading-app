@@ -47,3 +47,28 @@ describe("stored payload check", () => {
     expect(looksLikeSite({ ...FIXTURE, finished: [{ slug: "x", authors: [], topics: [] }] })).toBe(false);
   });
 });
+
+describe("security lockdown (Dec 14)", () => {
+  it("counts a whole IPv6 /64 as one visitor", async () => {
+    const req = (ip: string) => new Request("https://x.test/", { headers: { "cf-connecting-ip": ip } });
+    expect(visitorAddress(req("2001:db8:1:2:aaaa::1"))).toBe(visitorAddress(req("2001:db8:1:2:bbbb::9")));
+  });
+
+  it("the honeytoken gets a joke instead of a database lookup", async () => {
+    const { authenticate } = await import("../supabase/functions/_shared/auth");
+    const req = new Request("https://x.test/v1/me", { headers: { authorization: "Bearer rap_n1ce_try_th1s_1s_a_h0neyp0t" } });
+    await expect(authenticate(req, "t")).rejects.toMatchObject({ status: 418, code: "nice_try" });
+  });
+
+  it("refuses private and odd destinations for server-side fetches", async () => {
+    const { assertPublicHost } = await import("../supabase/functions/_shared/extract");
+    for (const u of ["http://[fe90::1]/", "http://[64:ff9b::a00:1]/", "http://[2002:a00:1::]/", "http://198.18.0.1/", "https://example.com:8443/", "https://user:pw@example.com/"]) {
+      await expect(assertPublicHost(new URL(u)), u).rejects.toThrow();
+    }
+  });
+
+  it("CSV export keeps formula-like cells as text and import undoes it", async () => {
+    const { readCell } = await import("../supabase/functions/api/handlers/booksCsv");
+    expect(readCell("title" as never, "'=HYPERLINK(\"x\")")).toEqual({ value: "=HYPERLINK(\"x\")" });
+  });
+});

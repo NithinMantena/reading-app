@@ -70,10 +70,10 @@ Public-site fields on a book (PATCH): `public_hidden` (keep this book off the pu
 | POST | `/journal` | library:write | `title`, `body`, optional `book_id`, `published: true` to publish now. |
 | GET | `/journal/{id}` | read | |
 | PATCH | `/journal/{id}` | library:write | Any field above, `archived: true|false`, `published: true|false`, `version`. |
-| DELETE | `/journal/{id}` | library:write | Permanent. |
+| DELETE | `/journal/{id}` | admin (website only) | Permanent. |
 | POST | `/ask` | generation | `{ question, history[] }`: answers from the whole library, private notes included. Counts against the shared daily AI cap; `429` when it is used up. |
 | GET | `/ai-usage` | read | Today's spend, cap, question counts, `discovery_runs` and whether visitors may use Ask. The daily cap covers Ask (desk and public) and article-finding runs alike. |
-| GET / PATCH | `/public-profile` | read / preferences:write | `name`, `tagline`, `ai_public_enabled`, `ai_daily_cap_usd` (0 to 5). |
+| GET / PATCH | `/public-profile` | read / admin (website only) | `name`, `tagline`, `ai_public_enabled`, `ai_daily_cap_usd` (0 to 5). |
 
 The unauthenticated `GET /public/site` and `POST /public/ask` serve the public site; see [PUBLIC-SITE.md](PUBLIC-SITE.md) for exactly what they expose.
 
@@ -150,7 +150,7 @@ Bearer token; that call may be long-running and may advance other queued jobs fo
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/integration-tokens` | Metadata only (name, prefix, scopes, last used, revoked). |
-| POST | `/integration-tokens` | `name`, `scopes[]` (default: everything except `admin`), `expires_in_days`. The plaintext token is returned once. |
+| POST | `/integration-tokens` | `name`, `scopes[]` (default: everything except `admin`), `expires_in_days` (1 to 730, default 365: every token expires). The plaintext token is returned once. |
 | DELETE | `/integration-tokens/{id}` | Revoke. Takes effect on the next request. |
 
 ### Data transfer
@@ -160,7 +160,7 @@ Bearer token; that call may be long-running and may advance other queued jobs fo
 | GET | `/export` | read | JSON of preferences, books, sessions, readings, feedback, summaries, batches, entries. Never includes tokens. |
 | GET | `/export/books.csv` | read | Books with their latest session, plus `updated_at` so a re-upload can spot rows edited in the app since export. |
 | POST | `/import/books-csv` | library:write | `{ mode: "preview" | "commit", csv }`. Re-upload an edited books CSV. Rows match by `id`; only cells that differ are written (through the normal book update, so sessions stay consistent); rows without a known id are added unless the book already exists. Unreadable cells (spreadsheet-mangled ISBNs, bad dates or statuses) and cut-off rows are reported and left unchanged. Changing an ISBN clears an auto-found Open Library cover so it can be looked up again. |
-| POST | `/import` | library:write | `{ mode: "preview" | "commit", data }`. Existing ids, duplicate books (ISBN or title+author), and duplicate URLs are skipped; nothing is overwritten. |
+| POST | `/import` | admin (website only) | `{ mode: "preview" | "commit", data }`. Existing ids, duplicate books (ISBN or title+author), and duplicate URLs are skipped; nothing is overwritten. |
 
 ### Misc
 

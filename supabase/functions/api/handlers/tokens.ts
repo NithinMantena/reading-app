@@ -24,8 +24,9 @@ export const create: Handler = async (ctx, _p, body) => {
     if (!ALL_SCOPES.includes(s)) bad("scopes", `unknown scope '${s}'`);
     if (s === "admin") bad("scopes", "the admin scope cannot be delegated to a token");
   }
-  const days = optInt(body.expires_in_days, "expires_in_days", 1, 3650);
-  const expiresAt = days ? new Date(Date.now() + days * 86400000).toISOString() : null;
+  // Every token expires: a year by default, two at most. A leaked token stops working on its own.
+  const days = optInt(body.expires_in_days, "expires_in_days", 1, 730) ?? 365;
+  const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
   const { token, hash, prefix } = await mintToken();
   const row = { owner_id: ctx.ownerId, name, token_hash: hash, token_prefix: prefix, scopes, expires_at: expiresAt };
   const inserted = must(

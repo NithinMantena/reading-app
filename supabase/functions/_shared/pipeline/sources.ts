@@ -2,7 +2,7 @@
 // the source supplies. Nothing here is trusted for eligibility; validation re-checks.
 import type { Horizon } from "../periods.ts";
 import { canonicalizeUrl } from "../urls.ts";
-import { assertPublicHost, decodeEntities } from "../extract.ts";
+import { decodeEntities, fetchDocument } from "../extract.ts";
 
 export interface Hit {
   url: string;
@@ -39,17 +39,11 @@ async function getJson(url: string, headers: Record<string, string> = {}, init: 
   }
 }
 
+// Feeds go through the same safe fetch as articles: every redirect re-checked, size and time capped.
 async function getText(url: string): Promise<string> {
-  const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), TIMEOUT);
-  try {
-    await assertPublicHost(new URL(url));
-    const res = await fetch(url, { signal: ac.signal, headers: { "user-agent": "reading-app/0.2 feed reader" } });
-    if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
-    return await res.text();
-  } finally {
-    clearTimeout(t);
-  }
+  const doc = await fetchDocument(url, "application/rss+xml,application/atom+xml,text/xml,*/*");
+  if (doc.status < 200 || doc.status >= 300) throw new Error(`${new URL(url).hostname} ${doc.status}`);
+  return doc.html;
 }
 
 // ---------------------------------------------------------------------------

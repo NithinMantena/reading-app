@@ -34,7 +34,9 @@ export const exportJson: Handler = async (ctx) => {
 
 function csvCell(v: unknown): string {
   if (v === null || v === undefined) return "";
-  const s = Array.isArray(v) ? v.join("; ") : String(v);
+  const s0 = Array.isArray(v) ? v.join("; ") : String(v);
+  // Spreadsheet apps run cells that start with = + - @ as formulas; prefix them so they stay text.
+  const s = /^[=+\-@\t\r]/.test(s0) ? `'${s0}` : s0;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -80,6 +82,13 @@ export const importJson: Handler = async (ctx, _p, body) => {
     preferences: "unchanged",
     problems: [],
   };
+  const rows = (k: string): Record<string, unknown>[] => {
+    const v = data[k];
+    if (v === undefined || v === null) return [];
+    if (!Array.isArray(v)) throw new ApiError(422, "validation_failed", `${k} must be a list`);
+    if (v.length > 5000) throw new ApiError(422, "validation_failed", `${k} has more than 5000 rows`);
+    return v.filter((r) => r && typeof r === "object" && !Array.isArray(r)) as Record<string, unknown>[];
+  };
   const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
   const [existingBooks, existingSessions, existingReadings, existingFeedback] = await Promise.all([
@@ -94,10 +103,11 @@ export const importJson: Handler = async (ctx, _p, body) => {
   const feedbackIds = new Set(existingFeedback.map((f) => f.id));
 
   const booksToInsert: Record<string, unknown>[] = [];
-  for (const raw of (data.books as Record<string, unknown>[]) ?? []) {
+  for (const raw of rows("books")) {
     if (!raw.title) { report.problems.push(`book without title skipped`); continue; }
     if (raw.id && bookIds.has(raw.id)) { report.books.skipExistingId++; continue; }
-    const key = `${norm(String(raw.title))}|${((raw.authors as string[]) ?? []).map((a) => a.toLowerCase()).sort().join(",")}`;
+    if (raw.authors !== undefined && raw.authors !== null && !Array.isArray(raw.authors)) { report.problems.push(`book "${String(raw.title).slice(0, 80)}" skipped: authors must be a list`); continue; }
+    const key = `${norm(String(raw.title))}|${((raw.authors as string[]) ?? []).map((a) => String(a).toLowerCase()).sort().join(",")}`;
     if ((raw.isbn && isbns.has(raw.isbn)) || bookKeys.has(key)) { report.books.skipDuplicate++; continue; }
     bookKeys.add(key);
     if (raw.isbn) isbns.add(raw.isbn);
@@ -107,7 +117,7 @@ export const importJson: Handler = async (ctx, _p, body) => {
     report.books.create++;
   }
   const sessionsToInsert: Record<string, unknown>[] = [];
-  for (const raw of (data.reading_sessions as Record<string, unknown>[]) ?? []) {
+  for (const raw of rows("reading_sessions")) {
     if (raw.id && sessionIds.has(raw.id)) { report.reading_sessions.skipExistingId++; continue; }
     if (!raw.book_id || !bookIds.has(raw.book_id)) { report.reading_sessions.skipMissingBook++; continue; }
     const { owner_id: _o, version: _v, ...rest } = raw;
@@ -115,7 +125,7 @@ export const importJson: Handler = async (ctx, _p, body) => {
     report.reading_sessions.create++;
   }
   const readingsToInsert: Record<string, unknown>[] = [];
-  for (const raw of (data.readings as Record<string, unknown>[]) ?? []) {
+  for (const raw of rows("readings")) {
     if (raw.id && readingIds.has(raw.id)) { report.readings.skipExistingId++; continue; }
     let canonical: string | null = null;
     if (raw.canonical_url) {
@@ -130,7 +140,7 @@ export const importJson: Handler = async (ctx, _p, body) => {
     report.readings.create++;
   }
   const feedbackToInsert: Record<string, unknown>[] = [];
-  for (const raw of (data.feedback as Record<string, unknown>[]) ?? []) {
+  for (const raw of rows("feedback")) {
     if (raw.id && feedbackIds.has(raw.id)) { report.feedback.skipExistingId++; continue; }
     const { owner_id: _o, version: _v, recommendation_entry_id: _r, ...rest } = raw;
     if (rest.reading_id && !readingIds.has(rest.reading_id)) rest.reading_id = null;
