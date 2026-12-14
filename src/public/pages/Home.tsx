@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useState, type ComponentType, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Arrow, NewMark, SectionHead, Topics } from "../components/Bits";
 import { Book3D } from "../components/Book3D";
@@ -11,6 +11,7 @@ import { TLink } from "../components/TLink";
 import { useBookPalettes, useBookWorld, Wash } from "../components/Wash";
 import { ALLTIME_AVOID, BANDS, companionWorld, spreadMotifs, spreadWorlds, worldVars } from "../lib/color";
 import { byline, favouritesOfYear, allTimeFavourites, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, pickLead, pluralise, reviewedBooks, reviewPath, starterQuestions, type LeadPick } from "../lib/books";
+import { cameoRequest } from "../mini/gate";
 import { useReviewDesign } from "../reviews";
 import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
@@ -367,6 +368,49 @@ function AskInvite({ site }: { site: PublicSite }) {
   );
 }
 
+/** He is decoration: if anything about him fails, the page carries on without him. */
+class CameoGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/**
+ * Mini Nithin's entrance (see mini/HomeCameo.tsx). Fetched on the side after the page has painted,
+ * and only when mini/gate.ts says he should appear, so the first load is no heavier for him.
+ */
+function Cameo() {
+  const [Part, setPart] = useState<ComponentType | null>(null);
+  useEffect(() => {
+    if (!cameoRequest()) return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      import("../mini/HomeCameo").then(
+        (m) => {
+          if (alive) setPart(() => m.default);
+        },
+        () => {
+          // A missing chunk only costs the cameo.
+        },
+      );
+    }, 300);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
+  if (!Part) return null;
+  return (
+    <CameoGuard>
+      <Part />
+    </CameoGuard>
+  );
+}
+
 export default function Home({ site }: { site: PublicSite }) {
   const { now } = useSiteState();
   useTitle(null);
@@ -411,6 +455,7 @@ export default function Home({ site }: { site: PublicSite }) {
       <JournalTeaser site={site} />
       <Stats stats={site.stats} />
       {site.ai_enabled && <AskInvite site={site} />}
+      <Cameo />
     </>
   );
 }
