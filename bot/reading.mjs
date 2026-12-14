@@ -3,6 +3,7 @@
 // No dependencies. Node 20+.
 //
 //   node bot/reading.mjs configure --url <api base> --token <rap_...>
+//   READING_APP_TOKEN=<rap_...> node bot/reading.mjs configure --url <api base>   (keeps the token out of shell history)
 //   node bot/reading.mjs books add --title "..." --author "..." [--status reading --started yesterday]
 //   node bot/reading.mjs books finish <id> [--on today] [--rating 8.5]
 //   node bot/reading.mjs readings add <url|title> [--notes "..."]
@@ -12,7 +13,7 @@
 //   node bot/reading.mjs jobs create --kind alternatives --horizon yearly
 //
 // Output is JSON (one object) so the agent can parse it. Add --pretty for humans.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, chmodSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -64,7 +65,8 @@ async function request(cfg, method, path, body, { idempotent = false, key } = {}
   const headers = { authorization: `Bearer ${cfg.token}`, accept: "application/json" };
   if (body !== undefined) headers["content-type"] = "application/json";
   if (idempotent) headers["idempotency-key"] = key || randomUUID();
-  const res = await fetch(`${cfg.url.replace(/\/$/, "")}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  // Never follow a redirect: it could carry the bearer token somewhere else.
+  const res = await fetch(`${cfg.url.replace(/\/$/, "")}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), redirect: "error" });
   const text = await res.text();
   let json;
   try { json = text ? JSON.parse(text) : null; } catch { json = { raw: text }; }
@@ -115,10 +117,16 @@ async function main() {
   }
 
   if (group === "configure") {
-    if (!opts.url || !opts.token) fail("configure needs --url and --token");
-    mkdirSync(CONFIG_DIR, { recursive: true });
-    writeFileSync(CONFIG_PATH, JSON.stringify({ url: opts.url, token: opts.token }, null, 2), { mode: 0o600 });
-    const me = await request({ url: opts.url, token: opts.token }, "GET", "/me");
+    const token = opts.token && opts.token !== true ? String(opts.token) : process.env.READING_APP_TOKEN;
+    if (!opts.url || !token) fail("configure needs --url and --token (or READING_APP_TOKEN in the environment)");
+    // The config holds the token: keep the folder and the file readable by this user only.
+    mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
+    if (!process.env.READING_APP_CONFIG_DIR) {
+      try { chmodSync(CONFIG_DIR, 0o700); } catch { /* leave it as it is */ }
+    }
+    writeFileSync(CONFIG_PATH, JSON.stringify({ url: opts.url, token }, null, 2), { mode: 0o600 });
+    chmodSync(CONFIG_PATH, 0o600); // mode above only applies when the file is new
+    const me = await request({ url: opts.url, token }, "GET", "/me");
     return out({ ok: true, configPath: CONFIG_PATH, timeZone: me.timeZone, scopes: me.scopes }, opts);
   }
 
