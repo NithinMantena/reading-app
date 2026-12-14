@@ -25,7 +25,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Check secrets
         id: check
         env:
@@ -38,16 +38,17 @@ jobs:
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         if: steps.check.outputs.configured == 'true'
         with:
-          version: latest
+          version: 3.6.0
       - name: Link project
         if: steps.check.outputs.configured == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: supabase link --project-ref "$PROJECT_REF"
       - name: Push migrations
         if: steps.check.outputs.configured == 'true'
         env:
@@ -58,10 +59,13 @@ jobs:
         if: steps.check.outputs.configured == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
         run: |
-          supabase secrets set --yes --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" \
-            APP_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}" \
-            OWNER_GITHUB_LOGIN="${{ github.repository_owner }}"
+          supabase secrets set --yes --project-ref "$PROJECT_REF" \
+            APP_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}" \
+            OWNER_GITHUB_LOGIN="$REPO_OWNER"
       - name: Forward provider secrets that are present
         if: steps.check.outputs.configured == 'true'
         env:
@@ -72,6 +76,7 @@ jobs:
           EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
           BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
           OPENALEX_MAILTO: ${{ secrets.OPENALEX_MAILTO }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: |
           args=()
           [ -n "$ANTHROPIC_API_KEY" ] && args+=("ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY")
@@ -81,7 +86,7 @@ jobs:
           [ -n "$BRAVE_API_KEY" ] && args+=("BRAVE_API_KEY=$BRAVE_API_KEY")
           [ -n "$OPENALEX_MAILTO" ] && args+=("OPENALEX_MAILTO=$OPENALEX_MAILTO")
           if [ ${#args[@]} -gt 0 ]; then
-            supabase secrets set --yes --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" "${args[@]}"
+            supabase secrets set --yes --project-ref "$PROJECT_REF" "${args[@]}"
             echo "Forwarded ${#args[@]} provider secret(s)."
           else
             echo "::notice::No provider secrets set; add model keys in the app (Preferences → AI models)."
@@ -90,6 +95,7 @@ jobs:
         if: steps.check.outputs.configured == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: |
-          supabase functions deploy api --yes --no-verify-jwt --use-api --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
-          supabase functions deploy worker --yes --no-verify-jwt --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          supabase functions deploy api --yes --no-verify-jwt --use-api --project-ref "$PROJECT_REF"
+          supabase functions deploy worker --yes --no-verify-jwt --project-ref "$PROJECT_REF"
