@@ -12,6 +12,7 @@ import { useBookPalettes, useBookWorld, Wash } from "../components/Wash";
 import { ALLTIME_AVOID, BANDS, companionWorld, spreadMotifs, spreadWorlds, worldVars } from "../lib/color";
 import { byline, favouritesOfYear, allTimeFavourites, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, pickLead, pluralise, reviewedBooks, reviewPath, starterQuestions, type LeadPick } from "../lib/books";
 import { cameoRequest } from "../mini/gate";
+import { forgo, reserve } from "../mini/presence";
 import { useReviewDesign } from "../reviews";
 import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
@@ -258,6 +259,8 @@ function Features({ id, tone, eyebrow, title, books, now, more, worlds = false }
 
 /** The quiet running list, with anything new at the top marked by hand. */
 function Recent({ books, rest, total, now }: { books: PublicBook[]; rest: PublicBook[]; total: number; now: number }) {
+  // Whether Mini Nithin will hold up the last book; read once, so the room kept for him never moves.
+  const [held] = useState(() => cameoRequest() !== null);
   if (!books.length && !rest.length) return null;
   const fresh = books.filter((b) => isBookArrival(b, now));
   return (
@@ -276,7 +279,7 @@ function Recent({ books, rest, total, now }: { books: PublicBook[]; rest: Public
       {rest.length > 0 && (
         <Reveal kind="fade" className="nn-shelfrun">
           <p className="nn-shelfrun__label">Further along the shelf</p>
-          <Spines books={rest} label="More finished books" />
+          <Spines books={rest} label="More finished books" holder={held ? <LazyMini load={loadShelf} /> : undefined} />
         </Reveal>
       )}
     </section>
@@ -369,10 +372,13 @@ function AskInvite({ site }: { site: PublicSite }) {
 }
 
 /** He is decoration: if anything about him fails, the page carries on without him. */
-class CameoGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+class CameoGuard extends Component<{ children: ReactNode; onFail?: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail?.();
   }
   render() {
     return this.state.failed ? null : this.props.children;
@@ -380,36 +386,45 @@ class CameoGuard extends Component<{ children: ReactNode }, { failed: boolean }>
 }
 
 /**
- * Mini Nithin's entrance (see mini/HomeCameo.tsx). Fetched on the side after the page has painted,
- * and only when mini/gate.ts says he should appear, so the first load is no heavier for him.
+ * One of Mini Nithin's places, fetched on the side after the page has painted, and only when
+ * mini/gate.ts says he should appear, so the first load is no heavier for him.
  */
-function Cameo() {
+function LazyMini({ load, rank }: { load: () => Promise<{ default: ComponentType }>; rank?: number }) {
   const [Part, setPart] = useState<ComponentType | null>(null);
   useEffect(() => {
     if (!cameoRequest()) return;
+    // Keep his place while the code loads, so that no lesser place shows him in the meantime.
+    if (rank !== undefined) reserve(rank);
     let alive = true;
     const timer = window.setTimeout(() => {
-      import("../mini/HomeCameo").then(
+      load().then(
         (m) => {
           if (alive) setPart(() => m.default);
         },
         () => {
-          // A missing chunk only costs the cameo.
+          // A missing chunk only costs him this place.
+          if (rank !== undefined) forgo(rank);
         },
       );
     }, 300);
     return () => {
       alive = false;
       window.clearTimeout(timer);
+      if (rank !== undefined) forgo(rank);
     };
-  }, []);
+  }, [load, rank]);
   if (!Part) return null;
   return (
-    <CameoGuard>
+    <CameoGuard onFail={rank === undefined ? undefined : () => forgo(rank)}>
       <Part />
     </CameoGuard>
   );
 }
+
+/** His entrance at the top of the page (mini/HomeCameo.tsx). */
+const loadCameo = () => import("../mini/HomeCameo");
+/** Holding up the last book on the shelf (mini/ShelfSpot.tsx). */
+const loadShelf = () => import("../mini/ShelfSpot");
 
 export default function Home({ site }: { site: PublicSite }) {
   const { now } = useSiteState();
@@ -455,7 +470,7 @@ export default function Home({ site }: { site: PublicSite }) {
       <JournalTeaser site={site} />
       <Stats stats={site.stats} />
       {site.ai_enabled && <AskInvite site={site} />}
-      <Cameo />
+      <LazyMini load={loadCameo} rank={0} />
     </>
   );
 }

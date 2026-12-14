@@ -152,10 +152,14 @@ export function BookRow({ book, arrival = false, showTopics = false, reveal = tr
  * The quietest form: books as spines on a shelf, each a link. Width, height and colour come from
  * the title, so the shelf looks like a real, uneven row and never changes between visits.
  */
-export function Spines({ books, label }: { books: readonly PublicBook[]; label: string }) {
+/**
+ * A row of spines on a shelf board. `holder`, when given, is drawn beside the last book, which then
+ * keeps room to its right (Mini Nithin holds it up; see mini/ShelfSpot.tsx).
+ */
+export function Spines({ books, label, holder }: { books: readonly PublicBook[]; label: string; holder?: ReactNode }) {
   if (!books.length) return null;
   return (
-    <div className="nn-spines">
+    <div className={holder ? "nn-spines nn-spines--held" : "nn-spines"}>
       <ul className="nn-spines__row" aria-label={label}>
         {books.map((b, i) => {
           const pal = paletteFromSeed(b.title);
@@ -180,6 +184,11 @@ export function Spines({ books, label }: { books: readonly PublicBook[]; label: 
                   </span>
                 )}
               </TLink>
+              {holder && i === books.length - 1 && (
+                <span className="nn-spine__holder" aria-hidden="true">
+                  {holder}
+                </span>
+              )}
             </li>
           );
         })}
