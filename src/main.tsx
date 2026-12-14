@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import PublicApp from "./public/PublicApp";
+import Decoy, { DECOY_PATHS } from "./public/pages/Decoy";
 import { watchForStaleDeploy } from "./lib/staleDeploy";
 
 watchForStaleDeploy();
@@ -49,6 +50,10 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         />
         {(["library", "queue", "discover", "preferences"] as const).map((s) => (
           <Route key={s} path={`/${s}/*`} element={<LegacyRedirect section={s} />} />
+        ))}
+        {/* Joke pages for scanners poking at admin and config paths; no network, no tracking. */}
+        {DECOY_PATHS.map((p) => (
+          <Route key={p} path={`${p}/*`} element={<Decoy />} />
         ))}
 
         <Route path="/*" element={<Root />} />
