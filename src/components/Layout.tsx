@@ -1,6 +1,7 @@
 import { NavLink, Link, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { publicHome } from "../desk/publicLinks";
+import { Logo } from "../public/components/Logo";
 
 // The desk has two halves: managing my own reading, and running the public site.
 const mine = [
@@ -35,7 +36,7 @@ export function Layout() {
       <header className="app-header">
         <div className="inner">
           <Link to="/desk" className="brand" aria-label="Desk home">
-            <span aria-hidden>📖</span> Desk
+            <Logo size={26} /> Desk
           </Link>
           <div className="user-menu">
             {avatar && <img className="avatar" src={avatar} alt="" />}
