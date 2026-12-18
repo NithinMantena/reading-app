@@ -19,7 +19,9 @@
 }
 .nn-revcard__link {
   display: grid;
-  grid-template-columns: clamp(92px, 22vw, 150px) minmax(0, 1fr);
+  /* Two cards share a row from 641px: the cover grows with the page, not ahead of it, so the
+     text beside it keeps room for a title on a tablet. */
+  grid-template-columns: clamp(92px, 13vw, 150px) minmax(0, 1fr);
   gap: clamp(16px, 3vw, 32px);
   align-items: center;
   height: 100%;
@@ -61,6 +63,7 @@
   margin-bottom: 2px;
 }
 .nn-revcard__title {
+  overflow-wrap: break-word;
   font-family: var(--serif);
   font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2.1rem);
   font-weight: 500;

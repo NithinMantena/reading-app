@@ -345,6 +345,20 @@ body:has(.nn) {
   }
 }
 
+/* Just past the phone layout the full name is back beside five links; tighten them a little. */
+@media (min-width: 641px) and (max-width: 720px) {
+  .nn-nav {
+    gap: 2px;
+  }
+  .nn-nav__link {
+    padding: 0 7px;
+  }
+  .nn-nav__link::after {
+    left: 7px;
+    right: 7px;
+  }
+}
+
 /* ---------- Footer ---------- */
 
 .nn-footer {
