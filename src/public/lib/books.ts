@@ -83,6 +83,15 @@ export function isPlaceholderReview(book: Pick<PublicBook, "review_placeholder">
   return book.review_placeholder === true;
 }
 
+/**
+ * A review in his own words: published and not a labelled stand-in. Only these are presented as
+ * reviews (spotlight, cards, "Read the review", the "Reviewed only" filter). A placeholder still
+ * has its review page, reached from the book's own page.
+ */
+export function hasWrittenReview(book: Pick<PublicBook, "review" | "review_headline" | "review_placeholder">): boolean {
+  return hasReview(book) && !isPlaceholderReview(book);
+}
+
 const DAY = 86_400_000;
 
 /**
@@ -147,7 +156,7 @@ export function filterBooks(books: readonly PublicBook[], f: ShelfFilter): Publi
   return books.filter((b) => {
     if (f.topic && !b.topics.includes(f.topic)) return false;
     if (f.minRating !== null && (b.rating === null || b.rating < f.minRating)) return false;
-    if (f.reviewedOnly && !hasReview(b)) return false;
+    if (f.reviewedOnly && !hasWrittenReview(b)) return false;
     if (f.year === "earlier" && b.finished_year !== null) return false;
     if (typeof f.year === "number" && b.finished_year !== f.year) return false;
     if (f.q && !matchesQuery(b, f.q)) return false;
@@ -222,15 +231,20 @@ export const FEATURE_RATING = 9;
 
 export type FeatureTier = "reviewed" | "favorite" | "top" | null;
 
-/** Why a book earns emphasis: a published review first, then a favourite, then a rating of nine or more. */
-export function featureTier(book: Pick<PublicBook, "review" | "review_headline" | "favorite" | "rating">): FeatureTier {
-  if (hasReview(book)) return "reviewed";
+type TierFields = "review" | "review_headline" | "review_placeholder" | "favorite" | "rating";
+
+/**
+ * Why a book earns emphasis: a written review first, then a favourite, then a rating of nine or
+ * more. A placeholder review earns nothing: the book is judged as if it had no review yet.
+ */
+export function featureTier(book: Pick<PublicBook, TierFields>): FeatureTier {
+  if (hasWrittenReview(book)) return "reviewed";
   if (book.favorite) return "favorite";
   if (book.rating !== null && book.rating >= FEATURE_RATING) return "top";
   return null;
 }
 
-export function isFeatured(book: Pick<PublicBook, "review" | "review_headline" | "favorite" | "rating">): boolean {
+export function isFeatured(book: Pick<PublicBook, TierFields>): boolean {
   return featureTier(book) !== null;
 }
 
@@ -251,7 +265,7 @@ export function featuredBooks(books: readonly PublicBook[]): PublicBook[] {
 }
 
 /** Splits a list into the books that get emphasis and the quiet rest, each in its original order. */
-export function splitFeatured<T extends Pick<PublicBook, "review" | "review_headline" | "favorite" | "rating">>(books: readonly T[]): { featured: T[]; quiet: T[] } {
+export function splitFeatured<T extends Pick<PublicBook, TierFields>>(books: readonly T[]): { featured: T[]; quiet: T[] } {
   const featured: T[] = [];
   const quiet: T[] = [];
   for (const b of books) (isFeatured(b) ? featured : quiet).push(b);
@@ -416,6 +430,43 @@ export function reviewedBooks(site: Pick<PublicSite, "finished" | "reading_now">
     .filter((x) => hasReview(x.book))
     .sort((a, b) => Number(isPlaceholderReview(a.book)) - Number(isPlaceholderReview(b.book)) || time(b.book.review_published_at) - time(a.book.review_published_at) || a.i - b.i)
     .map((x) => x.book);
+}
+
+/**
+ * The reviews he has written, newest first: what the home page spotlights and the Reviews page
+ * leads with. Labelled placeholders are left out (see `reviewsInProgress`).
+ */
+export function writtenReviews(site: Pick<PublicSite, "finished" | "reading_now">): PublicBook[] {
+  return reviewedBooks(site).filter((b) => !isPlaceholderReview(b));
+}
+
+/** Review pages whose text is still a labelled placeholder, newest first. */
+export function reviewsInProgress(site: Pick<PublicSite, "finished" | "reading_now">): PublicBook[] {
+  return reviewedBooks(site).filter(isPlaceholderReview);
+}
+
+export interface ShelfStat {
+  value: string;
+  label: string;
+}
+
+/**
+ * The home page's row of numbers, from the payload only. Four when there is enough to say, so the
+ * row stays balanced: books finished, finished this year, then (as available) the average rating
+ * the server chooses to publish, reviews written, books in progress and the most-read topic.
+ * No average is worked out here: ratings under 8 are not public, so one would mislead.
+ */
+export function shelfStats(site: Pick<PublicSite, "stats" | "finished" | "reading_now">, max = 4): ShelfStat[] {
+  const { stats } = site;
+  const out: ShelfStat[] = [];
+  if (stats.finished_count > 0) out.push({ value: String(stats.finished_count), label: stats.first_year ? `books finished since ${stats.first_year}` : "books finished" });
+  if (stats.finished_this_year > 0) out.push({ value: String(stats.finished_this_year), label: "finished this year" });
+  if (stats.average_rating !== null) out.push({ value: formatRating(stats.average_rating), label: "average rating, out of 10" });
+  if (stats.reviews_count > 0) out.push({ value: String(stats.reviews_count), label: stats.reviews_count === 1 ? "review written" : "reviews written" });
+  if (site.reading_now.length > 0) out.push({ value: String(site.reading_now.length), label: site.reading_now.length === 1 ? "book in progress" : "books in progress" });
+  const top = topicsInUse(site.finished)[0];
+  if (top && top.count > 1) out.push({ value: String(top.count), label: `books on ${top.topic.toLowerCase()}, the most-read topic` });
+  return out.slice(0, max);
 }
 
 function byRatingThenFavourite(a: PublicBook, b: PublicBook): number {

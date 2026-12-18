@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BookTile } from "../components/BookTile";
 import { BookRow } from "../components/Editorial";
-import { filterBooks, groupByYear, hasReview, isBookArrival, isFiltered, NO_FILTER, parseShelfFilter, pluralise, shelfFilterQuery, splitFeatured, topicsInUse, type ShelfFilter } from "../lib/books";
+import { filterBooks, groupByYear, hasWrittenReview, isBookArrival, isFiltered, NO_FILTER, parseShelfFilter, pluralise, shelfFilterQuery, splitFeatured, topicsInUse, type ShelfFilter } from "../lib/books";
 import { useSiteState, useTitle } from "../site";
 import type { PublicSite } from "../types";
 
@@ -23,7 +23,7 @@ export default function Shelf({ site }: { site: PublicSite }) {
   const filter = useMemo(() => parseShelfFilter(params), [params]);
   const topics = useMemo(() => topicsInUse(site.finished), [site]);
   const years = useMemo(() => groupByYear(site.finished).map((g) => ({ year: g.year, count: g.books.length })), [site]);
-  const anyReviewed = useMemo(() => site.finished.some(hasReview), [site]);
+  const anyReviewed = useMemo(() => site.finished.some(hasWrittenReview), [site]);
   const ratingSteps = useMemo(() => RATING_STEPS.filter((r) => site.finished.some((b) => b.rating !== null && b.rating >= r)), [site]);
   const shown = useMemo(() => filterBooks(site.finished, filter), [site, filter]);
   const groups = useMemo(() => groupByYear(shown), [shown]);

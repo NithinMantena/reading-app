@@ -1,7 +1,7 @@
 // The editorial pieces: loud cards for the books that earn emphasis, quiet rows and spines for
 // the rest, and the "pulled off the shelf" entrance for new arrivals.
 import type { CSSProperties, ReactNode } from "react";
-import { byline, clip, featureTier, formatDate, hasReview, reviewPath, type FeatureTier } from "../lib/books";
+import { byline, clip, featureTier, formatDate, hasWrittenReview, reviewPath, type FeatureTier } from "../lib/books";
 import { hashString, paletteFromSeed } from "../lib/color";
 import type { PublicBook } from "../types";
 import { Arrow, NewMark } from "./Bits";
@@ -80,11 +80,13 @@ interface FeatureCardProps {
 /** An emphasised book: large cover, title, why it is here, rating. The whole card is one link. */
 export function FeatureCard({ book, large = false, arrival = false, lean = 0, world = null, panel = false }: FeatureCardProps) {
   const authors = byline(book.authors);
+  // A placeholder review is not his review yet: such a card opens the book, like any other.
+  const reviewed = hasWrittenReview(book);
   const finished = formatDate(book.finished_on, "month") ?? (book.finished_year ? String(book.finished_year) : null);
   return (
     <Reveal as="li" className={`nn-feature${large ? " nn-feature--large" : ""}${arrival ? " is-arrival" : ""}${world ? ` nn-feature--world nn-world--m${world.motif}` : ""}${panel ? " nn-feature--panel nn-deep" : ""}`} style={{ ...world?.style, "--lean": `${lean}deg` } as CSSProperties}>
       {/* The card's promise is "Read the review", so a reviewed book opens on its review page. */}
-      <TLink to={hasReview(book) ? reviewPath(book.slug) : `/books/${book.slug}`} morph className="nn-feature__link">
+      <TLink to={reviewed ? reviewPath(book.slug) : `/books/${book.slug}`} morph className="nn-feature__link">
         <span className="nn-feature__cover" data-depth="">
           {arrival ? (
             <ShelfPull book={book}>
@@ -101,12 +103,12 @@ export function FeatureCard({ book, large = false, arrival = false, lean = 0, wo
           </span>
           <span className="nn-feature__title">{book.title}</span>
           {authors && <span className="nn-feature__author">{authors}</span>}
-          {book.review_headline && <span className="nn-feature__headline">{book.review_headline}</span>}
-          {large && !hasReview(book) && <AboutBlurb text={book.description} max={200} />}
+          {reviewed && book.review_headline && <span className="nn-feature__headline">{book.review_headline}</span>}
+          {large && !reviewed && <AboutBlurb text={book.description} max={200} />}
           <span className="nn-feature__foot">
             {book.rating !== null && <RatingPips value={book.rating} />}
             <span className="nn-feature__go">
-              {hasReview(book) ? "Read the review" : "Open"}
+              {reviewed ? "Read the review" : "Open"}
               <Arrow />
             </span>
           </span>

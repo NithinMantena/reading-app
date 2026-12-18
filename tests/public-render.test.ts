@@ -248,4 +248,26 @@ describe("reviews are easy to find", () => {
     const html = render("/books/chip-war/review");
     expect(html).toMatch(/is-active" aria-current="page" href="\/reviews"/);
   });
+  it("links the journal in the footer only when the header does", () => {
+    const footer = (html: string) => html.slice(html.indexOf('<footer class="nn-footer"'));
+    const header = (html: string) => html.slice(html.indexOf('<header class="nn-header'), html.indexOf("</header>"));
+    const withNotes = render("/");
+    expect(header(withNotes)).toContain('href="/journal"');
+    expect(footer(withNotes)).toContain('href="/journal"');
+    const noNotes = render("/", { ...FIXTURE, journal: [] });
+    expect(header(noNotes)).not.toContain('href="/journal"');
+    expect(footer(noNotes)).not.toContain('href="/journal"');
+    // The journal page itself still shows where you are.
+    expect(header(render("/journal", { ...FIXTURE, journal: [] }))).toContain('href="/journal"');
+  });
+
+  it("sets the shelf in numbers as one even row from the payload", () => {
+    // As the live payload is today: no average (ratings under 8 are private) and no written review.
+    const html = render("/", { ...FIXTURE, stats: { ...FIXTURE.stats, average_rating: null, reviews_count: 0 } });
+    const row = html.slice(html.indexOf('id="nn-stats"'), html.indexOf("</section>", html.indexOf('id="nn-stats"')));
+    expect(row).toMatch(/class="[^"]*nn-stats nn-stats--4/);
+    expect(row.match(/class="nn-stats__item"/g)).toHaveLength(4);
+    expect(row).toContain("books in progress");
+    expect(row).not.toContain("average rating");
+  });
 });
