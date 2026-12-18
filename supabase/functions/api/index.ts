@@ -110,6 +110,7 @@ route("DELETE", "/v1/journal/:id", "admin", journal.remove);
 // "Rank my books": private to the owner; the public routes never read it.
 route("GET", "/v1/book-ranking", "read", ranking.get);
 route("PUT", "/v1/book-ranking", "library:write", ranking.put);
+route("GET", "/v1/book-ranking/waiting", "read", ranking.waiting);
 route("GET", "/v1/book-ranking/scores", "read", rankScores.get);
 route("POST", "/v1/book-ranking/scores/apply", "admin", rankScores.apply);
 route("POST", "/v1/book-ranking/place", "library:write", rankPlace.place);

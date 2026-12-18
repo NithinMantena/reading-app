@@ -7,8 +7,9 @@
 import type { Ctx } from "../../_shared/auth.ts";
 import type { Handler } from "../index.ts";
 import { ApiError } from "../../_shared/http.ts";
-import { fromPgError, selectAll } from "../../_shared/db.ts";
+import { appLink, fromPgError, selectAll } from "../../_shared/db.ts";
 import { bad, isUuid, optVersion } from "../../_shared/validate.ts";
+import { rankTodo, type WaitingBook } from "../../_shared/ranking.ts";
 import { parseScoring, rankedOf, scoreNewlyPlaced, type Scoring } from "./rankScores.ts";
 
 export const MAX_STATE_BYTES = 900_000;
@@ -94,6 +95,34 @@ export const get: Handler = async (ctx) => {
   const pool = poolOf(library);
   if (!res.data) return { status: 200, body: { state: null, version: null, pool } };
   return { status: 200, body: { ...res.data, pool } };
+};
+
+/**
+ * GET /v1/book-ranking/waiting: the desk's "To do" list. Finished books that have no place in
+ * the ranking yet (newly finished, or queued in the desk), newest finish first, with what the
+ * list shows. Reads only the ranked ids of the saved ranking, not its history, so it is cheap
+ * enough for the nav badge on every desk page.
+ */
+export const waiting: Handler = async (ctx) => {
+  const [res, library] = await Promise.all([
+    ctx.db.from("book_rankings").select("ranked:state->ranked").eq("owner_id", ctx.ownerId).maybeSingle(),
+    loadLibrary(ctx),
+  ]);
+  if (res.error) throw fromPgError(res.error);
+  const pool = poolOf(library);
+  const ranked = res.data ? idList(res.data.ranked) : null;
+  const placed = new Set(ranked ?? []);
+  const ids = ranked === null ? [] : pool.filter((id) => !placed.has(id));
+  const books = new Map<string, WaitingBook>();
+  // 200 ids at a time: the ids go in the request URL, which has a length limit.
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await ctx.db.from("books_with_latest_session")
+      .select("id, title, authors, cover_url, finished_on, finished_precision").eq("owner_id", ctx.ownerId).in("id", ids.slice(i, i + 200));
+    if (error) throw fromPgError(error);
+    for (const b of (data ?? []) as WaitingBook[]) books.set(b.id, { ...b, authors: b.authors ?? [] });
+  }
+  const todo = rankTodo(ranked, pool, books);
+  return { status: 200, body: { ...todo, waiting: todo.waiting.map((b) => ({ ...b, rank_link: appLink(`/desk/rank?book=${b.id}`) })) } };
 };
 
 /**

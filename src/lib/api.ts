@@ -2,9 +2,13 @@
 // OpenClaw bot share one set of business rules.
 import { API_BASE, SUPABASE_URL, supabase } from "./supabase";
 import { fetchAllPages } from "./paging";
+import type { RankTodo, WaitingBook } from "@shared/ranking";
 import type {
   AiUsage, Book, BookRankingRow, RankScoresResponse, DeskAskAnswer, FeedbackEvent, JournalEntry, PublicProfileSettings, GenerationConfig, IntegrationToken, Job, JobDetail, ModelSettings, ModelSettingsUpdate, Paged, Reading, ReadingSession, Settings, Shelf, Batch, BookLookup,
 } from "./types";
+
+/** GET /v1/book-ranking/waiting: each waiting book also carries its "Rank it" link. */
+export type RankTodoResponse = Omit<RankTodo, "waiting"> & { waiting: (WaitingBook & { rank_link?: string })[] };
 
 export class ApiClientError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) {
@@ -77,6 +81,8 @@ export const api = {
     get: () => call<BookRankingRow | { state: null; version: null; pool?: string[] }>("GET", "/book-ranking"),
     put: (body: { state: unknown; version?: number | null }) =>
       call<BookRankingRow>("PUT", "/book-ranking", { state: body.state, version: body.version ?? undefined }),
+    /** Finished books with no place in the ranking yet: the desk's "To do" list. */
+    waiting: () => call<RankTodoResponse>("GET", "/book-ranking/waiting"),
     scores: () => call<RankScoresResponse>("GET", "/book-ranking/scores"),
     applyScores: (body: { counts: number[]; ranking_version: number }) =>
       call<{ changed: number; applied_at: string; batch_id: string }>("POST", "/book-ranking/scores/apply", body),

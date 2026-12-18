@@ -3,6 +3,7 @@
 // in book_rankings and never sent to the public site. Ratings stay hidden while comparing so
 // they can't sway the choices, and a rating only changes when the owner presses a button.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiClientError } from "../lib/api";
 import type { Book, BookRankingRow } from "../lib/types";
 import { useQuery, invalidate } from "../lib/cache";
@@ -10,28 +11,29 @@ import { queries } from "../lib/queries";
 import { isComplete as listIsComplete } from "../lib/paging";
 import { useToast } from "../components/Toast";
 import { Empty, LoadError } from "../components/ui";
-import { authorsText } from "../lib/format";
+import { authorsText, fmtDate } from "../lib/format";
+import type { DatePrecision } from "../lib/types";
 import {
   canUndo, choose, currentPair, estimateLeft, estimateTotal, isComplete, move, newRanking, parseRankState, progress,
   skip, syncPool, totalBooks, undo, type RankState,
 } from "./ranking";
 import { fmt } from "./rankConsistency";
 import { RankScoreBoard } from "./RankScores";
+import { focusFor, markRanked, rankPool, RANK_TODO_KEY } from "./rankTodo";
+
+export { rankPool };
 
 const nowIso = () => new Date().toISOString();
-
-/** Finished, not archived: the books being ranked. */
-export function rankPool(books: Book[]): string[] {
-  return books.filter((b) => b.library_status === "finished" && !b.archived_at).map((b) => b.id);
-}
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 /** Load the saved ranking and save every change, one request at a time, latest state wins. */
-function useRankingStore(onScored: (scored: { id: string; score: number }[]) => void) {
+function useRankingStore(onScored: (scored: { id: string; score: number }[]) => void, onSaved?: (state: RankState) => void) {
   const toast = useToast();
   const scoredRef = useRef(onScored);
   scoredRef.current = onScored;
+  const savedRef = useRef(onSaved);
+  savedRef.current = onSaved;
   const toastRef = useRef(toast);
   toastRef.current = toast;
   const [state, setState] = useState<RankState | null>(null);
@@ -74,6 +76,7 @@ function useRankingStore(onScored: (scored: { id: string; score: number }[]) => 
           version.current = row.version;
           dropReloads.current = 0;
           if (row.scored?.length) scoredRef.current(row.scored);
+          savedRef.current?.(s);
           if (!latest.current) setSaveStatus("saved");
         } catch (e) {
           if (e instanceof ApiClientError && e.code === "ranking_drops_books" && dropReloads.current < 2) {
@@ -177,15 +180,30 @@ export function RankBooks() {
   const listPool = useMemo(() => rankPool(books), [books]);
   const bookTitles = useRef(byId);
   bookTitles.current = byId;
+  // Books in the ranking at its last save, to notice when one gets its place.
+  const savedRanked = useRef<number | null>(null);
   const store = useRankingStore((scored) => {
     const names = scored.map((x) => `${bookTitles.current.get(x.id)?.title ?? "A new book"} is now ${fmt(x.score)}`);
     toast.notify(`Scored from your ranking: ${names.join("; ")}`);
     invalidate("books");
     void booksQuery.refresh();
+  }, (saved) => {
+    // A book got its place (or the ranking was started): the to-do list and badge change.
+    if (saved.ranked.length !== savedRanked.current) {
+      savedRanked.current = saved.ranked.length;
+      invalidate(RANK_TODO_KEY);
+    }
   });
   const { state, commit } = store;
   const [fresh, setFresh] = useState(false);
   const [joined, setJoined] = useState(0);
+  // "Rank it" from the to-do list: /desk/rank?book=<id> puts that book up for placing now.
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get("book");
+  const [notice, setNotice] = useState<string | null>(null);
+  // The book that was being placed, to say where it landed once it is placed.
+  const [placed, setPlaced] = useState<string | null>(null);
+  const placing = useRef<string | null>(null);
 
   // Which books belong in the ranking: the server's list, read from the whole library with
   // the ranking itself. Only against an older server that doesn't send one, fall back to the
@@ -203,6 +221,32 @@ export function RankBooks() {
       commit(next);
     }
   }, [store.loaded, state, pool, commit]);
+
+  useEffect(() => {
+    if (!wanted || !store.loaded) return;
+    const result = focusFor(state, pool, wanted, nowIso());
+    if (result.kind === "wait") return;
+    const title = byId.get(wanted)?.title ?? "That book";
+    if (result.kind === "focus") commit(result.state);
+    if (result.kind === "ranked") setNotice(`“${title}” already has its place: #${result.rank} of ${result.of}. Drag it in the list below to move it.`);
+    else if (result.kind === "not_rankable") setNotice(`“${title}” isn’t a finished book in your library any more, so there is nothing to rank.`);
+    else setNotice(null);
+    setParams((p) => { p.delete("book"); return p; }, { replace: true });
+  }, [wanted, store.loaded, state, pool, commit, byId, setParams]);
+
+  useEffect(() => {
+    if (store.loaded && savedRanked.current === null) savedRanked.current = state?.ranked.length ?? -1;
+  }, [store.loaded, state]);
+
+  // Keep the to-do list in step on this device, and notice when the book being placed lands.
+  useEffect(() => {
+    if (!state) return;
+    markRanked(state.ranked);
+    const was = placing.current;
+    if (was && state.ranked.includes(was)) setPlaced(was);
+    else if (placed && !state.ranked.includes(placed)) setPlaced(null);
+    placing.current = state.current?.id ?? null;
+  }, [state, placed]);
 
   const pair = state ? currentPair(state) : null;
   const stateRef = useRef(state);
@@ -241,6 +285,24 @@ export function RankBooks() {
   };
 
   const complete = state ? isComplete(state) : false;
+  const placedAt = placed && state ? state.ranked.indexOf(placed) : -1;
+  const left = state ? state.pending.length + (state.current ? 1 : 0) : 0;
+  const placedNote = state && placed && placedAt >= 0 ? (
+    <div className="rank-placed" role="status">
+      <span><span aria-hidden="true">✓ </span><b>{byId.get(placed)?.title ?? "The book"}</b> is placed: #{placedAt + 1} of {state.ranked.length}.</span>
+      <span>{left > 0 ? `${left} more ${left === 1 ? "book is" : "books are"} waiting to be ranked.` : "Every finished book has its place."}</span>
+      <Link to="/desk">Back to Today</Link>
+    </div>
+  ) : null;
+  // Once most books have their place, say which one is being placed now (the to-do list's book).
+  const currentBook = state?.current ? byId.get(state.current.id) : undefined;
+  const placingNote = state && currentBook && state.ranked.length > state.pending.length + 1 ? (
+    <p className="small rank-placing">
+      Placing <b>{currentBook.title}</b>
+      {currentBook.finished_on ? ` · finished ${fmtDate(currentBook.finished_on, (currentBook.finished_precision as DatePrecision | null | undefined) ?? "day")}` : ""}
+      {state.pending.length > 0 ? ` · ${state.pending.length} more waiting after it` : ""}
+    </p>
+  ) : null;
 
   const saveNote = store.saveStatus === "error" ? (
     <span className="small rank-save error">Not saved yet. <button type="button" className="btn ghost sm" onClick={store.retry}>Try again</button></span>
@@ -259,6 +321,8 @@ export function RankBooks() {
         </div>
       </div>
 
+      {notice && <p className="small rank-note" role="status">{notice}</p>}
+      {placedNote}
       {store.loadError ? (
         <div className="card">
           <p>Couldn’t load your ranking: {store.loadError}</p>
@@ -285,7 +349,8 @@ export function RankBooks() {
         )
       ) : pair ? (
         <>
-          {joined > 0 && <p className="small rank-note">{joined} newly finished {joined === 1 ? "book is" : "books are"} being placed into your ranking. Only {joined === 1 ? "it gets" : "they get"} compared.</p>}
+          {joined > 0 && !placedNote && <p className="small rank-note">{joined} newly finished {joined === 1 ? "book is" : "books are"} being placed into your ranking. Only {joined === 1 ? "it gets" : "they get"} compared.</p>}
+          {placingNote}
           <RankPair
             leftBook={byId.get(pair.left)} rightBook={byId.get(pair.right)}
             placed={state.ranked.length} total={totalBooks(state)} choicesLeft={estimateLeft(state)} done={state.choices}

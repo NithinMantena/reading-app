@@ -2,6 +2,7 @@ import { NavLink, Link, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { publicHome } from "../desk/publicLinks";
 import { Logo } from "../public/components/Logo";
+import { RankBadge } from "../desk/RankBadge";
 
 // The desk has two halves: managing my own reading, and running the public site.
 const mine = [
@@ -48,7 +49,7 @@ export function Layout() {
           <div className="nav-group" role="group" aria-labelledby="nav-mine">
             <span className="nav-label" id="nav-mine">My reading</span>
             <div className="nav">
-              {mine.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={cls}>{l.label}</NavLink>)}
+              {mine.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={cls}>{l.label}{l.to === "/desk/rank" && <RankBadge />}</NavLink>)}
             </div>
           </div>
           <div className="nav-group public" role="group" aria-labelledby="nav-public">
