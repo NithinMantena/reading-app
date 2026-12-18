@@ -19,7 +19,9 @@
 }
 .nn-revcard__link {
   display: grid;
-  grid-template-columns: clamp(92px, 22vw, 150px) minmax(0, 1fr);
+  /* Two cards share a row from 641px: the cover grows with the page, not ahead of it, so the
+     text beside it keeps room for a title on a tablet. */
+  grid-template-columns: clamp(92px, 13vw, 150px) minmax(0, 1fr);
   gap: clamp(16px, 3vw, 32px);
   align-items: center;
   height: 100%;
@@ -55,10 +57,13 @@
   gap: 6px;
   min-width: 0;
 }
+/* Full width of the text column, so the rating inside sizes to the card, not to its own content. */
 .nn-revcard__status {
+  align-self: stretch;
   margin-bottom: 2px;
 }
 .nn-revcard__title {
+  overflow-wrap: break-word;
   font-family: var(--serif);
   font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2.1rem);
   font-weight: 500;
@@ -105,6 +110,15 @@
     align-items: start;
   }
 }
+/* A small phone: a slimmer cover leaves the text column room for the rating and its scale. */
+@media (max-width: 400px) {
+  .nn-revcard__link,
+  .nn-revcard--large .nn-revcard__link {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 16px;
+  }
+}
 
 /* ---------- Reviews page ---------- */
 
@@ -146,4 +160,14 @@
 }
 .nn-band--quiet .nn-strip {
   --sw: clamp(52px, 14vw, 64px);
+}
+
+/* Review pages whose text is still a labelled placeholder: after his reviews, a step quieter. */
+.nn-revsoon {
+  margin-top: clamp(36px, 6vw, 64px);
+}
+.nn-revsoon__note {
+  max-width: 58ch;
+  margin: 6px 0 clamp(16px, 2.5vw, 24px);
+  color: var(--ink-3);
 }

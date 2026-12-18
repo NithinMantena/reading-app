@@ -2,14 +2,19 @@ import { useMemo } from "react";
 import { Arrow } from "../components/Bits";
 import { ReviewCard } from "../components/ReviewCard";
 import { TLink } from "../components/TLink";
-import { pluralise, reviewedBooks } from "../lib/books";
+import { pluralise, reviewsInProgress, writtenReviews } from "../lib/books";
 import { useTitle } from "../site";
 import type { PublicSite } from "../types";
 
-/** Every review on one page: the front door to the longer pieces. */
+/**
+ * Every review on one page: the front door to the longer pieces. His written reviews lead; review
+ * pages that still carry labelled placeholder text follow under a heading of their own, so a
+ * stand-in is never presented as a review.
+ */
 export default function Reviews({ site }: { site: PublicSite }) {
   useTitle("Reviews");
-  const books = useMemo(() => reviewedBooks(site), [site]);
+  const books = useMemo(() => writtenReviews(site), [site]);
+  const coming = useMemo(() => reviewsInProgress(site), [site]);
   const rated = site.finished.filter((b) => b.rating != null).length;
   const unreviewed = site.finished.length - books.filter((b) => b.status === "finished").length;
   return (
@@ -30,6 +35,20 @@ export default function Reviews({ site }: { site: PublicSite }) {
         </ul>
       ) : (
         <p className="nn-state__text">The first review is on its way.</p>
+      )}
+
+      {coming.length > 0 && (
+        <section className="nn-revsoon" aria-labelledby="nn-revsoon-title">
+          <h2 id="nn-revsoon-title" className="nn-h3">
+            {coming.length === 1 ? "A review on the way" : "Reviews on the way"}
+          </h2>
+          <p className="nn-revsoon__note">{coming.length === 1 ? "Its page is ready; the review itself is still to be written." : "Their pages are ready; the reviews themselves are still to be written."}</p>
+          <ul className="nn-revlist">
+            {coming.map((b, i) => (
+              <ReviewCard key={b.slug} book={b} index={i} />
+            ))}
+          </ul>
+        </section>
       )}
 
       <aside className="nn-revmore" aria-label="More on the shelf">

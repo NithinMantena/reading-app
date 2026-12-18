@@ -6,14 +6,20 @@ import { OwnerLink } from "./OwnerLink";
 import { useSiteState } from "../site";
 import { TLink } from "./TLink";
 
-/** SVG filter that roughens straight edges so fills read as ink on paper. Referenced from CSS. */
+/**
+ * SVG filter that turns a flat fill into a marker smear: the edges are roughened a little, and
+ * fine streaks along the stroke thin the ink the way a felt tip does. Referenced from CSS.
+ */
 function InkDefs() {
   return (
     <svg className="nn-defs" width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
         <filter id="nn-ink" x="-5%" y="-40%" width="110%" height="180%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035 0.6" numOctaves="2" seed="7" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.035 0.5" numOctaves="2" seed="7" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="rough" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.006 0.9" numOctaves="1" seed="11" result="grain" />
+          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.7 1.32" result="streaks" />
+          <feComposite in="rough" in2="streaks" operator="in" />
         </filter>
       </defs>
     </svg>
@@ -29,7 +35,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const first = useRef(true);
   const name = site?.profile.name || "Nithin's Nightstand";
   const ask = site?.ai_enabled ?? false;
-  // The journal joins the main nav once it has something in it; the footer always links to it.
+  // The journal is linked (header and footer alike) once it has something in it, and while it is open.
   const journal = !site || site.journal.length > 0 || pathname.startsWith("/journal");
 
   useEffect(() => (rootRef.current ? attachTilt(rootRef.current) : undefined), []);
@@ -62,7 +68,8 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <InkDefs />
-      <header className="nn-header">
+      {/* With the journal in it the nav is too long for a small phone beside the full name (base.css). */}
+      <header className={`nn-header${journal ? " nn-header--long" : ""}`}>
         <div className="nn-wrap nn-header__in">
           <TLink to="/" className="nn-brand" aria-label={`${name}, home`}>
             <Logo className="nn-brand__mark" size={26} />
@@ -95,7 +102,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <TLink to="/reviews">Reviews</TLink>
             <TLink to="/books">Books</TLink>
             <TLink to="/up-next">Up next</TLink>
-            <TLink to="/journal">Journal</TLink>
+            {journal && <TLink to="/journal">Journal</TLink>}
             {ask && <TLink to="/ask">Ask</TLink>}
             <Link to="/desk" className="nn-footer__desk">
               Desk

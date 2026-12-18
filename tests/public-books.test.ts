@@ -8,6 +8,7 @@ import {
   formatRating,
   groupByYear,
   hasReview,
+  hasWrittenReview,
   isNew,
   clip,
   featuredBooks,
@@ -25,15 +26,19 @@ import {
   parseShelfFilter,
   pickHero,
   resolveSlugs,
+  reviewedBooks,
+  reviewsInProgress,
   shelfFilterQuery,
+  shelfStats,
   starterQuestions,
   timesReadLabel,
   topicsInUse,
+  writtenReviews,
   type ShelfFilter,
 } from "../src/public/lib/books";
 import { deskHref, hasDeskSession } from "../src/public/lib/owner";
 import { FIXTURE } from "../src/public/fixture";
-import type { PublicBook } from "../src/public/types";
+import type { PublicBook, PublicSite } from "../src/public/types";
 
 function book(over: Partial<PublicBook>): PublicBook {
   return {
@@ -313,5 +318,69 @@ describe("ask helpers", () => {
     expect(tail).toHaveLength(6);
     expect(tail[0].content).toBe("turn 3");
     expect(lastTurns([{ role: "user", content: "x".repeat(2000) }])[0].content.length).toBe(1200);
+  });
+});
+
+describe("written reviews and placeholders", () => {
+  const written = book({ slug: "written", review: "His words", review_published_at: "2026-06-01T00:00:00Z", rating: 8 });
+  const placeholder = book({ slug: "placeholder", review: "Placeholder", review_headline: "A review page in progress", review_placeholder: true, review_published_at: "2026-12-11T00:00:00Z", rating: 8.5 });
+  const site = { finished: [placeholder, written], reading_now: [] };
+
+  it("tells his review from a labelled placeholder", () => {
+    expect(hasReview(placeholder)).toBe(true);
+    expect(hasWrittenReview(placeholder)).toBe(false);
+    expect(hasWrittenReview(written)).toBe(true);
+    expect(hasWrittenReview(book({}))).toBe(false);
+  });
+
+  it("puts only written reviews in the spotlight list, placeholders in their own", () => {
+    expect(reviewedBooks(site).map((b) => b.slug)).toEqual(["written", "placeholder"]);
+    expect(writtenReviews(site).map((b) => b.slug)).toEqual(["written"]);
+    expect(reviewsInProgress(site).map((b) => b.slug)).toEqual(["placeholder"]);
+    expect(writtenReviews({ finished: [placeholder], reading_now: [] })).toEqual([]);
+  });
+
+  it("gives a placeholder no review emphasis and keeps it out of the Reviewed only filter", () => {
+    expect(featureTier(placeholder)).toBeNull();
+    expect(featureTier({ ...placeholder, rating: 9 })).toBe("top");
+    expect(featureTier({ ...placeholder, favorite: true })).toBe("favorite");
+    expect(filterBooks([placeholder, written], { ...NO_FILTER, reviewedOnly: true }).map((b) => b.slug)).toEqual(["written"]);
+  });
+});
+
+describe("the home page's numbers", () => {
+  const stats = { finished_count: 65, finished_this_year: 12, average_rating: null, reviews_count: 0, first_year: 2023 };
+  const finished = [
+    book({ slug: "a", topics: ["Business", "History"] }),
+    book({ slug: "b", topics: ["Business"] }),
+    book({ slug: "c", topics: ["History"], rating: 9 }),
+    book({ slug: "d", topics: ["Business"], rating: 8 }),
+  ];
+  const reading = [book({ slug: "r1", status: "reading" }), book({ slug: "r2", status: "reading" })];
+  const site = (over: Partial<PublicSite> = {}) => ({ stats, finished, reading_now: reading, ...over }) as Pick<PublicSite, "stats" | "finished" | "reading_now">;
+
+  it("fills a balanced row of four from the payload", () => {
+    expect(shelfStats(site())).toEqual([
+      { value: "65", label: "books finished since 2023" },
+      { value: "12", label: "finished this year" },
+      { value: "2", label: "books in progress" },
+      { value: "3", label: "books on business, the most-read topic" },
+    ]);
+  });
+
+  it("never works out an average itself, but shows one the server publishes", () => {
+    expect(shelfStats(site()).some((s) => /average/.test(s.label))).toBe(false);
+    const withAvg = shelfStats(site({ stats: { ...stats, average_rating: 8.75, reviews_count: 2 } }));
+    expect(withAvg.map((s) => s.label)).toEqual(["books finished since 2023", "finished this year", "average rating, out of 10", "reviews written"]);
+    expect(withAvg[2].value).toBe("8.8");
+  });
+
+  it("skips what is empty and says one book plainly", () => {
+    const quiet = shelfStats(site({ stats: { ...stats, finished_this_year: 0, first_year: null }, reading_now: [reading[0]], finished: [finished[0]] }));
+    expect(quiet).toEqual([
+      { value: "65", label: "books finished" },
+      { value: "1", label: "book in progress" },
+    ]);
+    expect(shelfStats(site({ stats: { ...stats, finished_count: 0, finished_this_year: 0 }, finished: [], reading_now: [] }))).toEqual([]);
   });
 });

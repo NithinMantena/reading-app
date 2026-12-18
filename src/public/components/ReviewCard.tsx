@@ -27,7 +27,7 @@ export function ReviewCard({ book, large = false, index = 0 }: { book: PublicBoo
           {book.review_headline && <span className="nn-revcard__headline">{book.review_headline}</span>}
           {placeholder && <PlaceholderNotice compact className="nn-revcard__placeholder" />}
           <span className="nn-revcard__go">
-            Read the review
+            {placeholder ? "See the review page" : "Read the review"}
             <Arrow />
           </span>
           {book.rating !== null && <span className="nn-sr">Rated {formatRating(book.rating)} out of 10.</span>}

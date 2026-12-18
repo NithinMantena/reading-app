@@ -308,12 +308,28 @@ export function knownPalette(coverUrl: string | null): Palette | null | undefine
   return undefined;
 }
 
+/** Cover hosts that never send CORS headers: their pixels can't be read, so asking only costs a request and a console error. */
+const UNREADABLE_HOSTS = /(^|\.)(books\.google\.com|books\.googleusercontent\.com)$/i;
+
+/** Whether a cover's pixels can be read for its colour at all. */
+export function canSampleCover(coverUrl: string): boolean {
+  try {
+    return !UNREADABLE_HOSTS.test(new URL(coverUrl, "https://localhost").hostname);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Samples a cover's dominant colour from its smallest rendition. Resolves null when the image
  * cannot be read (no CORS headers, tainted canvas, offline): callers fall back to the title palette.
  */
 export function sampleCover(coverUrl: string | null): Promise<Palette | null> {
   if (!coverUrl || typeof document === "undefined") return Promise.resolve(null);
+  if (!canSampleCover(coverUrl)) {
+    settled.set(coverUrl, null);
+    return Promise.resolve(null);
+  }
   const known = knownPalette(coverUrl);
   if (known !== undefined) return Promise.resolve(known);
   const pending = sampled.get(coverUrl);

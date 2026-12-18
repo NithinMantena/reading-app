@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import PublicApp from "../src/public/PublicApp";
 import { FIXTURE } from "../src/public/fixture";
-import { hasReview, isPlaceholderReview, pickLead, PLACEHOLDER_LABEL, reviewPath } from "../src/public/lib/books";
+import { hasReview, isPlaceholderReview, pickLead, PLACEHOLDER_LABEL, reviewPath, writtenReviews } from "../src/public/lib/books";
 import { hasReviewDesign, loadedReviewDesign, loadReviewDesign, reviewDesignSlugs } from "../src/public/reviews";
 import type { PublicBook, PublicSite } from "../src/public/types";
 
@@ -181,7 +181,9 @@ describe("links into the review page", () => {
     expect(html).toContain(chipWar.review_headline as string);
     expect(html).toContain(LABEL_HTML);
     expect(html).toContain(`href="${reviewPath("chip-war")}"`);
-    expect(html).toContain("Read the review");
+    // A placeholder has a page but nothing to read: a quiet link, never "Read the review".
+    expect(html).toContain("See the review page");
+    expect(html).not.toContain("Read the review");
     // The teaser is not the review: the placeholder body stays on the review page.
     expect(html).not.toContain("This is placeholder text, not a review.");
     expect(html).not.toContain("Still being read. No review has been published.");
@@ -248,5 +250,72 @@ describe("the home page's lead story", () => {
     expect(lead).toContain('href="/books/chip-war/review"');
     expect(lead).toMatch(/<span class="nn-lead__flourish" aria-hidden="true"><span class="cw-lead"/);
     expect(lead).not.toContain("out of 10");
+  });
+});
+
+describe("placeholder reviews are not presented as reviews", () => {
+  // Chip War finished, rated and newest, but its review is still the labelled placeholder: the live case.
+  const finishedPlaceholder: PublicSite = {
+    ...FIXTURE,
+    reading_now: FIXTURE.reading_now.filter((b) => b.slug !== "chip-war"),
+    finished: [{ ...chipWar, status: "finished", finished_on: "2026-12-11", finished_year: 2026, rating: 8.5, review_published_at: "2026-12-31T00:00:00Z", news_at: "2026-12-11T12:00:00Z" }, ...FIXTURE.finished],
+  };
+  const onlyPlaceholder: PublicSite = {
+    ...finishedPlaceholder,
+    finished: finishedPlaceholder.finished.map((b) => (b.slug === "chip-war" ? b : { ...b, review: null, review_headline: null, key_ideas: [] })),
+  };
+  const band = (html: string) => {
+    const at = html.indexOf('id="nn-reviews"');
+    return at < 0 ? "" : html.slice(at, html.indexOf("</section>", at));
+  };
+
+  it("spotlights the newest written review on the home page, even when a placeholder is newer", () => {
+    const newest = writtenReviews(finishedPlaceholder)[0];
+    expect(newest.slug).not.toBe("chip-war");
+    const spot = band(render("/", finishedPlaceholder));
+    expect(spot).toContain(newest.title);
+    expect(spot).not.toContain("Chip War");
+    expect(spot).not.toContain(LABEL_HTML);
+  });
+
+  it("leaves the review spotlight out when no written review exists", () => {
+    const html = render("/", onlyPlaceholder);
+    expect(html).not.toContain('id="nn-reviews"');
+    expect(html).not.toMatch(/The latest review|Latest reviews/);
+    expect(html).not.toContain("nn-revlist");
+    // Chip War is still on the page, as a rated book that opens its own page, not its review.
+    expect(html).toContain('href="/books/chip-war"');
+    expect(html).not.toContain(`href="${reviewPath("chip-war")}"`);
+  });
+
+  it("gives a finished book's placeholder one quiet way to its review page, and no review button", () => {
+    const html = render("/books/chip-war", finishedPlaceholder);
+    expect(html).toContain(LABEL_HTML);
+    expect(html).not.toContain("Read the review");
+    expect(html).not.toContain("nn-bookhero__review");
+    expect(html.match(new RegExp(`href="${reviewPath("chip-war")}"`, "g"))).toHaveLength(1);
+    expect(html).toContain("See the review page");
+    // No "Review" flag for a review that is not his yet.
+    expect(html).not.toContain("nn-flag--reviewed");
+  });
+
+  it("lists placeholders after his reviews on the Reviews page, under their own heading", () => {
+    const html = render("/reviews", finishedPlaceholder);
+    const soon = html.indexOf("A review on the way");
+    expect(soon).toBeGreaterThan(-1);
+    for (const b of writtenReviews(finishedPlaceholder)) expect(html.indexOf(`href="${reviewPath(b.slug)}"`)).toBeLessThan(soon);
+    expect(html.indexOf(`href="${reviewPath("chip-war")}"`)).toBeGreaterThan(soon);
+    const none = render("/reviews", onlyPlaceholder);
+    expect(none).toContain("The first review is on its way.");
+    expect(none).toContain("A review on the way");
+    expect(none).toContain(LABEL_HTML);
+  });
+
+  it("keeps placeholders out of the shelf's review links and its Reviewed only filter", () => {
+    const shelf = render("/books", finishedPlaceholder);
+    expect(shelf).not.toContain(`href="${reviewPath("chip-war")}"`);
+    expect(render("/books?reviewed=1", finishedPlaceholder)).not.toContain('href="/books/chip-war"');
+    // With no written review at all, the filter is not offered.
+    expect(render("/books", onlyPlaceholder)).not.toContain("Reviewed only");
   });
 });

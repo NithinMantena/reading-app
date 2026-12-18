@@ -8,7 +8,7 @@ import { Rating } from "../components/Rating";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
 import { Wash } from "../components/Wash";
-import { byline, clip, findBook, formatDate, hasReview, isBookArrival, isFeatured, isPlaceholderReview, neighbours, paragraphs, readingMinutes, reviewPath } from "../lib/books";
+import { byline, clip, findBook, formatDate, hasReview, hasWrittenReview, isBookArrival, isFeatured, isPlaceholderReview, neighbours, paragraphs, readingMinutes, reviewPath } from "../lib/books";
 import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
 import type { PublicBook, PublicSite } from "../types";
@@ -185,10 +185,18 @@ function ReviewTeaser({ book }: { book: PublicBook }) {
       )}
       {placeholder && <PlaceholderNotice compact />}
       {excerpt && <p className="nn-teaser__excerpt">{excerpt}</p>}
-      <TLink to={reviewPath(book.slug)} className="nn-btn">
-        Read the review
-        <Arrow />
-      </TLink>
+      {/* A placeholder has a page but nothing to read yet: a quiet way in, not a call to action. */}
+      {placeholder ? (
+        <TLink to={reviewPath(book.slug)} className="nn-more nn-teaser__more">
+          See the review page
+          <Arrow />
+        </TLink>
+      ) : (
+        <TLink to={reviewPath(book.slug)} className="nn-btn">
+          Read the review
+          <Arrow />
+        </TLink>
+      )}
     </section>
   );
 }
@@ -241,7 +249,8 @@ export default function BookPage({ site }: { site: PublicSite }) {
             {book.rating !== null && <Rating key={book.slug} value={book.rating} />}
             <Dates book={book} />
             <Topics topics={book.topics} />
-            {reviewed && !reading && (
+            {/* The review below has its own way in when it is a teaser; only his written review earns a button up here. */}
+            {hasWrittenReview(book) && !reading && (
               <TLink to={reviewPath(book.slug)} className="nn-btn nn-bookhero__review">
                 Read the review
                 <Arrow />

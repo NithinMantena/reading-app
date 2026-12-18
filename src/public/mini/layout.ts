@@ -64,12 +64,15 @@ export function planStage(m: Measured): { stage: Stage; landAt: number } {
   const card = m.card;
   const cardWidth = width(card);
   const body = 26 * unitCard;
+  // Beside the heading or the link he keeps clear of his whole figure (arms akimbo), not just
+  // his body, with a little air: on a phone the heading's last letter is right next to him.
+  const reachSide = 34 * unitCard + 6;
   const min = card.left + body + 8;
   const max = Math.max(min, card.right - body - 8);
   const headEnd = m.headEnd ?? card.left;
   const moreStart = m.moreStart ?? card.right;
-  let from = Math.max(min, headEnd + body + 4);
-  let to = Math.min(max, moreStart - body - 4);
+  let from = Math.max(min, headEnd + reachSide);
+  let to = Math.min(max, moreStart - reachSide);
   let clear = true;
   if (to < from) {
     // No clear stretch: split the difference if he nearly fits, otherwise anywhere on the card.

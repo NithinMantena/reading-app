@@ -10,13 +10,13 @@ import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
 import { useBookPalettes, useBookWorld, Wash } from "../components/Wash";
 import { ALLTIME_AVOID, BANDS, companionWorld, spreadMotifs, spreadWorlds, worldVars } from "../lib/color";
-import { byline, favouritesOfYear, allTimeFavourites, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, pickLead, pluralise, reviewedBooks, reviewPath, starterQuestions, type LeadPick } from "../lib/books";
+import { byline, favouritesOfYear, allTimeFavourites, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, pickLead, pluralise, reviewPath, shelfStats, starterQuestions, writtenReviews, type LeadPick } from "../lib/books";
 import { cameoRequest } from "../mini/gate";
 import { forgo, reserve } from "../mini/presence";
 import { useReviewDesign } from "../reviews";
 import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
-import type { PublicBook, PublicSite, PublicStats, PublicUpNext } from "../types";
+import type { PublicBook, PublicSite, PublicUpNext } from "../types";
 
 function leadEyebrow(pick: LeadPick, arrival: boolean): string {
   switch (pick.reason) {
@@ -121,7 +121,8 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
                   </p>
                 )}
                 <TLink to={reviewed ? reviewPath(book.slug) : `/books/${book.slug}`} className="nn-btn">
-                  {reviewed ? "Read the review" : "Open the book"}
+                  {/* A placeholder is a page in progress, not a review to read. */}
+                  {reviewed ? (isPlaceholderReview(book) ? "See the review page" : "Read the review") : "Open the book"}
                   <Arrow />
                 </TLink>
               </div>
@@ -134,7 +135,10 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
   );
 }
 
-/** His reviews, set larger than anything else below the lead. */
+/**
+ * His reviews, set larger than anything else below the lead. Only reviews he has written: a
+ * labelled placeholder is never the spotlight, and with no written review the band stays away.
+ */
 function ReviewsBand({ books }: { books: PublicBook[] }) {
   if (!books.length) return null;
   return (
@@ -145,6 +149,14 @@ function ReviewsBand({ books }: { books: PublicBook[] }) {
           <ReviewCard key={b.slug} book={b} large={i === 0} index={i} />
         ))}
       </ul>
+      {/* On a phone the link moves below the cards (CSS shows one or the other), which leaves the
+          room beside the heading free for Mini Nithin. */}
+      <p className="nn-tint__foot">
+        <TLink className="nn-more" to="/reviews">
+          All reviews
+          <Arrow />
+        </TLink>
+      </p>
     </Tint>
   );
 }
@@ -302,19 +314,15 @@ function JournalTeaser({ site }: { site: PublicSite }) {
   );
 }
 
-function Stats({ stats }: { stats: PublicStats }) {
-  const items: Array<{ value: string; label: string }> = [];
-  if (stats.finished_count > 0) items.push({ value: String(stats.finished_count), label: stats.first_year ? `books finished since ${stats.first_year}` : "books finished" });
-  if (stats.finished_this_year > 0) items.push({ value: String(stats.finished_this_year), label: "finished this year" });
-  if (stats.average_rating !== null) items.push({ value: formatRating(stats.average_rating), label: "average rating, out of 10" });
-  if (stats.reviews_count > 0) items.push({ value: String(stats.reviews_count), label: stats.reviews_count === 1 ? "review written" : "reviews written" });
+function Stats({ site }: { site: PublicSite }) {
+  const items = useMemo(() => shelfStats(site), [site]);
   if (!items.length) return null;
   return (
     <section className="nn-section nn-wrap" aria-labelledby="nn-stats">
       <h2 id="nn-stats" className="nn-sr">
         The shelf in numbers
       </h2>
-      <Reveal as="dl" kind="fade" className="nn-stats">
+      <Reveal as="dl" kind="fade" className={`nn-stats nn-stats--${items.length}`}>
         {items.map((it) => (
           <div key={it.label} className="nn-stats__item">
             <dt className="nn-stats__label">{it.label}</dt>
@@ -431,7 +439,7 @@ export default function Home({ site }: { site: PublicSite }) {
   useTitle(null);
   const pick = useMemo(() => pickLead(site, now), [site, now]);
   const leadSlug = pick?.book.slug;
-  const reviews = useMemo(() => reviewedBooks(site), [site]);
+  const reviews = useMemo(() => writtenReviews(site), [site]);
   const year = pick?.book.finished_year ?? new Date(now).getFullYear();
   const { yearFavs, allTime } = useMemo(() => {
     const shown = new Set<string>([leadSlug ?? "", ...reviews.slice(0, 3).map((b) => b.slug)]);
@@ -468,7 +476,7 @@ export default function Home({ site }: { site: PublicSite }) {
       )}
       <Recent books={recent} rest={rest} total={site.finished.length} now={now} />
       <JournalTeaser site={site} />
-      <Stats stats={site.stats} />
+      <Stats site={site} />
       {site.ai_enabled && <AskInvite site={site} />}
       <LazyMini load={loadCameo} rank={0} />
     </>

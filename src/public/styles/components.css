@@ -340,18 +340,24 @@
 
 /* ---------- Big rating: ink fill ---------- */
 
+/* The rating sizes itself to the room it is given (a phone card is narrow): it is a size
+   container, the numeral and the gap scale with it, and the marker scale shrinks to fit, so
+   nothing ever runs past its card. */
 .nn-rating {
   display: flex;
   align-items: flex-end;
-  gap: 18px;
+  width: 100%;
+  max-width: 100%;
   margin-top: 22px;
+  container-type: inline-size;
 }
 .nn-rating__num {
   position: relative;
   display: inline-block;
+  flex: none;
   font-family: var(--serif);
   font-weight: 400;
-  font-size: clamp(4.2rem, 3rem + 7vw, 6.4rem);
+  font-size: min(clamp(4.2rem, 3rem + 7vw, 6.4rem), 34cqi);
   font-variant-numeric: lining-nums;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -382,7 +388,10 @@
 .nn-rating__side {
   display: flex;
   flex-direction: column;
+  flex: 0 1 auto;
   gap: 10px;
+  min-width: 0;
+  margin-left: clamp(10px, 5cqi, 18px);
   padding-bottom: 0.9rem;
 }
 .nn-rating__of {
@@ -390,27 +399,32 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--ink-3);
 }
 .nn-rating__scale {
   position: relative;
   display: block;
   width: clamp(120px, 34vw, 210px);
+  max-width: 100%;
   height: 14px;
   background: repeating-linear-gradient(90deg, var(--line-2) 0 1px, transparent 1px 10%);
   border-right: 1px solid var(--line-2);
   border-bottom: 1px solid var(--line-2);
 }
+/* The marker smear: a stroke roughened and streaked by the #nn-ink filter (Layout.tsx). It is
+   inset from the scale's ends and clipped to them, so the ragged edge never passes the scale. */
 .nn-rating__stroke-wrap {
   position: absolute;
-  inset: 2px 0 3px;
+  inset: 1px 3px 2px 1px;
   filter: url(#nn-ink);
+  clip-path: inset(-4px 0);
 }
 .nn-rating__stroke {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 1px 3px 4px 1px;
+  border-radius: 2px 7px 6px 2px / 50%;
   background: var(--accent);
   transform: scaleX(0);
   transform-origin: 0 50%;
@@ -910,6 +924,17 @@
   margin-top: clamp(48px, 8vw, 96px);
   padding-top: 28px;
   border-top: 1px solid var(--line);
+}
+/* On a phone the two halves are too narrow for a title: each link takes the whole row, and an
+   empty side (first or last book) takes no room at all. */
+@media (max-width: 520px) {
+  .nn-pager {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .nn-pager > span:empty {
+    display: none;
+  }
 }
 .nn-pager__link {
   display: flex;

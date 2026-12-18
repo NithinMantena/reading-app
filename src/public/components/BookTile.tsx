@@ -1,4 +1,4 @@
-import { byline, formatDate, hasReview, reviewPath } from "../lib/books";
+import { byline, formatDate, hasWrittenReview, reviewPath } from "../lib/books";
 import type { PublicBook } from "../types";
 import { Arrow, NewMark } from "./Bits";
 import { TierFlag } from "./Editorial";
@@ -20,7 +20,8 @@ interface BookTileProps {
 /** A cover with its caption: the unit of every shelf. The whole tile is one link. */
 export function BookTile({ book, isNew = false, detail = false, flag = false, as = "li" }: BookTileProps) {
   const authors = byline(book.authors);
-  const reviewed = hasReview(book);
+  // Only his written review is offered as one; a labelled placeholder waits on the book's page.
+  const reviewed = hasWrittenReview(book);
   const finished = detail ? formatDate(book.finished_on, "short") : null;
   return (
     <Reveal as={as} className={`nn-tile${isNew ? " is-arrival" : ""}`}>
@@ -37,7 +38,7 @@ export function BookTile({ book, isNew = false, detail = false, flag = false, as
             {flag ? <TierFlag book={book} /> : reviewed && <span className="nn-tile__reviewed">Review</span>}
             {finished && <span className="nn-tile__date">{finished}</span>}
           </span>
-          {detail && book.review_headline && <span className="nn-tile__headline">{book.review_headline}</span>}
+          {detail && reviewed && book.review_headline && <span className="nn-tile__headline">{book.review_headline}</span>}
         </span>
       </TLink>
       {reviewed && (
