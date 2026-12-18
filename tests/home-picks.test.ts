@@ -6,7 +6,7 @@ import { profileSettings, shapePublicSite, type BookRow } from "../supabase/func
 import { patchProfile } from "../supabase/functions/api/handlers/deskAi";
 import type { Ctx } from "../supabase/functions/_shared/auth";
 import { automaticLead, homeReviews, pickLead } from "../src/public/lib/books";
-import { homePickState } from "../src/desk/HomePicks";
+import { homePickState } from "../src/desk/homePickState";
 
 let n = 0;
 const id = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
