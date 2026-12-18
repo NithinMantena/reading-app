@@ -10,7 +10,7 @@ import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
 import { useBookPalettes, useBookWorld, Wash } from "../components/Wash";
 import { ALLTIME_AVOID, BANDS, companionWorld, spreadMotifs, spreadWorlds, worldVars } from "../lib/color";
-import { byline, favouritesOfYear, allTimeFavourites, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, pickLead, pluralise, reviewPath, shelfStats, starterQuestions, writtenReviews, type LeadPick } from "../lib/books";
+import { byline, favouritesOfYear, allTimeFavourites, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, automaticLead, homeReviews, pickLead, pluralise, reviewPath, shelfStats, starterQuestions, type LeadPick } from "../lib/books";
 import { cameoRequest } from "../mini/gate";
 import { forgo, reserve } from "../mini/presence";
 import { useReviewDesign } from "../reviews";
@@ -20,6 +20,9 @@ import type { PublicBook, PublicSite, PublicUpNext } from "../types";
 
 function leadEyebrow(pick: LeadPick, arrival: boolean): string {
   switch (pick.reason) {
+    case "chosen":
+      if (pick.book.status === "reading") return "Reading now · featured";
+      return arrival ? "Just finished · featured" : "Featured";
     case "best":
       return pick.year === new Date().getFullYear() ? `My best book of ${pick.year} so far` : `My best book of ${pick.year}`;
     case "reviewed":
@@ -139,11 +142,14 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
  * His reviews, set larger than anything else below the lead. Only reviews he has written: a
  * labelled placeholder is never the spotlight, and with no written review the band stays away.
  */
-function ReviewsBand({ books }: { books: PublicBook[] }) {
+function ReviewsBand({ books, chosen = false }: { books: PublicBook[]; chosen?: boolean }) {
   if (!books.length) return null;
+  // His pick leads the band; when it isn't also the newest review, the heading stops saying "latest".
+  const newest = books.reduce((a, b) => (Date.parse(b.review_published_at ?? "") > Date.parse(a.review_published_at ?? "") ? b : a), books[0]);
+  const title = chosen && newest.slug !== books[0].slug ? "Featured review" : books.length === 1 ? "The latest review" : "Latest reviews";
   return (
     <Tint tone="reviews" labelledBy="nn-reviews">
-      <SectionHead id="nn-reviews" eyebrow="Reviews" title={books.length === 1 ? "The latest review" : "Latest reviews"} more={{ to: "/reviews", label: "All reviews" }} />
+      <SectionHead id="nn-reviews" eyebrow="Reviews" title={title} more={{ to: "/reviews", label: "All reviews" }} />
       <ul className={`nn-revlist${books.length === 1 ? " nn-revlist--one" : ""}`}>
         {books.slice(0, 3).map((b, i) => (
           <ReviewCard key={b.slug} book={b} large={i === 0} index={i} />
@@ -439,8 +445,10 @@ export default function Home({ site }: { site: PublicSite }) {
   useTitle(null);
   const pick = useMemo(() => pickLead(site, now), [site, now]);
   const leadSlug = pick?.book.slug;
-  const reviews = useMemo(() => writtenReviews(site), [site]);
-  const year = pick?.book.finished_year ?? new Date(now).getFullYear();
+  const { books: reviews, chosen: reviewChosen } = useMemo(() => homeReviews(site), [site]);
+  // The year's favourites follow the automatic pick's year, so a chosen older lead doesn't move them.
+  const autoYear = useMemo(() => automaticLead(site, now)?.book.finished_year, [site, now]);
+  const year = autoYear ?? pick?.book.finished_year ?? new Date(now).getFullYear();
   const { yearFavs, allTime } = useMemo(() => {
     const shown = new Set<string>([leadSlug ?? "", ...reviews.slice(0, 3).map((b) => b.slug)]);
     const yearFavs = favouritesOfYear(site.finished, year, shown);
@@ -463,7 +471,7 @@ export default function Home({ site }: { site: PublicSite }) {
           <p className="nn-state__text">The shelves are still being set up. Books will appear here as they are finished.</p>
         </div>
       )}
-      <ReviewsBand books={reviews} />
+      <ReviewsBand books={reviews} chosen={reviewChosen} />
       <Features id="nn-year" tone="year" eyebrow={String(year)} title={`More favourites of ${year}`} books={yearFavs} now={now} />
       <Features id="nn-alltime" tone="alltime" worlds eyebrow="All time" title="Favourites of all time" books={allTime} now={now} more={{ to: "/books?rating=9", label: "Highest rated" }} />
       {(site.reading_now.length > 0 || site.up_next.length > 0) && (

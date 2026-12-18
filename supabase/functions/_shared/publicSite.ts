@@ -2,7 +2,7 @@
 // field is copied explicitly from an allowlist, so private columns (notes, who recommended a
 // book, why it was added, owner ids, import details, archived or hidden rows, draft reviews)
 // can never reach the public API by accident. Pure functions, unit tested.
-import { publicRating, type PublicBook, type PublicJournalEntry, type PublicProfile, type PublicSite, type PublicUpNext } from "./publicTypes.ts";
+import { publicRating, type PublicBook, type PublicHome, type PublicJournalEntry, type PublicProfile, type PublicSite, type PublicUpNext } from "./publicTypes.ts";
 
 export const UP_NEXT_LIMIT = 10;
 
@@ -52,6 +52,10 @@ export interface ProfileSettings {
   tagline?: string;
   ai_daily_cap_usd?: number;
   ai_public_enabled?: boolean;
+  /** The book he chose for the top of the home page; null means automatic (best of the year). */
+  home_lead_book_id?: string | null;
+  /** The review he chose for the home page's review spotlight; null means automatic (the latest). */
+  home_review_book_id?: string | null;
 }
 
 export const DEFAULT_PROFILE: Required<ProfileSettings> = {
@@ -59,7 +63,12 @@ export const DEFAULT_PROFILE: Required<ProfileSettings> = {
   tagline: "Books I've read, what I thought of them, and what I'm reading next.",
   ai_daily_cap_usd: 5,
   ai_public_enabled: true,
+  home_lead_book_id: null,
+  home_review_book_id: null,
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const bookIdOrNull = (v: unknown): string | null => (typeof v === "string" && UUID.test(v) ? v.toLowerCase() : null);
 
 export function profileSettings(raw: unknown): Required<ProfileSettings> {
   const p = (raw && typeof raw === "object" ? raw : {}) as ProfileSettings;
@@ -70,6 +79,8 @@ export function profileSettings(raw: unknown): Required<ProfileSettings> {
     // Hard ceiling of $5/day whatever is stored; lower values are honoured.
     ai_daily_cap_usd: Number.isFinite(cap) && cap >= 0 ? Math.min(cap, 5) : DEFAULT_PROFILE.ai_daily_cap_usd,
     ai_public_enabled: p.ai_public_enabled !== false,
+    home_lead_book_id: bookIdOrNull(p.home_lead_book_id),
+    home_review_book_id: bookIdOrNull(p.home_review_book_id),
   };
 }
 
@@ -282,6 +293,17 @@ export function shapePublicSite({ books, journal, profile, aiAvailable, now = ne
   const topics = [...new Set([...finished, ...reading_now].flatMap((b) => b.topics))].sort((a, b) => a.localeCompare(b));
   const profileOut: PublicProfile = { name: settings.name, tagline: settings.tagline };
 
+  // His choices for the top of the home page, as public slugs. A choice that isn't on the public
+  // site (hidden, archived, unfinished, a duplicate copy) or a review that isn't written and
+  // published simply falls back to the automatic pick, so nothing private can leak through here.
+  const chosen = (id: string | null) => (id ? finishedById.get(id) ?? readingById.get(id) ?? null : null);
+  const leadBook = chosen(settings.home_lead_book_id);
+  const reviewBook = chosen(settings.home_review_book_id);
+  const home: PublicHome = {
+    lead_slug: leadBook?.slug ?? null,
+    review_slug: reviewBook && (reviewBook.review || reviewBook.review_headline) && !reviewBook.review_placeholder ? reviewBook.slug : null,
+  };
+
   return {
     profile: profileOut,
     reading_now,
@@ -297,6 +319,7 @@ export function shapePublicSite({ books, journal, profile, aiAvailable, now = ne
       reviews_count: finished.filter((b) => (b.review || b.review_headline) && !b.review_placeholder).length,
       first_year: years.length ? Math.min(...years) : null,
     },
+    home,
     ai_enabled: aiAvailable && settings.ai_public_enabled,
     generated_at: now.toISOString(),
   };

@@ -30,6 +30,8 @@ export interface ProfileLike {
   tagline?: string;
   ai_daily_cap_usd?: number;
   ai_public_enabled?: boolean;
+  home_lead_book_id?: string | null;
+  home_review_book_id?: string | null;
 }
 
 const MAX = Number.MAX_SAFE_INTEGER;

@@ -4,6 +4,7 @@ import type { Handler } from "../index.ts";
 import { ApiError } from "../../_shared/http.ts";
 import { localDay, parseAsk, runAsk } from "../../_shared/ask.ts";
 import { profileSettings, slugify } from "../../_shared/publicSite.ts";
+import { isUuid } from "../../_shared/validate.ts";
 
 interface Row {
   id: string; title: string; authors: string[] | null; library_status: string; rating: number | null;
@@ -89,13 +90,23 @@ export const usage: Handler = async (ctx) => {
   };
 };
 
-/** PATCH /v1/public-profile: name, tagline, ai_public_enabled, ai_daily_cap_usd (max 5). */
+/** PATCH /v1/public-profile: name, tagline, ai_public_enabled, ai_daily_cap_usd (max 5), home_lead_book_id, home_review_book_id (a book id or null for automatic). */
 export const patchProfile: Handler = async (ctx, _p, body) => {
   const { profile } = await settingsFor(ctx);
   const next = { ...profile };
   if (typeof body.name === "string") next.name = body.name;
   if (typeof body.tagline === "string") next.tagline = body.tagline;
   if (typeof body.ai_public_enabled === "boolean") next.ai_public_enabled = body.ai_public_enabled;
+  // The home page picks: a book id, or null for automatic.
+  for (const key of ["home_lead_book_id", "home_review_book_id"] as const) {
+    if (body[key] === undefined) continue;
+    if (body[key] === null) { next[key] = null; continue; }
+    if (typeof body[key] !== "string" || !isUuid(body[key] as string)) throw new ApiError(422, "validation_failed", `${key} must be a book id or null`);
+    const found = await ctx.db.from("books").select("id").eq("owner_id", ctx.ownerId).eq("id", body[key] as string).maybeSingle();
+    if (found.error) throw new ApiError(500, "database_error", found.error.message);
+    if (!found.data) throw new ApiError(422, "validation_failed", `${key} names a book that is not in your library`);
+    next[key] = body[key] as string;
+  }
   if (body.ai_daily_cap_usd !== undefined) {
     const cap = Number(body.ai_daily_cap_usd);
     if (!Number.isFinite(cap) || cap < 0 || cap > 5) throw new ApiError(422, "validation_failed", "ai_daily_cap_usd must be between 0 and 5");

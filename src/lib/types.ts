@@ -265,6 +265,10 @@ export interface PublicProfileSettings {
   tagline: string;
   ai_daily_cap_usd: number;
   ai_public_enabled: boolean;
+  /** The public home page's featured book; null for automatic (best of the year). */
+  home_lead_book_id?: string | null;
+  /** The public home page's review spotlight; null for automatic (the latest review). */
+  home_review_book_id?: string | null;
 }
 
 export interface DeskAskAnswer {

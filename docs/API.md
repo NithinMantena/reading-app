@@ -74,7 +74,7 @@ Public-site fields on a book (PATCH): `public_hidden` (keep this book off the pu
 | DELETE | `/journal/{id}` | admin (website only) | Permanent. |
 | POST | `/ask` | generation | `{ question, history[] }`: answers from the whole library, private notes included. Counts against the shared daily AI cap; `429` when it is used up. |
 | GET | `/ai-usage` | read | Today's spend, cap, question counts, `discovery_runs` and whether visitors may use Ask. The daily cap covers Ask (desk and public) and article-finding runs alike. |
-| GET / PATCH | `/public-profile` | read / admin (website only) | `name`, `tagline`, `ai_public_enabled`, `ai_daily_cap_usd` (0 to 5). |
+| GET / PATCH | `/public-profile` | read / admin (website only) | `name`, `tagline`, `ai_public_enabled`, `ai_daily_cap_usd` (0 to 5), `home_lead_book_id` and `home_review_book_id` (a book id, or null for automatic: the best book of the year, the latest written review). The public payload exposes them only as `home.lead_slug` / `home.review_slug`, and only when the book is on the public site (and, for the review, has a written, published review). |
 
 The unauthenticated `GET /public/site` and `POST /public/ask` serve the public site; see [PUBLIC-SITE.md](PUBLIC-SITE.md) for exactly what they expose.
 

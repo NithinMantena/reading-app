@@ -288,7 +288,7 @@ export function isBookArrival(book: Pick<PublicBook, "status" | "finished_on" | 
   return isArrival(book.finished_on, now) || isArrival(book.review_published_at, now) || isArrival(book.news_at, now);
 }
 
-export type LeadReason = "best" | "reviewed" | "favorite" | "top" | "finished" | "reading";
+export type LeadReason = "chosen" | "best" | "reviewed" | "favorite" | "top" | "finished" | "reading";
 
 export interface LeadPick {
   book: PublicBook;
@@ -305,7 +305,20 @@ export interface LeadPick {
  * review, then a placeholder review page, then a favourite or top-rated finish, then the latest
  * finish, then whatever is being read.
  */
-export function pickLead(site: Pick<PublicSite, "finished" | "reading_now">, now: number = Date.now()): LeadPick | null {
+export function pickLead(site: Pick<PublicSite, "finished" | "reading_now" | "home">, now: number = Date.now()): LeadPick | null {
+  // The book he chose in the desk wins; if it is the one the rule would pick anyway, it keeps
+  // the rule's label ("My best book of ..."), otherwise it is simply featured.
+  const auto = automaticLead(site, now);
+  const slug = site.home?.lead_slug;
+  if (slug) {
+    const book = site.finished.find((b) => b.slug === slug) ?? site.reading_now.find((b) => b.slug === slug);
+    if (book) return auto && auto.book.slug === book.slug ? auto : { book, reason: "chosen" };
+  }
+  return auto;
+}
+
+/** The lead the rule picks when he hasn't chosen one (see `pickLead`). */
+export function automaticLead(site: Pick<PublicSite, "finished" | "reading_now">, now: number = Date.now()): LeadPick | null {
   const rated = site.finished.filter((b) => b.rating !== null && b.finished_year !== null);
   if (rated.length) {
     const thisYear = new Date(now).getFullYear();
@@ -438,6 +451,18 @@ export function reviewedBooks(site: Pick<PublicSite, "finished" | "reading_now">
  */
 export function writtenReviews(site: Pick<PublicSite, "finished" | "reading_now">): PublicBook[] {
   return reviewedBooks(site).filter((b) => !isPlaceholderReview(b));
+}
+
+/**
+ * The reviews for the home page's review band: the one he chose in the desk first (when it is a
+ * written review on the site), then the rest newest first. `chosen` says whether his pick leads.
+ */
+export function homeReviews(site: Pick<PublicSite, "finished" | "reading_now" | "home">): { books: PublicBook[]; chosen: boolean } {
+  const all = writtenReviews(site);
+  const slug = site.home?.review_slug;
+  const i = slug ? all.findIndex((b) => b.slug === slug) : -1;
+  if (i <= 0) return { books: all, chosen: i === 0 };
+  return { books: [all[i], ...all.slice(0, i), ...all.slice(i + 1)], chosen: true };
 }
 
 /** Review pages whose text is still a labelled placeholder, newest first. */

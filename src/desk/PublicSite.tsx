@@ -15,6 +15,7 @@ import { publicHome, publicJournalUrl } from "./publicLinks";
 import { reviewQueue, reviewState, type PublicPlace, type ReviewState } from "./publicView";
 import { BookPublicLink, JournalPublicLink, PublicLink, usePublicView } from "./usePublicView";
 import { PublicSettings } from "./PublicSettings";
+import { HomePicks, HomePicksSummary } from "./HomePicks";
 
 const UP_NEXT = 10;
 const words = (s: string | null | undefined) => (s && s.trim() ? s.trim().split(/\s+/).length : 0);
@@ -145,6 +146,7 @@ export function PublicOverview() {
             <h3>On the public home now</h3>
             <ul className="pub-home-list small">
               <li><b>Header:</b> {site.profile.name}, “{site.profile.tagline}”</li>
+              <HomePicksSummary />
               <li><b>Reading now:</b> {site.reading_now.length ? site.reading_now.map((b) => b.title).join(", ") : "empty"}</li>
               <li><b>Recently finished and reviewed:</b> {site.finished.length} books, {site.stats.reviews_count} with reviews</li>
               <li><b>Favourites:</b> {featured.length ? `${featured.length} featured` : "none featured"}</li>
@@ -238,10 +240,13 @@ export function PublicFeatured() {
     <>
       <div className="page-head">
         <div>
-          <h1>Featured books</h1>
-          <p>Featured books fill the Favourites shelf on the public home. {count} of {finished.length} finished books are featured.</p>
+          <h1>Featured</h1>
+          <p>Choose what leads the public home page, and which books fill its Favourites shelf.</p>
         </div>
       </div>
+      <HomePicks />
+      <h2 className="feat-shelf-h">Favourites shelf</h2>
+      <p className="small muted">{count} of {finished.length} finished books are featured on the Favourites shelf.</p>
       <div className="spread" style={{ marginBottom: "1rem" }}>
         <input type="search" placeholder="Search title or author" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 300 }} aria-label="Search finished books" />
         <div className="row">

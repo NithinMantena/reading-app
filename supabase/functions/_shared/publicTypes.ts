@@ -70,6 +70,14 @@ export interface PublicStats {
   first_year: number | null;
 }
 
+/** His picks for the top of the home page; null (or absent, from older payloads) means automatic. */
+export interface PublicHome {
+  /** The featured book at the top of the page: a slug in `finished` or `reading_now`. */
+  lead_slug: string | null;
+  /** The review in the review spotlight: a slug of a book with a written, published review. */
+  review_slug: string | null;
+}
+
 export interface PublicSite {
   profile: PublicProfile;
   reading_now: PublicBook[];
@@ -78,6 +86,7 @@ export interface PublicSite {
   journal: PublicJournalEntry[];
   topics: string[];
   stats: PublicStats;
+  home?: PublicHome;
   ai_enabled: boolean;
   generated_at: string;
 }
