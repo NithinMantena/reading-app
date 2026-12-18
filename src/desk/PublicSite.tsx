@@ -312,8 +312,8 @@ export function PublicReviews() {
           <p>Every finished book and where its public review stands. Drafts and recent finishes come first. Reviews are only ever your own words.</p>
         </div>
       </div>
-      <div className="tabs" role="tablist">
-        {tabs.map((t) => <button key={t.k} role="tab" aria-selected={filter === t.k} className={filter === t.k ? "on" : ""} onClick={() => setFilter(t.k)}>{t.label}</button>)}
+      <div className="tabs" role="group" aria-label="Show">
+        {tabs.map((t) => <button key={t.k} type="button" aria-pressed={filter === t.k} className={filter === t.k ? "on" : ""} onClick={() => setFilter(t.k)}>{t.label}</button>)}
       </div>
       {!books.data ? <p className="muted">Loading…</p> : list.length === 0 ? (
         <Empty title={filter === "todo" ? "Every finished book has a published review" : "Nothing here"} />

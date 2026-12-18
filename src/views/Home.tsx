@@ -106,7 +106,7 @@ export function Home() {
           <section className="card">
             <h3>Continue reading</h3>
             {reading === null ? <p className="muted small">Loading…</p> : reading.length === 0 ? (
-              <p className="muted small">Nothing in progress. <Link to="/desk/library">Pick something from your wishlist.</Link></p>
+              <p className="muted small">Nothing in progress. <Link to="/desk/wishlist">Pick something from your wishlist.</Link></p>
             ) : reading.map((b) => (
               <div key={b.id} className="continue-item">
                 <Link to={`/desk/library/${b.id}`} tabIndex={-1} aria-hidden>

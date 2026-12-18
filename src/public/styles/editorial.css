@@ -632,6 +632,20 @@
   .nn-features--2 .nn-feature--large {
     grid-row: auto;
   }
+}
+/* Four on a wide screen: the lead across the top, then the other three side by side, so the
+   last card doesn't sit alone on a row of its own. */
+@media (min-width: 1000px) {
+  .nn-features--4:not(.nn-features--panel) .nn-feature--large {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .nn-features--4:not(.nn-features--panel) .nn-feature:not(.nn-feature--large),
+  .nn-features--4:not(.nn-features--panel) .nn-feature:nth-child(4) {
+    grid-column: span 4;
+  }
+}
+@media (min-width: 760px) {
   /* The smaller cards sit a little askew, like clippings, and straighten when touched. */
   .nn-feature:not(.nn-feature--large) .nn-feature__link {
     transform: rotate(var(--lean, 0deg));
