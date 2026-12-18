@@ -290,6 +290,27 @@ body:has(.nn) {
     right: 6px;
   }
 }
+/* A small phone: tighter links, so the name and every link share one row without spilling. */
+@media (max-width: 440px) {
+  .nn-nav__link {
+    padding: 0 5px;
+    font-size: 0.85rem;
+  }
+  .nn-nav__link::after {
+    left: 5px;
+    right: 5px;
+  }
+  /* With the journal in the nav there is no room for the name as well: the mark stays, and the
+     name is still read out (the link's label carries it). */
+  .nn-header--long .nn-brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 @media (min-width: 431px) and (max-width: 640px) {
   .nn-brand__mark {
     width: 28px;
@@ -310,6 +331,17 @@ body:has(.nn) {
 @media (max-width: 350px) {
   .nn-brand__mark {
     display: none;
+  }
+  /* ...unless the name is already hidden for a long nav: then the mark is the brand. */
+  .nn-header--long .nn-brand__mark {
+    display: block;
+  }
+  .nn-nav__link {
+    padding: 0 3px;
+  }
+  .nn-nav__link::after {
+    left: 3px;
+    right: 3px;
   }
 }
 
