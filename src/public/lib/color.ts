@@ -1,6 +1,7 @@
 // Colour helpers: a palette for each book, sampled from its cover when the browser allows it and
 // derived from the title otherwise. The pure parts are covered by tests/public-color.test.ts.
 import { coverAt } from "./books";
+import { sampleSrc } from "./covers";
 
 export interface Palette {
   /** Hue, 0–359. */
@@ -317,6 +318,9 @@ export function sampleCover(coverUrl: string | null): Promise<Palette | null> {
   if (known !== undefined) return Promise.resolve(known);
   const pending = sampled.get(coverUrl);
   if (pending) return pending;
+  // The site's own copy, or Open Library's; other hosts refuse cross-origin reads, so don't ask.
+  const src = sampleSrc(coverUrl);
+  if (!src) return Promise.resolve(null);
   const job = new Promise<Palette | null>((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
@@ -353,7 +357,7 @@ export function sampleCover(coverUrl: string | null): Promise<Palette | null> {
         done(null);
       }
     };
-    img.src = coverAt(coverUrl, "S") ?? coverUrl;
+    img.src = src;
   });
   sampled.set(coverUrl, job);
   return job;

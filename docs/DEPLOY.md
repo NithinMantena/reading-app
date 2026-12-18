@@ -65,6 +65,15 @@ runs on every push to `main`, runs the tests, builds with the two `VITE_*` varia
 publish if anything secret-looking appears in the bundle, and deploys to
 `https://nithinmantena.github.io/reading-app/`.
 
+### Book covers on the site
+
+Open Library is slow to serve covers (often a second or more each, through redirects to a
+different archive.org host per image). So the site build copies every Open Library cover in the
+live public payload, in all three sizes, into `dist/covers/` (`scripts/coverMirror.ts`), and the
+site loads those copies from its own host. A book added after the last deploy loads its cover from
+Open Library until the next deploy. The copy step runs in CI (or with `NN_COVER_MIRROR=1`), takes
+about 15 to 60 seconds, never fails the build, and is skipped with `NN_COVER_MIRROR=0`.
+
 ## 5. First sign-in
 
 Open the site, sign in with GitHub, confirm the time zone, add interests. Then in

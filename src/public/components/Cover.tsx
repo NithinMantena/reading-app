@@ -1,6 +1,7 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { byline, coverAt, type CoverSize } from "../lib/books";
-import { coverLooksBlank, paletteFromSeed } from "../lib/color";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { byline, type CoverSize } from "../lib/books";
+import { paletteFromSeed } from "../lib/color";
+import { coverLooksPlain, coverSrc, imageLooksPlain, mirroredCover, remoteCover, whenScrollerNear } from "../lib/covers";
 
 export interface CoverBook {
   slug: string;
@@ -25,37 +26,63 @@ interface CoverProps {
 
 /** Cover URLs that have finished loading in this session, so a hero can start from the grid's copy. */
 const loaded = new Set<string>();
+/** Covers (by their original link) found to be a blank scan or a plain binding: the designed cover stands in. */
+const plain = new Set<string>();
 
 type LoadState = "loading" | "ok" | "failed";
+
+function initialState(src: string | null, url: string | null): LoadState {
+  if (!src || (url && plain.has(url))) return "failed";
+  return loaded.has(src) ? "ok" : "loading";
+}
 
 /**
  * A book cover at a fixed 2:3 ratio. Underneath every image sits a designed placeholder (title and
  * author typeset on a colour derived from the title); it shows while the image loads and stays
- * when there is no cover or it fails.
+ * when there is no cover, it fails, or it turns out to be a blank scan or a plain cloth binding.
+ *
+ * The image comes from the site's own copy when the build made one (fast, same origin), falling
+ * back to the original address if that copy is missing.
  */
 export function Cover({ book, size = "M", eager = false, decorative = false, tilt = true, hero = false, className }: CoverProps) {
-  const src = coverAt(book.cover_url, size);
-  const lowSrc = size === "L" ? coverAt(book.cover_url, "M") : null;
-  const [state, setState] = useState<LoadState>(src ? (loaded.has(src) ? "ok" : "loading") : "failed");
-  const [showLow] = useState(() => Boolean(lowSrc && lowSrc !== src && loaded.has(lowSrc) && !(src && loaded.has(src))));
+  const url = book.cover_url;
+  const own = mirroredCover(url, size);
+  // Set to the cover link whose own copy failed, so a different book starts from its copy again.
+  const [remoteFor, setRemoteFor] = useState<string | null>(null);
+  const src = own && remoteFor !== url ? own : remoteCover(url, size);
+  // A large cover can start from the medium one the grid already showed, while it loads.
+  const [lowSrc] = useState(() => {
+    if (size !== "L" || (src && loaded.has(src))) return null;
+    return [coverSrc(url, "M"), remoteCover(url, "M")].find((c) => c && c !== src && loaded.has(c)) ?? null;
+  });
+  const [state, setState] = useState<LoadState>(() => initialState(src, url));
+  const [near, setNear] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
-    setState(src ? (loaded.has(src) ? "ok" : "loading") : "failed");
-  }, [src]);
+    setState(initialState(src, url));
+  }, [src, url]);
 
-  // A scan that came out solid black or blank shows the designed cover instead.
-  // Runs only once the real cover has loaded, so it never competes with first paint and is
-  // skipped entirely for covers that fail anyway.
+  // A lazy cover in a row that scrolls sideways loads with the rest of its row (see whenScrollerNear).
   useEffect(() => {
-    if (state !== "ok") return;
+    if (eager || near || !imgRef.current) return;
+    return whenScrollerNear(imgRef.current, () => setNear(true));
+  }, [eager, near, src]);
+
+  // An image from another site can't be read straight away: check a small readable copy once it
+  // has loaded, so the check never competes with first paint.
+  useEffect(() => {
+    if (state !== "ok" || !url || !src || src === own) return;
     let live = true;
-    void coverLooksBlank(book.cover_url).then((blank) => {
-      if (live && blank) setState("failed");
+    void coverLooksPlain(url).then((isPlain) => {
+      if (!live || !isPlain) return;
+      plain.add(url);
+      setState("failed");
     });
     return () => {
       live = false;
     };
-  }, [book.cover_url, state]);
+  }, [url, src, own, state]);
 
   const pal = paletteFromSeed(book.title);
   const authors = byline(book.authors);
@@ -76,27 +103,36 @@ export function Cover({ book, size = "M", eager = false, decorative = false, til
           <span className="nn-cover__ph-title">{book.title}</span>
           {authors && <span className="nn-cover__ph-author">{authors}</span>}
         </span>
-        {showLow && lowSrc && !failed && <img className="nn-cover__img nn-cover__img--low" src={lowSrc} alt="" aria-hidden="true" width={200} height={300} />}
+        {lowSrc && !failed && <img className="nn-cover__img nn-cover__img--low" src={lowSrc} alt="" aria-hidden="true" width={200} height={300} />}
         {src && !failed && (
           <img
+            ref={imgRef}
             className="nn-cover__img"
             src={src}
             alt={decorative ? "" : label}
             width={200}
             height={300}
-            loading={eager ? "eager" : "lazy"}
+            loading={eager || near ? "eager" : "lazy"}
             {...(eager ? { fetchpriority: "high" } : {})}
             decoding="async"
             onLoad={(e) => {
-              // Open Library answers a missing cover with a 1×1 image rather than an error.
-              if (e.currentTarget.naturalWidth < 8) {
+              const img = e.currentTarget;
+              // Open Library answers some missing covers with a 1×1 image rather than an error.
+              // The site's own copies can be checked for a blank or plain-cloth scan before they are
+              // ever shown; other sites' images are checked afterwards (see above).
+              if (img.naturalWidth < 8 || (url && imageLooksPlain(img))) {
+                if (url && img.naturalWidth >= 8) plain.add(url);
                 setState("failed");
                 return;
               }
               loaded.add(src);
               setState("ok");
             }}
-            onError={() => setState("failed")}
+            onError={() => {
+              // The site's copy is missing (an old page after a deploy): try the original.
+              if (src === own && url) setRemoteFor(url);
+              else setState("failed");
+            }}
           />
         )}
         <span className="nn-cover__sheen" aria-hidden="true" />

@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
+import { coverMirror } from "./scripts/coverMirror";
 
 /**
  * Content-Security-Policy for the built site (GitHub Pages can't send headers, so it goes in a
@@ -33,7 +34,25 @@ export function contentSecurityPolicy(supabaseUrl: string | undefined): string {
   ].join("; ");
 }
 
+/**
+ * Address of the public payload, for a <link rel="preload"> in the page, or null without a usable
+ * backend. The public pages fetch it first thing; starting it from the HTML saves the wait for
+ * the app code. (A Content-Security-Policy <meta> stops Chrome's preload scanner, so nothing in
+ * the page may block the parser: public/preload.js is async.)
+ */
+export function sitePreloadHref(supabaseUrl: string | undefined): string | null {
+  try {
+    if (!supabaseUrl) return null;
+    const u = new URL(supabaseUrl);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    return `${u.origin}/functions/v1/api/v1/public/site`;
+  } catch {
+    return null;
+  }
+}
+
 function securityMeta(supabaseUrl: string | undefined): Plugin {
+  const preload = sitePreloadHref(supabaseUrl);
   return {
     name: "nn-security-meta",
     apply: "build",
@@ -42,16 +61,36 @@ function securityMeta(supabaseUrl: string | undefined): Plugin {
       handler: () => [
         { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: contentSecurityPolicy(supabaseUrl) }, injectTo: "head-prepend" },
         { tag: "meta", attrs: { name: "referrer", content: "strict-origin-when-cross-origin" }, injectTo: "head-prepend" },
+        // scripts/postbuild.mjs takes this out of 404.html, which also serves the desk.
+        ...(preload ? [{ tag: "link", attrs: { rel: "preload", as: "fetch", crossorigin: "anonymous", href: preload, "data-nn-site": "" }, injectTo: "head-prepend" as const }] : []),
       ],
     },
   };
 }
 
+/**
+ * Libraries that change far less often than the site get chunks of their own, so a visitor's
+ * browser keeps them across deploys and only fetches the site's own code again.
+ */
+export function vendorChunk(id: string): string | undefined {
+  const m = /[\\/]node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)/.exec(id);
+  if (!m) return undefined;
+  const pkg = m[1].replace(/\\/g, "/");
+  if (["react", "react-dom", "scheduler", "react-router", "react-router-dom", "@remix-run/router"].includes(pkg)) return "react";
+  if (pkg.startsWith("@supabase/")) return "supabase";
+  if (pkg.startsWith("@dnd-kit/")) return "dnd-kit";
+  return undefined;
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
+  const allEnv = { ...env, ...process.env };
   return {
-    plugins: [react(), securityMeta(process.env.VITE_SUPABASE_URL ?? env.VITE_SUPABASE_URL)],
+    plugins: [react(), securityMeta(allEnv.VITE_SUPABASE_URL), coverMirror(allEnv)],
     base: mode === "production" ? process.env.VITE_BASE_PATH ?? "/reading-app/" : "/",
+    build: {
+      rollupOptions: { output: { manualChunks: vendorChunk } },
+    },
     resolve: {
       alias: {
         "@shared": fileURLToPath(new URL("./supabase/functions/_shared", import.meta.url)),
