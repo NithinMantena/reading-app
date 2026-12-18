@@ -157,16 +157,15 @@ export const put: Handler = async (ctx, _p, body) => {
   }
   const fields: Record<string, unknown> = { state: body.state, started_at: startedAt ?? new Date().toISOString(), completed_at: completedAt };
 
-  // Once scores are applied, a book that newly lands in a complete ranking gets its score from
-  // where it landed. Mark it as known in the same save, then write its score after.
-  let scoring: Scoring | null = null;
-  const { ranked, complete } = rankedOf(body.state);
-  if (complete) {
-    scoring = parseScoring(prev.data?.scoring);
-    if (scoring && ranked.some((id) => !scoring!.known.includes(id))) {
-      fields.scoring = { ...scoring, known: ranked };
-    } else scoring = null;
-  }
+  // Once scores are applied, a book that newly lands in the ranking gets its score from where it
+  // landed, as soon as it is placed, even while other new books still wait their turn (they are
+  // not in `ranked` yet, so they don't affect its neighbours). Mark it as known in the same save,
+  // then write its score after.
+  let scoring: Scoring | null = parseScoring(prev.data?.scoring);
+  const { ranked } = rankedOf(body.state);
+  if (scoring && ranked.some((id) => !scoring!.known.includes(id))) {
+    fields.scoring = { ...scoring, known: [...new Set([...scoring.known, ...ranked])] };
+  } else scoring = null;
   const finish = async (data: unknown) => {
     const scored = scoring ? await scoreNewlyPlaced(ctx, ranked, scoring) : [];
     return { status: 200, body: scored.length ? { ...(data as object), scored } : data };

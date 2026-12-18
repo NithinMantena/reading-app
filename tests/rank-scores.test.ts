@@ -195,8 +195,34 @@ describe("new books after scores are applied", () => {
     const url = new URL("https://app.example/v1/book-ranking");
     const res = await ranking.put(ctxWith(f.db), {}, { state, version: 8 }, url, new Request(url));
     expect((res.body as { scored: { id: string; score: number }[] }).scored).toEqual([{ id: D, score: 7.5 }]);
-    expect((f.calls[2].payload as { scoring: { known: string[] } }).scoring.known).toEqual([A, D, B, C]);
+    expect([...(f.calls[2].payload as { scoring: { known: string[] } }).scoring.known].sort()).toEqual([A, B, C, D].sort());
     expect(f.calls[4].payload).toMatchObject({ book_id: D, old_rating: 9, new_rating: 7.5, reason: "rank_new_book" });
+  });
+
+  it("scores a newly placed book straight away even while another new book still waits", async () => {
+    const D = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const E = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    const state = { ...complete, ranked: [A, D, B, C], pending: [E], completed_at: null };
+    const scoring = { applied_at: "2026-12-11T22:00:00Z", counts: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], shares: [33.3, 0, 0, 0, 0, 33.3, 0, 0, 0, 0, 33.3], known: [A, B, C] };
+    const rows = [
+      { id: A, title: "Alpha", library_status: "finished", session_id: "s-a", rating: 10 },
+      { id: D, title: "Delta", library_status: "finished", session_id: "s-d", rating: 9 },
+      { id: B, title: "Beta", library_status: "finished", session_id: "s-b", rating: 7.5 },
+      { id: C, title: "Gamma", library_status: "finished", session_id: "s-c", rating: 5 },
+    ];
+    const f = fakeDb([
+      { data: { version: 8, scoring, prev_ranked: [A, B, C], prev_pending: [D, E], prev_current: null } },
+      { data: [A, D, B, C, E].map((id) => ({ id, library_status: "finished", archived_at: null })) },
+      { data: { state, version: 9 } },
+      { data: rows },
+      {}, {},
+    ]);
+    const url = new URL("https://app.example/v1/book-ranking");
+    const res = await ranking.put(ctxWith(f.db), {}, { state, version: 8 }, url, new Request(url));
+    expect((res.body as { scored: { id: string; score: number }[] }).scored).toEqual([{ id: D, score: 7.5 }]);
+    const known = (f.calls[2].payload as { scoring: { known: string[] } }).scoring.known;
+    expect(known).toContain(D);
+    expect(known).not.toContain(E);
   });
 
   it("does nothing extra while a book is still being placed", async () => {
