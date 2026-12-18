@@ -1,10 +1,13 @@
 // "Rank my books": the owner's private head-to-head ranking (desk only). One row per owner in
 // book_rankings. The desk builds the state (src/desk/ranking.ts); the API checks its shape,
-// that every id is one of the owner's books, and the version, then stores it. Never read by
-// the public site, the public API or the visitor Ask.
+// that every id is one of the owner's books, that no finished book is dropped, and the
+// version, then stores it. GET also returns the pool: every finished, not archived book, read
+// in full on the server, so the desk never has to trust a possibly partial book list. Never
+// read by the public site, the public API or the visitor Ask.
+import type { Ctx } from "../../_shared/auth.ts";
 import type { Handler } from "../index.ts";
 import { ApiError } from "../../_shared/http.ts";
-import { fromPgError } from "../../_shared/db.ts";
+import { fromPgError, selectAll } from "../../_shared/db.ts";
 import { bad, isUuid, optVersion } from "../../_shared/validate.ts";
 import { parseScoring, rankedOf, scoreNewlyPlaced, type Scoring } from "./rankScores.ts";
 
@@ -52,12 +55,45 @@ export function checkRankingState(state: unknown): { ids: string[]; startedAt: s
 
 const COLUMNS = "state, version, started_at, completed_at, updated_at";
 
-/** GET /v1/book-ranking: the saved ranking, or { state: null } before one is started. */
+interface LibraryRow { id: string; library_status: string; archived_at: string | null }
+
+/** A book that belongs in the ranking: finished and not archived. */
+export const inPool = (b: LibraryRow) => b.library_status === "finished" && !b.archived_at;
+
+/** Every one of the owner's books (id and status only), however many there are. */
+export async function loadLibrary(ctx: Ctx): Promise<Map<string, LibraryRow>> {
+  const rows = await selectAll<LibraryRow>((from, to) =>
+    ctx.db.from("books").select("id, library_status, archived_at", { count: "exact" }).eq("owner_id", ctx.ownerId).order("id").range(from, to));
+  return new Map(rows.map((b) => [b.id, b]));
+}
+
+/** The books the ranking should hold now: every finished, not archived book. */
+export function poolOf(library: Map<string, LibraryRow>): string[] {
+  return [...library.values()].filter(inPool).map((b) => b.id);
+}
+
+/**
+ * Books a save would drop that still belong in the ranking. Leaving the ranking is only right
+ * for a book that is no longer finished, was archived or was deleted; anything else means the
+ * saving device had an incomplete or stale book list.
+ */
+export function droppedFinished(before: string[], after: string[], library: Map<string, LibraryRow>): string[] {
+  const keep = new Set(after);
+  return before.filter((id) => !keep.has(id) && library.has(id) && inPool(library.get(id)!));
+}
+
+const idList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+/** GET /v1/book-ranking: the saved ranking (or { state: null } before one is started) and the pool. */
 export const get: Handler = async (ctx) => {
-  const res = await ctx.db.from("book_rankings").select(COLUMNS).eq("owner_id", ctx.ownerId).maybeSingle();
+  const [res, library] = await Promise.all([
+    ctx.db.from("book_rankings").select(COLUMNS).eq("owner_id", ctx.ownerId).maybeSingle(),
+    loadLibrary(ctx),
+  ]);
   if (res.error) throw fromPgError(res.error);
-  if (!res.data) return { status: 200, body: { state: null, version: null } };
-  return { status: 200, body: res.data };
+  const pool = poolOf(library);
+  if (!res.data) return { status: 200, body: { state: null, version: null, pool } };
+  return { status: 200, body: { ...res.data, pool } };
 };
 
 /**
@@ -68,10 +104,27 @@ export const get: Handler = async (ctx) => {
 export const put: Handler = async (ctx, _p, body) => {
   const { ids, startedAt, completedAt } = checkRankingState(body.state);
   const version = optVersion(body.version);
-  if (ids.length) {
-    const { data, error } = await ctx.db.from("books").select("id").eq("owner_id", ctx.ownerId).in("id", ids);
-    if (error) throw fromPgError(error);
-    if ((data ?? []).length !== ids.length) throw new ApiError(422, "validation_failed", "The ranking names books that are not in your library");
+  // The saved ranking's book ids (not its history, which can be large) and applied scores.
+  const prev = await ctx.db.from("book_rankings")
+    .select("version, scoring, prev_ranked:state->ranked, prev_pending:state->pending, prev_current:state->current->>id")
+    .eq("owner_id", ctx.ownerId).maybeSingle();
+  if (prev.error) throw fromPgError(prev.error);
+  const conflict = async (): Promise<never> => {
+    const current = await ctx.db.from("book_rankings").select(COLUMNS).eq("owner_id", ctx.ownerId).maybeSingle();
+    throw new ApiError(409, "version_conflict", "Your ranking was changed on another device", { current: current.data ?? null });
+  };
+  // A save from an older version is a conflict, whatever it holds: the desk reloads on 409.
+  if (version !== undefined && prev.data && prev.data.version !== version) await conflict();
+  const library = await loadLibrary(ctx);
+  if (ids.some((id) => !library.has(id))) throw new ApiError(422, "validation_failed", "The ranking names books that are not in your library");
+  if (prev.data) {
+    const before = [...idList(prev.data.prev_ranked), ...idList(prev.data.prev_pending), ...idList([prev.data.prev_current])];
+    const dropped = droppedFinished(before, ids, library);
+    if (dropped.length) {
+      throw new ApiError(422, "ranking_drops_books",
+        `Not saved: this would take ${dropped.length} finished ${dropped.length === 1 ? "book" : "books"} out of your ranking. Your book list on this device is out of date; reload and try again.`,
+        { books: dropped });
+    }
   }
   const fields: Record<string, unknown> = { state: body.state, started_at: startedAt ?? new Date().toISOString(), completed_at: completedAt };
 
@@ -80,8 +133,6 @@ export const put: Handler = async (ctx, _p, body) => {
   let scoring: Scoring | null = null;
   const { ranked, complete } = rankedOf(body.state);
   if (complete) {
-    const prev = await ctx.db.from("book_rankings").select("scoring").eq("owner_id", ctx.ownerId).maybeSingle();
-    if (prev.error) throw fromPgError(prev.error);
     scoring = parseScoring(prev.data?.scoring);
     if (scoring && ranked.some((id) => !scoring!.known.includes(id))) {
       fields.scoring = { ...scoring, known: ranked };
@@ -99,9 +150,6 @@ export const put: Handler = async (ctx, _p, body) => {
   }
   const res = await ctx.db.from("book_rankings").update(fields).eq("owner_id", ctx.ownerId).eq("version", version).select(COLUMNS).maybeSingle();
   if (res.error) throw fromPgError(res.error);
-  if (!res.data) {
-    const current = await ctx.db.from("book_rankings").select(COLUMNS).eq("owner_id", ctx.ownerId).maybeSingle();
-    throw new ApiError(409, "version_conflict", "Your ranking was changed on another device", { current: current.data ?? null });
-  }
+  if (!res.data) await conflict();
   return finish(res.data);
 };

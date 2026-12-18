@@ -100,6 +100,7 @@ function fakeDb(responses: { data?: unknown; error?: unknown }[]) {
           in: (k: string, v: unknown) => { call.filters.push([k, v]); return chain; },
           order: () => chain,
           limit: () => chain,
+          range: () => chain,
           maybeSingle: done,
           single: done,
           then: (res: (v: unknown) => unknown) => done().then(res),
@@ -185,8 +186,8 @@ describe("new books after scores are applied", () => {
       { id: C, title: "Gamma", library_status: "finished", session_id: "s-c", rating: 5 },
     ];
     const f = fakeDb([
-      { data: [{ id: A }, { id: D }, { id: B }, { id: C }] }, // ids belong to the owner
-      { data: { scoring } },                                   // previous scoring
+      { data: { version: 8, scoring, prev_ranked: [A, B, C], prev_pending: [D], prev_current: null } }, // the saved row
+      { data: [A, D, B, C].map((id) => ({ id, library_status: "finished", archived_at: null })) },       // the owner's library
       { data: { state, version: 9 } },                          // the save
       { data: rows },                                           // books
       {}, {},                                                   // snapshot, session update
@@ -200,9 +201,13 @@ describe("new books after scores are applied", () => {
 
   it("does nothing extra while a book is still being placed", async () => {
     const state = { ...complete, ranked: [A, B], current: { id: C, lo: 0, hi: 2, skipped: [] } };
-    const f = fakeDb([{ data: ids.map((id) => ({ id })) }, { data: { state, version: 9 } }]);
+    const f = fakeDb([
+      { data: { version: 8, scoring: null, prev_ranked: [A, B], prev_pending: [C], prev_current: null } },
+      { data: ids.map((id) => ({ id, library_status: "finished", archived_at: null })) },
+      { data: { state, version: 9 } },
+    ]);
     const url = new URL("https://app.example/v1/book-ranking");
     await ranking.put(ctxWith(f.db), {}, { state, version: 8 }, url, new Request(url));
-    expect(f.calls.map((c) => c.table)).toEqual(["books", "book_rankings"]);
+    expect(f.calls.map((c) => c.table)).toEqual(["book_rankings", "books", "book_rankings"]);
   });
 });

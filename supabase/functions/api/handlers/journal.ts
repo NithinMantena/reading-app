@@ -32,7 +32,7 @@ export const list: Handler = async (ctx, _p, _b, url) => {
   const { limit, offset } = pageParams(url, 100, 500);
   let q = ctx.db.from("journal_entries").select("*", { count: "exact" }).eq("owner_id", ctx.ownerId);
   q = url.searchParams.get("archived") === "true" ? q.not("archived_at", "is", null) : q.is("archived_at", null);
-  const res = await q.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
+  const res = await q.order("created_at", { ascending: false }).order("id", { ascending: true }).range(offset, offset + limit - 1);
   if (res.error) throw fromPgError(res.error);
   return { status: 200, body: { items: res.data ?? [], total: res.count ?? 0, limit, offset } };
 };

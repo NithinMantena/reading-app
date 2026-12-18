@@ -24,6 +24,27 @@ export function fromPgError(e: PostgrestError): ApiError {
   }
 }
 
+type PageResult<T> = { data: T[] | null; error: PostgrestError | null; count?: number | null };
+
+/**
+ * Every row of a query, however many there are. PostgREST caps one response at its max_rows
+ * (1000 by default), so a single select can silently stop short; this asks for the next range
+ * until the reported count is reached (or, without a count, until a short page). Build the
+ * query with a stable order (e.g. by id) so rows can't shift between pages.
+ */
+export async function selectAll<T>(page: (from: number, to: number) => PromiseLike<PageResult<T>>, size = 1000): Promise<T[]> {
+  const out: T[] = [];
+  for (let guard = 0; guard < 1000; guard++) {
+    const res = await page(out.length, out.length + size - 1);
+    if (res.error) throw fromPgError(res.error);
+    const rows = res.data ?? [];
+    out.push(...rows);
+    if (!rows.length) break;
+    if (typeof res.count === "number" ? out.length >= res.count : rows.length < size) break;
+  }
+  return out;
+}
+
 export function pageParams(url: URL, defaultLimit = 100, maxLimit = 500): { limit: number; offset: number } {
   const limit = Math.min(maxLimit, Math.max(1, Number(url.searchParams.get("limit") ?? defaultLimit) || defaultLimit));
   const offset = Math.max(0, Number(url.searchParams.get("offset") ?? 0) || 0);

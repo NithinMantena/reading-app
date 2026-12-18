@@ -53,7 +53,9 @@ export const list: Handler = async (ctx, _p, _b, url) => {
   const sortCol: Record<string, string> = {
     updated: "updated_at", created: "created_at", rating: "rating", title: "title", finished: "finished_on", started: "started_on", queue: "queue_rank",
   };
-  query = query.order(sortCol[sort] ?? "updated_at", { ascending: order, nullsFirst: false }).range(offset, offset + limit - 1);
+  // Ties (books imported together share timestamps) are broken by id, so paging through the
+  // list with offset never skips or repeats a book.
+  query = query.order(sortCol[sort] ?? "updated_at", { ascending: order, nullsFirst: false }).order("id", { ascending: true }).range(offset, offset + limit - 1);
   const res = await query;
   if (res.error) throw fromPgError(res.error);
   return { status: 200, body: { items: (res.data ?? []).map(withLink), total: res.count ?? 0, limit, offset } };
@@ -144,10 +146,36 @@ function sessionFields(body: Record<string, unknown>): Record<string, unknown> {
   if (n !== undefined) out.notes = n;
   const st = optEnum(body.session_status, "session_status", SESSION_STATUSES);
   if (st !== undefined) out.status = st;
-  if (out.started_on && out.finished_on && String(out.finished_on) < String(out.started_on)) {
-    bad("finished_on", "must not precede started_on");
-  }
+  checkSessionDates(out.started_on, out.finished_on);
   return out;
+}
+
+/** A read can't finish before it started (the database refuses it too, less clearly). */
+export function checkSessionDates(started: unknown, finished: unknown): void {
+  if (started && finished && String(finished) < String(started)) {
+    bad("finished_on", `the finish date (${finished}) is before the start date (${started}). Change one of them.`);
+  }
+}
+
+type SessionRow = { id: string; status: string; started_on: string | null; finished_on: string | null };
+
+/**
+ * The session a status change with these session fields will write to: the latest one, or
+ * null when syncSessionForStatus starts a new one. Mirrors syncSessionForStatus.
+ */
+export function sessionTarget(latest: SessionRow | null, status: LibraryStatus, patch: Record<string, unknown>): SessionRow | null {
+  if (!latest) return null;
+  if (status === "want_to_read") return Object.keys(patch).some((k) => k !== "status") ? latest : null;
+  if (status === "unknown") return latest;
+  if (latest.status === "finished" && status === "reading") return null;
+  return latest;
+}
+
+/** Check the dates the session will end up with, before anything is written. */
+function checkMergedDates(target: SessionRow | null, patch: Record<string, unknown>): void {
+  const started = patch.started_on !== undefined ? patch.started_on : target?.started_on ?? null;
+  const finished = patch.finished_on !== undefined ? patch.finished_on : target?.finished_on ?? null;
+  checkSessionDates(started, finished);
 }
 
 /** Find a non-archived book that looks like the same work. */
@@ -185,7 +213,10 @@ async function syncSessionForStatus(ctx: Ctx, bookId: string, status: LibrarySta
   delete patch.status;
 
   if (status === "want_to_read") {
-    if (latest && Object.keys(patch).length) await ctx.db.from("reading_sessions").update(patch).eq("id", latest.id);
+    if (latest && Object.keys(patch).length) {
+      const r = await ctx.db.from("reading_sessions").update(patch).eq("owner_id", ctx.ownerId).eq("id", latest.id);
+      if (r.error) throw fromPgError(r.error);
+    }
     return;
   }
   if (status === "unknown") {
@@ -250,6 +281,13 @@ export const patch: Handler = async (ctx, p, body) => {
   // Keep the original publish date when an already-published review is saved again.
   if (fields.review_published_at && existing.review_published_at && body.republish !== true) delete fields.review_published_at;
 
+  // Check the read's dates before writing anything, so a finish date before the start date is
+  // refused as a whole instead of marking the book finished and then failing on its session.
+  const nextStatus = (fields.library_status as LibraryStatus | undefined) ?? existing.library_status;
+  if (fields.library_status !== undefined || Object.keys(session).length) {
+    checkMergedDates(sessionTarget((existing.sessions?.[0] as SessionRow | undefined) ?? null, nextStatus, session), session);
+  }
+
   const archive = optBool(body.archived, "archived");
   if (archive === true) fields.archived_at = new Date().toISOString();
   if (archive === false) fields.archived_at = null;
@@ -264,9 +302,8 @@ export const patch: Handler = async (ctx, p, body) => {
     throw new ApiError(409, "version_conflict", "Book was modified elsewhere; reload and retry", { current: existing.version });
   }
 
-  const newStatus = (fields.library_status as LibraryStatus | undefined) ?? existing.library_status;
   if (fields.library_status !== undefined || Object.keys(session).length) {
-    await syncSessionForStatus(ctx, p.id, newStatus, session);
+    await syncSessionForStatus(ctx, p.id, nextStatus, session);
   }
   return { status: 200, body: await fetchBook(ctx, p.id) };
 };
@@ -304,9 +341,7 @@ export const patchSession: Handler = async (ctx, p, body) => {
   const notes = optString(body.notes, "notes", 20000);
   if (notes !== undefined) fields.notes = notes;
   const merged = { ...existing, ...fields };
-  if (merged.started_on && merged.finished_on && merged.finished_on < merged.started_on) {
-    bad("finished_on", "must not precede started_on");
-  }
+  checkSessionDates(merged.started_on, merged.finished_on);
   const version = optVersion(body.version);
   let q = ctx.db.from("reading_sessions").update(fields).eq("owner_id", ctx.ownerId).eq("id", p.id);
   if (version !== undefined) q = q.eq("version", version);
@@ -316,9 +351,10 @@ export const patchSession: Handler = async (ctx, p, body) => {
 
   // If this is the latest session, mirror its status on the book.
   const { data: latest } = await ctx.db
-    .from("reading_sessions").select("id").eq("book_id", existing.book_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    .from("reading_sessions").select("id").eq("owner_id", ctx.ownerId).eq("book_id", existing.book_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (latest?.id === p.id && fields.status) {
-    await ctx.db.from("books").update({ library_status: fields.status }).eq("owner_id", ctx.ownerId).eq("id", existing.book_id);
+    const r = await ctx.db.from("books").update({ library_status: fields.status }).eq("owner_id", ctx.ownerId).eq("id", existing.book_id);
+    if (r.error) throw fromPgError(r.error);
   }
   return { status: 200, body: { session: res.data, book: await fetchBook(ctx, existing.book_id) } };
 };
@@ -329,10 +365,18 @@ export const queueOrder: Handler = async (ctx, _p, body) => {
   if (!ids || !ids.length) bad("ids", "must be a non-empty array of book ids");
   if (ids.length > 2000 || ids.some((id) => !isUuid(id))) bad("ids", "must be book ids");
   if (new Set(ids).size !== ids.length) bad("ids", "must not repeat");
-  const { data, error } = await ctx.db.from("books").select("id").eq("owner_id", ctx.ownerId).in("id", ids);
-  if (error) throw fromPgError(error);
-  if ((data ?? []).length !== ids.length) throw new ApiError(404, "not_found", "Some books were not found");
+  // Checked 200 ids at a time: the ids go in the request URL, which has a length limit.
+  const rankOf = new Map<string, number | null>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await ctx.db.from("books").select("id, queue_rank").eq("owner_id", ctx.ownerId).in("id", ids.slice(i, i + 200));
+    if (error) throw fromPgError(error);
+    for (const b of (data ?? []) as { id: string; queue_rank: number | null }[]) rankOf.set(b.id, b.queue_rank);
+  }
+  if (rankOf.size !== ids.length) throw new ApiError(404, "not_found", "Some books were not found");
+  // Only write the books whose place changed: moving one book touches the books between its
+  // old and new place, not the whole list (one update per book, so a full write was slow).
   for (let i = 0; i < ids.length; i++) {
+    if (rankOf.get(ids[i]) === i + 1) continue;
     const r = await ctx.db.from("books").update({ queue_rank: i + 1 }).eq("owner_id", ctx.ownerId).eq("id", ids[i]);
     if (r.error) throw fromPgError(r.error);
   }

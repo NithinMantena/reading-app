@@ -37,6 +37,8 @@ function fakeDb(responses: { data?: unknown; error?: unknown }[]) {
           upsert: (p: unknown) => { call.op = "upsert"; call.payload = p; return chain; },
           eq: (k: string, v: unknown) => { call.filters.push([k, v]); return chain; },
           in: (k: string, v: unknown) => { call.filters.push([k, v]); return chain; },
+          order: () => chain,
+          range: () => chain,
           maybeSingle: done,
           single: done,
           then: (res: (v: unknown) => unknown) => done().then(res),
@@ -94,8 +96,8 @@ describe("POST /v1/book-ranking/place", () => {
   it("saves the ranking once the place is known, with the version check", async () => {
     const f = fakeDb([
       { data: { state: complete, version: 5 } }, { data: [row(D, "New Book")] },
-      { data: [{ id: A }, { id: B }, { id: C }, { id: D }] }, // put: the books are the owner's
-      { data: { scoring: null } }, // put: scores not applied yet
+      { data: { version: 5, scoring: null, prev_ranked: [A, B, C], prev_pending: [], prev_current: null } }, // put: the saved row (scores not applied yet)
+      { data: [row(A, "a"), row(B, "b"), row(C, "c"), row(D, "d")] }, // put: the owner's library
       { data: { state: {}, version: 6 } }, // put: update
       { data: [row(A, "Top Book"), row(B, "Middle Book")] },
     ]);

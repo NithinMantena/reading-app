@@ -36,7 +36,7 @@ export const list: Handler = async (ctx, _p, _b, url) => {
     const safe = q.replace(/[%,()]/g, " ");
     query = query.or(`title.ilike.%${safe}%,publisher.ilike.%${safe}%,canonical_url.ilike.%${safe}%`);
   }
-  const res = await query.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
+  const res = await query.order("created_at", { ascending: false }).order("id", { ascending: true }).range(offset, offset + limit - 1);
   if (res.error) throw fromPgError(res.error);
   return { status: 200, body: { items: (res.data ?? []).map(withLink), total: res.count ?? 0, limit, offset } };
 };
