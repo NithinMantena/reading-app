@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Paged, QueueStatus, Reading } from "../lib/types";
 import { fmtDate, fmtMinutes, hostOf } from "../lib/format";
@@ -11,7 +11,7 @@ import { AccessBadge, Badge, ChipsInput, Empty, LoadError, Modal, QueueBadge, Ra
 
 type Tab = "active" | QueueStatus;
 const TABS: { id: Tab; label: string }[] = [
-  { id: "active", label: "Queue" },
+  { id: "active", label: "All" },
   { id: "saved", label: "Saved" },
   { id: "reading", label: "Reading" },
   { id: "finished", label: "Finished" },
@@ -31,6 +31,14 @@ export function Queue() {
   const [rating, setRating] = useState<number | null>(null);
   const [rateText, setRateText] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // "+ Article" on the desk home links here with ?add=1: start in the link box.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (!params.has("add")) return;
+    document.getElementById("q-add")?.focus();
+    setParams((cur) => { const p = new URLSearchParams(cur); p.delete("add"); return p; }, { replace: true });
+  }, [params, setParams]);
 
   const { data, error, refresh } = useQuery(queries.readings.key, queries.readings.fetch);
   useEffect(() => { if (error) toast.fail(error); }, [error, toast]);
@@ -116,7 +124,7 @@ export function Queue() {
     setBusy(true);
     try {
       await api.feedback.create({ reading_id: rateItem.id, action: "quality_rating", quality_rating: rating, text: rateText || undefined });
-      toast.notify("Reading quality recorded");
+      toast.notify("Rating saved");
       setRateItem(null);
       invalidate("feedback");
     } catch (e) {
@@ -130,17 +138,17 @@ export function Queue() {
     <>
       <div className="page-head">
         <div>
-          <h1>Reading queue</h1>
-          <p>Articles, papers, essays, and reports you chose to keep. Only explicitly saved items live here.</p>
+          <h1>Articles</h1>
+          <p>Articles, papers, essays and reports you saved to read. Books you want to read are on your <Link to="/desk/wishlist">Wishlist</Link>.</p>
         </div>
       </div>
 
       <form className="card" onSubmit={(e) => { e.preventDefault(); void add(); }} style={{ marginBottom: "1.25rem" }}>
         <div className="form-grid">
           <div className="field wide">
-            <label htmlFor="q-add">Paste a URL or type a title</label>
+            <label htmlFor="q-add">Save an article: paste a link or type a title</label>
             <div className="row" style={{ flexWrap: "nowrap" }}>
-              <input id="q-add" type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder="https://… or “Title of a reading”" />
+              <input id="q-add" type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder="https://… or “Title of an article”" />
               <button className="btn primary" type="submit" disabled={adding || !input.trim()}>{adding ? "Saving…" : "Save"}</button>
             </div>
             <span className="hint">URLs are enriched with title, author, publisher, and date when the page allows it. Anything can be corrected afterwards.</span>
@@ -152,13 +160,14 @@ export function Queue() {
         </div>
       </form>
 
-      <div className="tabs" role="tablist">
-        {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}
+      <div className="tabs" role="group" aria-label="Show">
+        {TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}
       </div>
-      <input type="search" placeholder="Search title, publisher, or URL" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 340, marginBottom: "1rem" }} aria-label="Search readings" />
+      <input type="search" placeholder="Search title, publisher or link" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 340, marginBottom: "1rem" }} aria-label="Search articles" />
 
-      {items === null ? (error ? <LoadError what="your reading queue" error={error} onRetry={refresh} /> : <p className="muted">Loading…</p>) : items.length === 0 ? (
-        <Empty title="Nothing saved here">Save a URL above, or save a recommendation from Discover.</Empty>
+      {items === null ? (error ? <LoadError what="your articles" error={error} onRetry={refresh} /> : <p className="muted">Loading…</p>) : items.length === 0 ? (
+        q ? <Empty title={`No articles match “${q}”`}><button type="button" className="btn" style={{ marginTop: "0.75rem" }} onClick={() => setQ("")}>Clear search</button></Empty>
+          : <Empty title={tab === "active" ? "No articles saved yet" : "No articles here"}>Paste a link above, or save a recommendation from <Link to="/desk/discover">Discover</Link>.</Empty>
       ) : (
         <div className="stack">
           {items.map((r) => (
@@ -190,7 +199,7 @@ export function Queue() {
                 {r.canonical_url && <a className="btn sm" href={r.canonical_url} target="_blank" rel="noopener noreferrer">Open original ↗</a>}
                 {r.queue_status !== "reading" && r.queue_status !== "finished" && <button className="btn sm" disabled={busy} onClick={() => void patch(r, { queue_status: "reading" })}>Start</button>}
                 {r.queue_status !== "finished" && <button className="btn sm" disabled={busy} onClick={() => void patch(r, { queue_status: "finished" }, "Marked finished")}>Mark finished</button>}
-                {r.queue_status === "finished" && <button className="btn sm" onClick={() => { setRateItem(r); setRating(null); setRateText(""); }}>Rate reading quality</button>}
+                {r.queue_status === "finished" && <button className="btn sm" onClick={() => { setRateItem(r); setRating(null); setRateText(""); }}>Rate it</button>}
                 <button className="btn sm ghost" onClick={() => setEdit({ ...r })}>Edit</button>
                 {r.queue_status === "archived"
                   ? <button className="btn sm ghost" disabled={busy} onClick={() => void patch(r, { archived: false }, "Restored")}>Restore</button>
@@ -201,7 +210,7 @@ export function Queue() {
         </div>
       )}
 
-      <Modal open={edit !== null} title="Edit reading" onClose={() => setEdit(null)}
+      <Modal open={edit !== null} title="Edit article" onClose={() => setEdit(null)}
         footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn primary" disabled={busy} onClick={() => void saveEdit()}>Save</button></>}>
         {edit && (
           <div className="form-grid">
@@ -230,9 +239,9 @@ export function Queue() {
         )}
       </Modal>
 
-      <Modal open={rateItem !== null} title="Reading quality" onClose={() => setRateItem(null)}
+      <Modal open={rateItem !== null} title="Article quality" onClose={() => setRateItem(null)}
         footer={<><button className="btn" onClick={() => setRateItem(null)}>Cancel</button><button className="btn primary" disabled={busy || rating === null} onClick={() => void submitRating()}>Save</button></>}>
-        <p className="small muted">How good was this as a reading? This is separate from book ratings and from relevance feedback.</p>
+        <p className="small muted">How good was this to read? This is separate from book ratings and from relevance feedback.</p>
         <RatingInput value={rating} onChange={setRating} />
         <div className="field" style={{ marginTop: "0.75rem" }}>
           <label htmlFor="rq-text">Anything to remember</label>

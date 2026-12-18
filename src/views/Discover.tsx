@@ -251,7 +251,7 @@ function EntryCard({ entry, busy, onEntry, onFeedback }: {
       {entry.why_fits && <div className="why"><b>Why this fits you</b> · {entry.why_fits}</div>}
       <div className="row" style={{ marginTop: "auto" }}>
         {r.canonical_url && <a className="btn sm" href={r.canonical_url} target="_blank" rel="noopener noreferrer">Open original ↗</a>}
-        {entry.state !== "saved" && entry.state !== "read" && <button className="btn sm" disabled={busy} onClick={() => void onEntry(entry, "saved", "Saved to your queue")}>Save</button>}
+        {entry.state !== "saved" && entry.state !== "read" && <button className="btn sm" disabled={busy} onClick={() => void onEntry(entry, "saved", "Saved to Articles")}>Save</button>}
         {entry.state !== "read" && <button className="btn sm" disabled={busy} onClick={() => void onEntry(entry, "read", "Marked read")}>Mark read</button>}
         <button className="btn sm ghost" onClick={() => onFeedback(entry)}>Feedback</button>
         <button className="btn sm ghost" disabled={busy} onClick={() => void onEntry(entry, "dismissed", "Dismissed")}>Dismiss</button>

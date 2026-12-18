@@ -57,7 +57,7 @@ export function Home() {
         </div>
         <div className="row">
           <Link className="btn" to="/desk/library?add=1">+ Book</Link>
-          <Link className="btn" to="/desk/queue">+ Reading</Link>
+          <Link className="btn" to="/desk/queue?add=1">+ Article</Link>
         </div>
       </div>
 
@@ -148,8 +148,8 @@ export function Home() {
           )}
 
           <section className="card">
-            <h3>Queue</h3>
-            <p className="small muted" style={{ margin: 0 }}>{queueCount === null ? "…" : `${queueCount} saved ${queueCount === 1 ? "reading" : "readings"} waiting.`} <Link to="/desk/queue">Open queue</Link></p>
+            <h3>Articles</h3>
+            <p className="small muted" style={{ margin: 0 }}>{queueCount === null ? "…" : `${queueCount} saved ${queueCount === 1 ? "article" : "articles"} waiting.`} <Link to="/desk/queue">Open Articles</Link></p>
           </section>
         </aside>
       </div>

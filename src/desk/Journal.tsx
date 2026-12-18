@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { JournalEntry } from "../lib/types";
-import { useQuery, invalidate } from "../lib/cache";
+import { useQuery, invalidate, setCached } from "../lib/cache";
 import { queries } from "../lib/queries";
 import { useToast } from "../components/Toast";
 import { Badge, Empty, LoadError } from "../components/ui";
@@ -11,6 +11,13 @@ import { fmtDate } from "../lib/format";
 import { openJournalPreview, publicJournalEntryUrl, publicJournalSlugUrl } from "./publicLinks";
 import { publicView } from "./publicView";
 import { JournalPublicLink } from "./usePublicView";
+import { useDraftBackup } from "../lib/useDraftBackup";
+import { useLeaveGuard } from "../lib/leaveGuard";
+import { DraftRestore } from "../components/DraftRestore";
+
+type EntryDraft = { title: string; body: string; bookId: string };
+const sameEntry = (a: EntryDraft, b: EntryDraft) => a.title === b.title && a.body === b.body && a.bookId === b.bookId;
+const EMPTY_ENTRY: EntryDraft = { title: "", body: "", bookId: "" };
 
 const listKey = (archived: boolean) => (archived ? "journal:archived" : queries.journal.key);
 
@@ -57,8 +64,13 @@ export function JournalList() {
   );
 }
 
+/** One editor per entry: moving from one entry straight to another starts afresh. */
 export function JournalEditor() {
   const { id } = useParams();
+  return <EntryEditor key={id ?? "new"} id={id} />;
+}
+
+function EntryEditor({ id }: { id: string | undefined }) {
   const isNew = !id || id === "new";
   const nav = useNavigate();
   const toast = useToast();
@@ -84,6 +96,21 @@ export function JournalEditor() {
   }, [entry, loadedVersion]);
 
   const dirty = isNew ? title.trim() !== "" || body.trim() !== "" : !!entry && (title !== entry.title || body !== (entry.body ?? "") || bookId !== (entry.book_id ?? ""));
+  // Unsaved text survives a closed tab or a wrong tap, and leaving asks first. A new entry's
+  // draft is kept under "new" until its first save.
+  const savedEntry: EntryDraft | null = isNew ? EMPTY_ENTRY : entry ? { title: entry.title, body: entry.body ?? "", bookId: entry.book_id ?? "" } : null;
+  const backup = useDraftBackup({
+    kind: "journal", id: isNew ? "new" : entry && entry.version === loadedVersion ? entry.id : null,
+    value: { title, body, bookId }, saved: savedEntry, dirty, equals: sameEntry,
+  });
+  useLeaveGuard(dirty);
+  const restore = () => {
+    const v = backup.accept();
+    if (!v) return;
+    setTitle(v.title);
+    setBody(v.body);
+    setBookId(v.bookId);
+  };
   const words = body.trim() ? body.trim().split(/\s+/).length : 0;
 
   const save = async (extra: Record<string, unknown> = {}, done?: string) => {
@@ -96,7 +123,10 @@ export function JournalEditor() {
       let saved: JournalEntry;
       if (isNew) {
         saved = await api.journal.create(fields);
+        backup.clear();
         invalidate("journal");
+        // The entry's own page opens with the saved copy at once, not "Loading…".
+        setCached(`journal:entry:${saved.id}`, saved);
         nav(`/desk/journal/${saved.id}`, { replace: true });
       } else {
         saved = await api.journal.patch(entry!.id, { ...fields, version: entry!.version });
@@ -105,6 +135,7 @@ export function JournalEditor() {
         setTitle((t) => (t === sentTitle ? saved.title : t));
         setBody((b) => (b === sentBody ? saved.body ?? "" : b));
         setLoadedVersion(saved.version);
+        backup.clear();
         invalidate("journal");
         await refresh();
       }
@@ -149,6 +180,7 @@ export function JournalEditor() {
         </div>
       </div>
       <div className="card journal-editor">
+        <DraftRestore offer={backup.offer} what="entry" onRestore={restore} onDiscard={backup.dismiss} />
         <div className="field">
           <label htmlFor="j-title">Title</label>
           <input id="j-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} placeholder="What's this about?" />
