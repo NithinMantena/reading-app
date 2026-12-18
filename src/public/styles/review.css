@@ -64,7 +64,6 @@
   flex-direction: column;
   gap: 14px;
   min-width: 0;
-  max-width: 100%;
 }
 .nn-rstatus__line {
   display: flex;
