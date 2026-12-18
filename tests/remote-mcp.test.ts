@@ -15,12 +15,16 @@ function db() {
       let payload: unknown;
       const answer = (single: boolean) => {
         if (op !== "select") writes.push({ table, operation: op, payload });
+        if (table === "books" && op === "update" && (payload as { library_status?: string }).library_status) book.library_status = (payload as { library_status: string }).library_status;
+        // A ranking with nothing placed yet: every finished book waits on the Desk's to-do list.
+        if (table === "book_rankings") return { data: single ? { ranked: [] } : [], error: null };
+        if (table === "books_with_latest_session") return { data: single ? book : [book], error: null };
         if (table === "user_settings") return { data: { owner_id: ctx.ownerId, time_zone: "America/Chicago", onboarding_complete: true }, error: null };
         if (table === "books") return { data: single ? book : [book], error: null };
         return { data: single ? null : [], error: null };
       };
       const chain: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "is", "ilike", "order", "limit"]) chain[m] = () => chain;
+      for (const m of ["select", "eq", "is", "ilike", "order", "limit", "in", "range"]) chain[m] = () => chain;
       chain.update = (p: unknown) => { op = "update"; payload = p; return chain; };
       chain.insert = (p: unknown) => { op = "insert"; payload = p; return chain; };
       chain.single = async () => answer(true);
@@ -63,7 +67,10 @@ describe("remote MCP connector", () => {
     const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
     expect(init.result.instructions).toContain("reading_finish_book");
     const names = (await rpc("tools/list", {})).result.tools.map((t: { name: string }) => t.name);
-    expect(names).toEqual(expect.arrayContaining(["reading_lookup_book", "reading_add_book", "reading_finish_book", "reading_rank_book"]));
+    expect(names).toEqual(expect.arrayContaining(["reading_lookup_book", "reading_add_book", "reading_finish_book", "reading_get_book_ranking"]));
+    // The owner ranks books in the Desk only: no ranking questions in chat.
+    expect(names).not.toContain("reading_rank_book");
+    expect(init.result.instructions).not.toContain("reading_rank_book");
   });
 
   it("looks a book up through the API, including the owner's own copy", async () => {
@@ -82,6 +89,9 @@ describe("remote MCP connector", () => {
 
     const saved = await callTool("finish_book", { id: book.id, version: 3, finished_on: "today", rating: 9, review: "Big, bold and worth arguing with." });
     expect(saved.isError).toBe(false);
+    // The finished book now waits on the Desk's to-do list; the reply says so with its link.
+    expect(saved.data.rank_link).toBe(`https://nithinmantena.github.io/reading-app/desk/rank?book=${book.id}`);
+    expect(saved.data.next_step).toContain('"Sapiens" is waiting on the To-do list in their Desk to be ranked');
     expect(writes).toContainEqual({ table: "books", operation: "update", payload: { library_status: "finished" } });
     const session = writes.find((w) => w.table === "reading_sessions")!;
     expect(session.payload).toMatchObject({ status: "finished", rating: 9, notes: "Big, bold and worth arguing with." });

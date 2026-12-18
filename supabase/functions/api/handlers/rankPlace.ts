@@ -1,5 +1,6 @@
-// Placing a newly finished book in "Rank my books" by questions, so a chat (the MCP tool
-// reading_rank_book) can ask "Did you get more out of X than Y?" instead of "out of 10?".
+// Placing a newly finished book in "Rank my books" by questions ("Did you get more out of X
+// than Y?") for API clients. The MCP server no longer offers it: the owner ranks finished books
+// in the desk, where they wait on the To-do list (GET /v1/book-ranking/waiting).
 //
 // POST /v1/book-ranking/place { book_id, answers?: [{ than, answer }] }
 //

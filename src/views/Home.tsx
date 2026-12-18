@@ -11,14 +11,17 @@ import { AccessBadge, Badge, Empty } from "../components/ui";
 import { publicHome } from "../desk/publicLinks";
 import { reviewQueue, reviewState } from "../desk/publicView";
 import { BookPublicLink, usePublicView } from "../desk/usePublicView";
+import { RankTodoCard } from "../desk/RankTodoCard";
+import { useRankTodo } from "../desk/rankTodo";
 
 export function Home() {
   const { settings } = useAuth();
   const { books, view: pub } = usePublicView({ journal: true });
   const recs = useQuery(queries.recommendations.key, queries.recommendations.fetch);
   const readings = useQuery(queries.readings.key, queries.readings.fetch);
+  const toRank = useRankTodo();
 
-  const refresh = useCallback(() => { void books.refresh(); void recs.refresh(); void readings.refresh(); }, [books.refresh, recs.refresh, readings.refresh]);
+  const refresh = useCallback(() => { void books.refresh(); void recs.refresh(); void readings.refresh(); void toRank.refresh(); }, [books.refresh, recs.refresh, readings.refresh, toRank.refresh]);
   const tables = useMemo(() => ["books", "reading_sessions", "recommendation_batches", "reading_items"], []);
   useRealtime(tables, refresh, 60000);
 
@@ -60,6 +63,8 @@ export function Home() {
           <Link className="btn" to="/desk/queue">+ Reading</Link>
         </div>
       </div>
+
+      <RankTodoCard todo={toRank.data} />
 
       <div className="half-label"><h2>My reading</h2><span className="small muted">Books, articles and what to read next</span></div>
       <div className="hero">
@@ -119,7 +124,10 @@ export function Home() {
           <section className="card">
             <h3>Rank my books</h3>
             <p className="small muted" style={{ margin: 0 }}>
-              Put your finished books in order by picking between two at a time, then see where your ratings disagree. <Link to="/desk/rank">Rank my books</Link>
+              {toRank.data?.started && toRank.data.waiting.length === 0
+                ? `All ${toRank.data.ranked} finished books have their place. Fine-tune the order or check the scores.`
+                : "Put your finished books in order by picking between two at a time; each book’s score comes from where it lands."}{" "}
+              <Link to="/desk/rank">Rank my books</Link>
             </p>
           </section>
 

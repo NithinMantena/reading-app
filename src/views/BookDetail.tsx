@@ -7,11 +7,13 @@ import { finishBeforeStart } from "../lib/dates";
 import { useRealtime } from "../lib/useRealtime";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../components/Toast";
-import { getCached, invalidate, useQuery } from "../lib/cache";
+import { getCached, invalidate, revalidate, useQuery } from "../lib/cache";
 import { queries } from "../lib/queries";
 import { Badge, Modal, RatingInput, StatusBadge } from "../components/ui";
 import { BookForm, fromBook, toPayload, type BookFormValues } from "../components/BookForm";
 import { PublicPanel } from "../desk/PublicPanel";
+import { fetchRankTodo, rankItPath, RANK_TODO_KEY } from "../desk/rankTodo";
+import type { RankTodoResponse } from "../lib/api";
 
 export function BookDetail() {
   const { id = "" } = useParams();
@@ -22,8 +24,9 @@ export function BookDetail() {
   const [form, setForm] = useState<BookFormValues>(fromBook());
   const [finishing, setFinishing] = useState(false);
   const [finishDate, setFinishDate] = useState<string | null>(null);
-  const [finishRating, setFinishRating] = useState<number | null>(null);
   const [finishNotes, setFinishNotes] = useState("");
+  // After "Mark finished": offer to place the book in the ranking now, or leave it on the To-do list.
+  const [rankPrompt, setRankPrompt] = useState<"place" | "start" | null>(null);
   const [sessionEdit, setSessionEdit] = useState<ReadingSession | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -95,17 +98,29 @@ export function BookDetail() {
 
   const openFinish = () => {
     setFinishDate(todayLocal(settings?.time_zone));
-    setFinishRating(latest?.rating ?? null);
     setFinishNotes(latest?.notes ?? "");
     setFinishing(true);
   };
 
+  // The public review is the next step after finishing (and ranking); bring its panel into view.
+  const showReview = () =>
+    window.setTimeout(() => document.querySelector(".public-panel")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 400);
+
   const confirmFinish = async () => {
     if (busy || finishDateBad) return;
-    if (!(await setStatus("finished", { finished_on: finishDate, rating: finishRating, session_notes: finishNotes || null }))) return;
+    // No score here: a finished book's score comes from where it lands in "Rank my books".
+    if (!(await setStatus("finished", { finished_on: finishDate, session_notes: finishNotes || null }))) return;
     setFinishing(false);
-    // The public review is the natural next step; bring its panel into view.
-    window.setTimeout(() => document.querySelector(".public-panel")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 400);
+    // The book is now on the To-do list to be ranked (unless it kept a place from an earlier read).
+    const todo = await revalidate<RankTodoResponse>(RANK_TODO_KEY, fetchRankTodo, { fresh: true }).catch(() => null);
+    const prompt = !todo ? "place" : !todo.started ? (todo.finished >= 2 ? "start" : null) : todo.waiting.some((b) => b.id === book.id) ? "place" : null;
+    if (prompt) setRankPrompt(prompt);
+    else showReview();
+  };
+
+  const rankLater = () => {
+    setRankPrompt(null);
+    showReview();
   };
 
   const saveEdit = async () => {
@@ -247,14 +262,25 @@ export function BookDetail() {
             {finishDateBad && <span className="notice error" role="alert">You started this read on {fmtDate(finishStart)}, so it can’t finish before that. Pick a later date, or fix the start date under Reading history.</span>}
           </div>
           <div className="field">
-            <label htmlFor="fin-rating">Rating</label>
-            <RatingInput id="fin-rating" value={finishRating} onChange={setFinishRating} />
-          </div>
-          <div className="field">
             <label htmlFor="fin-notes">What stayed with me</label>
             <textarea id="fin-notes" value={finishNotes} onChange={(e) => setFinishNotes(e.target.value)} />
           </div>
+          <p className="small muted" style={{ margin: 0 }}>No score to give: it comes from where the book lands when you rank it.</p>
         </div>
+      </Modal>
+
+      <Modal open={rankPrompt !== null} title={rankPrompt === "start" ? "Rank your finished books?" : "Rank it now?"} onClose={rankLater}
+        footer={<>
+          <button className="btn" onClick={rankLater}>Later</button>
+          <button className="btn primary" onClick={() => { setRankPrompt(null); navigate(rankPrompt === "start" ? "/desk/rank" : rankItPath(book.id)); }}>
+            {rankPrompt === "start" ? "Start ranking" : "Rank it now"}
+          </button>
+        </>}>
+        {rankPrompt === "start" ? (
+          <p style={{ margin: 0 }}>“{book.title}” is finished. Its score will come from your ranking, which you haven’t started yet: pick between two books at a time and every finished book gets its place. “Later” keeps it on your To-do list.</p>
+        ) : (
+          <p style={{ margin: 0 }}>“{book.title}” is finished and waiting on your To-do list. Placing it takes a few quick choices between it and books you’ve ranked, and its score comes from where it lands. “Later” keeps it on the list.</p>
+        )}
       </Modal>
 
       <Modal open={sessionEdit !== null} title="Edit reading session" onClose={() => setSessionEdit(null)}

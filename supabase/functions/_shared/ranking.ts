@@ -355,3 +355,77 @@ export function parseRankState(raw: unknown): RankState | null {
     completed_at: typeof r.completed_at === "string" ? r.completed_at : null,
   };
 }
+
+/**
+ * "Rank it" from the desk's to-do list: make `id` the book being placed now. A book waiting in
+ * line moves to the front. The book that was being placed goes back to the head of the line
+ * and starts its search again; its half-done steps leave the undo history, since undoing them
+ * would put it back in place of this one. Returns the same object when there is nothing to do
+ * (the book is already being placed, already ranked, or not in the ranking at all).
+ */
+export function focusBook(state: RankState, id: string, now: string): RankState {
+  if (state.current?.id === id) return state;
+  const at = state.pending.indexOf(id);
+  if (at < 0) return state;
+  const s = clone(state);
+  s.pending.splice(at, 1);
+  if (s.current) {
+    const prev = s.current.id;
+    while (s.history.length) {
+      const h = s.history[s.history.length - 1];
+      if (h.kind === "move" || h.before.id !== prev || h.placedAt !== undefined) break;
+      s.history.pop();
+      if (h.kind === "pick") s.choices = Math.max(0, s.choices - 1);
+    }
+    s.pending.unshift(prev);
+    s.current = null;
+  }
+  s.pending.unshift(id);
+  advance(s, now);
+  s.updated_at = now;
+  return s;
+}
+
+// ---- Books waiting to be ranked: the desk's "To do" list and the nav badge. ----
+
+export interface WaitingBook {
+  id: string;
+  title: string;
+  authors: string[];
+  cover_url: string | null;
+  finished_on: string | null;
+  finished_precision?: string | null;
+}
+
+/** GET /v1/book-ranking/waiting. */
+export interface RankTodo {
+  /** A ranking has been saved (the owner has started "Rank my books"). */
+  started: boolean;
+  /** Books with a place in the saved ranking. */
+  ranked: number;
+  /** Finished, not archived books: the ones the ranking should hold. */
+  finished: number;
+  /** Finished books with no place yet, newest finish first. Empty until the ranking is started. */
+  waiting: WaitingBook[];
+}
+
+/**
+ * Finished books still to be placed: in the pool but not in the saved ranking's ranked list
+ * (queued, being placed, or newly finished). Newest finish first, undated last, then by title.
+ * Before the ranking is started nothing is listed one by one: the task is to start it.
+ */
+export function rankTodo(ranked: string[] | null, pool: string[], books: Map<string, WaitingBook>): RankTodo {
+  const placed = new Set(ranked ?? []);
+  const waiting = ranked === null ? [] : pool.filter((id) => !placed.has(id)).map((id) => books.get(id) ?? {
+    id, title: "Untitled book", authors: [], cover_url: null, finished_on: null,
+  });
+  waiting.sort((a, b) => (b.finished_on ?? "").localeCompare(a.finished_on ?? "") || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+  return { started: ranked !== null, ranked: pool.filter((id) => placed.has(id)).length, finished: pool.length, waiting };
+}
+
+/** Tasks on the to-do list: one per waiting book, or one "start ranking" task before the ranking is started. */
+export function todoCount(t: RankTodo | null | undefined): number {
+  if (!t) return 0;
+  if (!t.started) return t.finished >= 2 ? 1 : 0;
+  return t.waiting.length;
+}

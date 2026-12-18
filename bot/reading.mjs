@@ -5,7 +5,7 @@
 //   node bot/reading.mjs configure --url <api base> --token <rap_...>
 //   READING_APP_TOKEN=<rap_...> node bot/reading.mjs configure --url <api base>   (keeps the token out of shell history)
 //   node bot/reading.mjs books add --title "..." --author "..." [--status reading --started yesterday]
-//   node bot/reading.mjs books finish <id> [--on today] [--rating 8.5]
+//   node bot/reading.mjs books finish <id> [--on today] [--session-notes "..."]   (ranked later in the desk)
 //   node bot/reading.mjs readings add <url|title> [--notes "..."]
 //   node bot/reading.mjs recs --horizon weekly
 //   node bot/reading.mjs feedback add --action too_superficial --reading <id> [--text "..."]
@@ -173,7 +173,10 @@ async function main() {
         const finished_on = await resolveDate(cfg, opts.on ?? "today", meCache);
         const body = { version: current.version, library_status: "finished", finished_on, session_notes: opts["session-notes"] };
         if (opts.rating !== undefined) body.rating = Number(opts.rating);
-        return out(await request(cfg, "PATCH", `/books/${id}`, body), opts);
+        // The owner ranks finished books in the desk, never in chat: point at the To-do list.
+        const book = await request(cfg, "PATCH", `/books/${id}`, body);
+        const desk = typeof book.app_link === "string" ? book.app_link.replace(/\/desk\/library\/[^/]+$/, "") : "";
+        return out(desk ? { ...book, rank_link: `${desk}/desk/rank?book=${book.id}`, next_step: "Tell the owner it is waiting on the To-do list in the desk to be ranked (rank_link). Do not ask for a score or run comparisons in chat." } : book, opts);
       }
       case "stop": {
         const id = rest[0];
