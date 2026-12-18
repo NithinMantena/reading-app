@@ -7,7 +7,7 @@ import type { Book, BookLookup } from "../lib/types";
 import { useQuery, invalidate } from "../lib/cache";
 import { queries } from "../lib/queries";
 import { useToast } from "../components/Toast";
-import { Badge, Empty } from "../components/ui";
+import { Badge, Empty, LoadError } from "../components/ui";
 import { authorsText } from "../lib/format";
 import type { PublicPlace } from "./publicView";
 import { BookPublicLink, usePublicView } from "./usePublicView";
@@ -76,7 +76,7 @@ function TidyRow({ book, place, onSaved }: { book: Book; place?: PublicPlace; on
       if (topics.join("|") !== (book.topics ?? []).join("|")) body.topics = topics;
       await api.books.patch(book.id, body);
       toast.notify(`Saved ${book.title}`);
-      invalidate("books:");
+      invalidate("books");
       await onSaved();
     } catch (e) {
       toast.fail(e);
@@ -147,9 +147,9 @@ function TidyRow({ book, place, onSaved }: { book: Book; place?: PublicPlace; on
 }
 
 export function Tidy() {
-  const { data, refresh } = useQuery(queries.books.key, queries.books.fetch);
+  const { data, error, refresh } = useQuery(queries.books.key, queries.books.fetch);
   const { view: pub } = usePublicView();
-  const books = data?.items ?? [];
+  const books = useMemo(() => data?.items ?? [], [data]);
   const [filter, setFilter] = useState<TidyFilter>("cover");
   const [limit, setLimit] = useState(PAGE);
   const counts = useMemo(() => tidyCounts(books), [books]);
@@ -178,7 +178,7 @@ export function Tidy() {
           </button>
         ))}
       </div>
-      {!data ? <p className="muted">Loading…</p> : list.length === 0 ? (
+      {!data ? (error ? <LoadError what="your books" error={error} onRetry={refresh} /> : <p className="muted">Loading…</p>) : list.length === 0 ? (
         <Empty title="Nothing to tidy here">Every book in this list has what it needs.</Empty>
       ) : (
         <>

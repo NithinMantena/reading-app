@@ -7,8 +7,9 @@ import { api, ApiClientError } from "../lib/api";
 import type { Book, BookRankingRow } from "../lib/types";
 import { useQuery, invalidate } from "../lib/cache";
 import { queries } from "../lib/queries";
+import { isComplete as listIsComplete } from "../lib/paging";
 import { useToast } from "../components/Toast";
-import { Empty } from "../components/ui";
+import { Empty, LoadError } from "../components/ui";
 import { authorsText } from "../lib/format";
 import {
   canUndo, choose, currentPair, estimateLeft, estimateTotal, isComplete, move, newRanking, parseRankState, progress,
@@ -34,18 +35,24 @@ function useRankingStore(onScored: (scored: { id: string; score: number }[]) => 
   const toastRef = useRef(toast);
   toastRef.current = toast;
   const [state, setState] = useState<RankState | null>(null);
+  // The books that belong in the ranking, worked out by the server from the whole library
+  // (null from an older server that doesn't send it).
+  const [pool, setPool] = useState<string[] | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const version = useRef<number | null>(null);
   const latest = useRef<RankState | null>(null);
   const running = useRef(false);
+  // Reloads in a row after the server refused a save that would drop books; stops a loop.
+  const dropReloads = useRef(0);
 
   const load = useCallback(async () => {
     try {
       const row = await api.ranking.get();
       version.current = row.version;
       setState(row.state ? parseRankState(row.state) : null);
+      setPool(Array.isArray(row.pool) ? row.pool : null);
       setLoadError(null);
       setLoaded(true);
     } catch (e) {
@@ -65,10 +72,19 @@ function useRankingStore(onScored: (scored: { id: string; score: number }[]) => 
         try {
           const row = await api.ranking.put({ state: s, version: version.current });
           version.current = row.version;
+          dropReloads.current = 0;
           if (row.scored?.length) scoredRef.current(row.scored);
           if (!latest.current) setSaveStatus("saved");
         } catch (e) {
-          if (e instanceof ApiClientError && e.status === 409) {
+          if (e instanceof ApiClientError && e.code === "ranking_drops_books" && dropReloads.current < 2) {
+            // The server keeps every finished book in the ranking. This device's list was out
+            // of date, so load the saved ranking and the server's list of books again.
+            dropReloads.current += 1;
+            latest.current = null;
+            setSaveStatus("idle");
+            toastRef.current.notify("Your library changed since this page loaded, so your ranking was reloaded from its last save with the current list of finished books.");
+            await load();
+          } else if (e instanceof ApiClientError && e.status === 409) {
             const cur = (e.details as { current?: BookRankingRow | null } | undefined)?.current ?? null;
             version.current = cur?.version ?? null;
             latest.current = null;
@@ -85,7 +101,7 @@ function useRankingStore(onScored: (scored: { id: string; score: number }[]) => 
     } finally {
       running.current = false;
     }
-  }, []);
+  }, [load]);
 
   const commit = useCallback((next: RankState) => {
     setState(next);
@@ -93,7 +109,7 @@ function useRankingStore(onScored: (scored: { id: string; score: number }[]) => 
     void pump();
   }, [pump]);
 
-  return { state, loaded, loadError, saveStatus, commit, retry: () => void pump(), reload: load };
+  return { state, pool, loaded, loadError, saveStatus, commit, retry: () => void pump(), reload: load };
 }
 
 function Cover({ book }: { book: Book | undefined }) {
@@ -158,7 +174,7 @@ export function RankBooks() {
   const booksQuery = useQuery(queries.books.key, queries.books.fetch);
   const books = useMemo(() => booksQuery.data?.items ?? [], [booksQuery.data]);
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
-  const pool = useMemo(() => rankPool(books), [books]);
+  const listPool = useMemo(() => rankPool(books), [books]);
   const bookTitles = useRef(byId);
   bookTitles.current = byId;
   const store = useRankingStore((scored) => {
@@ -171,19 +187,22 @@ export function RankBooks() {
   const [fresh, setFresh] = useState(false);
   const [joined, setJoined] = useState(0);
 
-  // Only bring the ranking in line with the library once the book list is fresh from the
-  // server, so a stale cached list can't drop a book from the ranking.
+  // Which books belong in the ranking: the server's list, read from the whole library with
+  // the ranking itself. Only against an older server that doesn't send one, fall back to the
+  // desk's book list, and then only once it is fresh and complete, so a stale or partial list
+  // can never drop a book from the ranking (the server refuses such a save as well).
   const refreshBooks = booksQuery.refresh;
   useEffect(() => { void refreshBooks().then(() => setFresh(true)); }, [refreshBooks]);
+  const pool = store.pool ?? (fresh && listIsComplete(booksQuery.data) ? listPool : null);
   useEffect(() => {
-    if (!fresh || !store.loaded || !state || !booksQuery.data) return;
+    if (!store.loaded || !state || !pool) return;
     const next = syncPool(state, pool, nowIso());
     if (next !== state) {
       const before = new Set([...state.ranked, ...state.pending, ...(state.current ? [state.current.id] : [])]);
       setJoined(pool.filter((id) => !before.has(id)).length);
       commit(next);
     }
-  }, [fresh, store.loaded, state, pool, booksQuery.data, commit]);
+  }, [store.loaded, state, pool, commit]);
 
   const pair = state ? currentPair(state) : null;
   const stateRef = useRef(state);
@@ -213,8 +232,9 @@ export function RankBooks() {
     return () => window.removeEventListener("keydown", onKey);
   }, [pair, pick, doUndo]);
 
-  const start = () => commit(newRanking(pool, nowIso()));
+  const start = () => { if (pool) commit(newRanking(pool, nowIso())); };
   const startOver = () => {
+    if (!pool) return;
     if (!window.confirm("Start the ranking again from the beginning? Your current order and choices will be replaced.")) return;
     setJoined(0);
     commit(newRanking(pool, nowIso()));
@@ -244,7 +264,11 @@ export function RankBooks() {
           <p>Couldn’t load your ranking: {store.loadError}</p>
           <button type="button" className="btn sm" onClick={() => void store.reload()}>Try again</button>
         </div>
-      ) : !store.loaded || !booksQuery.data ? <p className="muted">Loading…</p> : !state ? (
+      ) : booksQuery.error && !booksQuery.data ? (
+        <LoadError what="your books" error={booksQuery.error} onRetry={booksQuery.refresh} />
+      ) : store.loaded && !pool && fresh && booksQuery.data && !listIsComplete(booksQuery.data) ? (
+        <LoadError what="every finished book (only part of your library came back)" error={null} onRetry={booksQuery.refresh} />
+      ) : !store.loaded || !booksQuery.data || !pool ? <p className="muted">Loading…</p> : !state ? (
         pool.length < 2 ? (
           <Empty title="Not enough finished books yet">Ranking needs at least two finished books.</Empty>
         ) : (

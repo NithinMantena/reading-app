@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Book, LibraryStatus } from "../lib/types";
 import { LIBRARY_STATUS_LABEL, todayLocal } from "../lib/format";
+import { finishBeforeStart } from "../lib/dates";
 import { searchBooks, type BookSuggestion } from "../lib/openlibrary";
 import { ChipsInput, RatingInput } from "./ui";
 
@@ -42,7 +43,7 @@ export function fromBook(b?: Partial<Book> | null): BookFormValues {
   };
 }
 
-export function toPayload(v: BookFormValues, mode: "create" | "edit", timeZone?: string): Record<string, unknown> {
+export function toPayload(v: BookFormValues, mode: "create" | "edit", _timeZone?: string): Record<string, unknown> {
   const p: Record<string, unknown> = {
     title: v.title.trim(),
     authors: v.author_unknown ? [] : v.authors,
@@ -60,11 +61,22 @@ export function toPayload(v: BookFormValues, mode: "create" | "edit", timeZone?:
     p.library_status = v.library_status;
     if (v.library_status !== "want_to_read") {
       p.started_on = v.started_on;
-      p.finished_on = v.library_status === "finished" ? v.finished_on ?? todayLocal(timeZone) : null;
+      // null is "Finish date unknown"; the date field starts at today when "Finished" is picked.
+      p.finished_on = v.library_status === "finished" ? v.finished_on : null;
       p.rating = v.rating;
     }
   }
   return p;
+}
+
+/** Why the form can't be saved yet, or null. */
+export function bookFormProblem(v: BookFormValues): string | null {
+  if (!v.title.trim()) return "Title is required";
+  if (!v.author_unknown && v.authors.length === 0) return "Add an author or tick “Author unknown”";
+  if (v.library_status !== "want_to_read" && finishBeforeStart(v.started_on, v.library_status === "finished" ? v.finished_on : null)) {
+    return "The finish date is before the start date. Fix one of them to save.";
+  }
+  return null;
 }
 
 export function BookForm({ values, onChange, mode, timeZone }: {
@@ -99,7 +111,7 @@ export function BookForm({ values, onChange, mode, timeZone }: {
     setSuggestions([]);
   };
 
-  const dateNote = values.started_on && values.finished_on && values.finished_on < values.started_on ? "Finish date must not precede start date." : null;
+  const dateNote = values.library_status === "finished" && finishBeforeStart(values.started_on, values.finished_on) ? "The finish date is before the start date. Fix one of them to save." : null;
 
   return (
     <div className="form-grid">
@@ -132,7 +144,12 @@ export function BookForm({ values, onChange, mode, timeZone }: {
       {mode === "create" && (
         <div className="field">
           <label htmlFor="bf-status">Status</label>
-          <select id="bf-status" value={values.library_status} onChange={(e) => set("library_status", e.target.value as LibraryStatus)}>
+          <select id="bf-status" value={values.library_status} onChange={(e) => {
+            const status = e.target.value as LibraryStatus;
+            // Picking "Finished" proposes today as the finish date; "Finish date unknown" clears it.
+            const finished_on = status === "finished" && values.library_status !== "finished" ? values.finished_on ?? todayLocal(timeZone) : values.finished_on;
+            onChange({ ...values, library_status: status, finished_on });
+          }}>
             {(Object.keys(LIBRARY_STATUS_LABEL) as LibraryStatus[]).map((s) => <option key={s} value={s}>{LIBRARY_STATUS_LABEL[s]}</option>)}
           </select>
         </div>
@@ -147,8 +164,10 @@ export function BookForm({ values, onChange, mode, timeZone }: {
           {values.library_status === "finished" && (
             <div className="field">
               <label htmlFor="bf-finish">Finished</label>
-              <input id="bf-finish" type="date" value={values.finished_on ?? todayLocal(timeZone)} onChange={(e) => set("finished_on", e.target.value || null)} />
-              <button type="button" className="btn ghost sm" style={{ alignSelf: "flex-start" }} onClick={() => set("finished_on", null)}>Finish date unknown</button>
+              <input id="bf-finish" type="date" value={values.finished_on ?? ""} onChange={(e) => set("finished_on", e.target.value || null)} />
+              {values.finished_on
+                ? <button type="button" className="btn ghost sm" style={{ alignSelf: "flex-start" }} onClick={() => set("finished_on", null)}>Finish date unknown</button>
+                : <span className="hint">Finish date unknown. Pick a date if you know it.</span>}
             </div>
           )}
           {(values.library_status === "finished" || values.library_status === "stopped") && (

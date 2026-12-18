@@ -2,12 +2,13 @@
 // "next ten" on the public site. Reorder with the buttons or by dragging; the order saves itself.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../lib/api";
+import { api, isConflict } from "../lib/api";
 import type { Book } from "../lib/types";
 import { useQuery, invalidate } from "../lib/cache";
 import { queries } from "../lib/queries";
+import { isComplete } from "../lib/paging";
 import { useToast } from "../components/Toast";
-import { Badge, Empty } from "../components/ui";
+import { Badge, Empty, LoadError } from "../components/ui";
 import { authorsText } from "../lib/format";
 import { publicBookUrl, publicHome, publicPlaceUrl } from "./publicLinks";
 import { PublicLink, usePublicView } from "./usePublicView";
@@ -22,38 +23,65 @@ function ordered(books: Book[]): Book[] {
 
 export function Wishlist() {
   const toast = useToast();
-  const { data, refresh } = useQuery(queries.books.key, queries.books.fetch);
+  const { data, error, refresh } = useQuery(queries.books.key, queries.books.fetch);
   const { view: pub } = usePublicView();
   const serverOrder = useMemo(() => ordered(data?.items ?? []), [data]);
+  // Reordering sends the whole wishlist, so only allow it when every book came back.
+  const complete = isComplete(data);
   const [order, setOrder] = useState<Book[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  // The order waiting to be sent, and a count of changes so an older save finishing can't
+  // throw away a newer change that is still waiting.
+  const pending = useRef<Book[] | null>(null);
+  const changes = useRef(0);
   const list = order ?? serverOrder;
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Saves go one at a time, each sending the newest order: two overlapping requests could
+  // reach the server out of order and leave the older order (or a mix of both) saved.
+  const sending = useRef<Promise<void>>(Promise.resolve());
+  const send = useRef(async () => {
+    const next = pending.current;
+    if (!next) return;
+    pending.current = null;
+    const mine = changes.current;
+    setSaving(true);
+    try {
+      await api.books.queueOrder(next.map((b) => b.id));
+      invalidate("books");
+      await refreshRef.current();
+      if (changes.current === mine) setOrder(null);
+    } catch (e) {
+      toastRef.current.fail(e);
+      if (changes.current === mine) setOrder(null);
+    } finally {
+      setSaving(false);
+    }
+  }).current;
+  const flush = useRef(() => {
+    window.clearTimeout(timer.current);
+    sending.current = sending.current.then(send);
+    return sending.current;
+  }).current;
+
+  // Leaving the page within the debounce must still save the new order, not drop it.
+  useEffect(() => () => { if (pending.current) void flush(); }, [flush]);
 
   const save = (next: Book[]) => {
+    changes.current += 1;
+    pending.current = next;
     setOrder(next);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(async () => {
-      setSaving(true);
-      try {
-        await api.books.queueOrder(next.map((b) => b.id));
-        invalidate("books:");
-        await refresh();
-        setOrder(null);
-      } catch (e) {
-        toast.fail(e);
-        setOrder(null);
-      } finally {
-        setSaving(false);
-      }
-    }, 700);
+    timer.current = window.setTimeout(() => void flush(), 700);
   };
 
   const move = (from: number, to: number) => {
-    if (to < 0 || to >= list.length || from === to) return;
+    if (!complete || to < 0 || to >= list.length || from === to) return;
     const next = list.slice();
     const [b] = next.splice(from, 1);
     next.splice(to, 0, b);
@@ -63,10 +91,11 @@ export function Wishlist() {
   const toggleHidden = async (b: Book) => {
     try {
       await api.books.patch(b.id, { public_hidden: !b.public_hidden, version: b.version });
-      invalidate("books:");
+      invalidate("books");
       await refresh();
     } catch (e) {
       toast.fail(e);
+      if (isConflict(e)) invalidate("books");
     }
   };
 
@@ -84,7 +113,10 @@ export function Wishlist() {
         </div>
       </div>
 
-      {!data ? <p className="muted">Loading…</p> : list.length === 0 ? (
+      {data && !complete && (
+        <p className="notice error">Only part of your library loaded, so reordering is off until it loads in full. <button type="button" className="btn ghost sm" onClick={() => void refresh()}>Try again</button></p>
+      )}
+      {!data ? (error ? <LoadError what="your wishlist" error={error} onRetry={refresh} /> : <p className="muted">Loading…</p>) : list.length === 0 ? (
         <Empty title="Your wishlist is empty">Add books from the Library with the status “Want to read”.</Empty>
       ) : (
         <ol className="wishlist" aria-label="Wishlist in reading order">
@@ -96,7 +128,7 @@ export function Wishlist() {
               <li
                 key={b.id}
                 className={`wish ${dragId === b.id ? "dragging" : ""} ${lastPublic ? "last-public" : ""}`}
-                draggable
+                draggable={complete}
                 onDragStart={(e) => { setDragId(b.id); e.dataTransfer.effectAllowed = "move"; }}
                 onDragEnd={() => setDragId(null)}
                 onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
@@ -122,9 +154,9 @@ export function Wishlist() {
                   {b.public_hidden ? <Badge tone="amber">Hidden</Badge> : isPublic ? <Badge tone="green">Public</Badge> : null}
                 </span>
                 <span className="wish-actions">
-                  <button className="btn ghost sm" onClick={() => move(i, 0)} disabled={i === 0} aria-label={`Move ${b.title} to the top`}>Top</button>
-                  <button className="btn ghost sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move ${b.title} up`}>↑</button>
-                  <button className="btn ghost sm" onClick={() => move(i, i + 1)} disabled={i === list.length - 1} aria-label={`Move ${b.title} down`}>↓</button>
+                  <button className="btn ghost sm" onClick={() => move(i, 0)} disabled={!complete || i === 0} aria-label={`Move ${b.title} to the top`}>Top</button>
+                  <button className="btn ghost sm" onClick={() => move(i, i - 1)} disabled={!complete || i === 0} aria-label={`Move ${b.title} up`}>↑</button>
+                  <button className="btn ghost sm" onClick={() => move(i, i + 1)} disabled={!complete || i === list.length - 1} aria-label={`Move ${b.title} down`}>↓</button>
                   <button className="btn ghost sm" onClick={() => void toggleHidden(b)}>{b.public_hidden ? "Show" : "Hide"}</button>
                 </span>
               </li>

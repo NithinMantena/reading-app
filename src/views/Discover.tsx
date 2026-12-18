@@ -77,15 +77,18 @@ export function Discover() {
 
   const entryAction = async (e: RecommendationEntry, state: string, done: string) => {
     // Apply locally first so the card updates on click, then confirm with the server.
-    mutate<Shelves>(queries.recommendations.key, (cur) => ({
-      shelves: cur.shelves.map((s) => ({ ...s, entries: s.entries.map((x) => (x.id === e.id ? { ...x, state: state as RecommendationEntry["state"] } : x)) })),
+    const setState = (to: RecommendationEntry["state"]) => mutate<Shelves>(queries.recommendations.key, (cur) => ({
+      shelves: cur.shelves.map((s) => ({ ...s, entries: s.entries.map((x) => (x.id === e.id ? { ...x, state: to } : x)) })),
     }));
+    setState(state as RecommendationEntry["state"]);
     try {
       await api.recommendations.patchEntry(e.id, state);
       toast.notify(done);
       invalidate("readings");
     } catch (err) {
       toast.fail(err);
+      // Put the card back as it was, even if the reload below fails too.
+      setState(e.state);
       await refresh();
     }
   };

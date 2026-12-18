@@ -8,7 +8,7 @@ import { useToast } from "../components/Toast";
 import { Badge, Modal } from "../components/ui";
 import { API_BASE } from "../lib/supabase";
 import { invalidate, useQuery } from "../lib/cache";
-import { queries } from "../lib/queries";
+import { allBooks, queries } from "../lib/queries";
 import { ComparisonSection, ModelsSection } from "./ModelSettings";
 
 export function Preferences() {
@@ -298,14 +298,20 @@ function DataSection() {
       }
     } catch (e) { toast.fail(e, "Could not read that file"); } finally { setBusy(false); if (fileRef.current) fileRef.current.value = ""; }
   };
+  // Runs in the background after an import, so it must never reject unhandled.
   const refreshCovers = async () => {
-    const fresh = await api.books.list({ limit: 500, sort: "updated" });
-    const missing = fresh.items.filter((b) => !b.cover_url);
-    if (!missing.length) return;
-    const r = await fillMissingCovers(missing, setCovers);
-    setCovers(null);
-    invalidate("books");
-    toast.notify(`Covers: found ${r.found} of ${r.total} missing`);
+    try {
+      const fresh = await allBooks();
+      const missing = fresh.items.filter((b) => !b.cover_url);
+      if (!missing.length) return;
+      const r = await fillMissingCovers(missing, setCovers);
+      invalidate("books");
+      toast.notify(`Covers: found ${r.found} of ${r.total} missing`);
+    } catch (e) {
+      toast.fail(e, "Couldn't look up covers for the imported books");
+    } finally {
+      setCovers(null);
+    }
   };
   const commit = async () => {
     if (!pending) return;
@@ -315,6 +321,8 @@ function DataSection() {
         const r = await api.transfer.importCommit(pending.data);
         toast.notify(`Imported ${r.books.create} books, ${r.readings.create} readings, ${r.feedback.create} feedback events`);
         setPending(null);
+        // Every list the import may have added to, so no page keeps showing the old data.
+        invalidate("books", "readings", "feedback", "journal");
       } else {
         const r = await api.transfer.csvCommit(pending.csv);
         const a = r.applied ?? { updated: 0, created: 0, duplicates: 0, failed: 0 };

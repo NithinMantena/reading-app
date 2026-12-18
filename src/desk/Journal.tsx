@@ -6,7 +6,7 @@ import type { JournalEntry } from "../lib/types";
 import { useQuery, invalidate } from "../lib/cache";
 import { queries } from "../lib/queries";
 import { useToast } from "../components/Toast";
-import { Badge, Empty } from "../components/ui";
+import { Badge, Empty, LoadError } from "../components/ui";
 import { fmtDate } from "../lib/format";
 import { openJournalPreview, publicJournalEntryUrl, publicJournalSlugUrl } from "./publicLinks";
 import { publicView } from "./publicView";
@@ -16,7 +16,7 @@ const listKey = (archived: boolean) => (archived ? "journal:archived" : queries.
 
 export function JournalList() {
   const [archived, setArchived] = useState(false);
-  const { data, error } = useQuery(listKey(archived), () => api.journal.list(archived));
+  const { data, error, refresh } = useQuery(listKey(archived), () => api.journal.listAll(archived));
   const books = useQuery(queries.books.key, queries.books.fetch).data?.items ?? [];
   const titleOf = (id: string | null) => (id ? books.find((b) => b.id === id)?.title : undefined);
   // Exact public slugs for published entries (archived entries are never public).
@@ -33,7 +33,7 @@ export function JournalList() {
           <Link className="btn primary" to="/desk/journal/new">New entry</Link>
         </div>
       </div>
-      {error ? <p className="muted">Couldn't load the journal.</p> : !data ? <p className="muted">Loading…</p> : data.items.length === 0 ? (
+      {!data ? (error ? <LoadError what="the journal" error={error} onRetry={refresh} /> : <p className="muted">Loading…</p>) : data.items.length === 0 ? (
         <Empty title={archived ? "No archived entries" : "No journal entries yet"}>
           {archived ? null : <>Write about a book, an idea, or what you're reading this month.</>}
         </Empty>
@@ -62,7 +62,7 @@ export function JournalEditor() {
   const isNew = !id || id === "new";
   const nav = useNavigate();
   const toast = useToast();
-  const { data: entry, refresh } = useQuery(isNew ? null : `journal:entry:${id}`, () => api.journal.get(id!));
+  const { data: entry, error, refresh } = useQuery(isNew ? null : `journal:entry:${id}`, () => api.journal.get(id!));
   const books = useQuery(queries.books.key, queries.books.fetch).data?.items ?? [];
   const active = useQuery(queries.journal.key, queries.journal.fetch).data?.items;
   const publicSlug = useMemo(() => (active && id ? publicView([], active).journal.get(id) : undefined), [active, id]);
@@ -89,6 +89,8 @@ export function JournalEditor() {
   const save = async (extra: Record<string, unknown> = {}, done?: string) => {
     if (!title.trim()) { toast.notify("Give the entry a title first."); return; }
     setBusy(true);
+    const sentTitle = title;
+    const sentBody = body;
     try {
       const fields = { title: title.trim(), body, book_id: bookId || null, ...extra };
       let saved: JournalEntry;
@@ -98,6 +100,11 @@ export function JournalEditor() {
         nav(`/desk/journal/${saved.id}`, { replace: true });
       } else {
         saved = await api.journal.patch(entry!.id, { ...fields, version: entry!.version });
+        // Anything typed while the save was on its way stays: only text that is exactly what
+        // was sent takes the saved (trimmed) version, and the reload below won't overwrite it.
+        setTitle((t) => (t === sentTitle ? saved.title : t));
+        setBody((b) => (b === sentBody ? saved.body ?? "" : b));
+        setLoadedVersion(saved.version);
         invalidate("journal");
         await refresh();
       }
@@ -119,7 +126,14 @@ export function JournalEditor() {
     } catch (e) { toast.fail(e); } finally { setBusy(false); }
   };
 
-  if (!isNew && !entry) return <p className="muted">Loading…</p>;
+  if (!isNew && !entry) {
+    return error ? (
+      <>
+        <p className="small"><Link to="/desk/journal">← Journal</Link></p>
+        <LoadError what="this journal entry" error={error} onRetry={refresh} />
+      </>
+    ) : <p className="muted">Loading…</p>;
+  }
   const published = !!entry?.published_at;
 
   return (

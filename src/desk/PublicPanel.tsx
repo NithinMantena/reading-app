@@ -1,7 +1,7 @@
 // "On my public page" panel for one book. Everything typed here is the owner's own words:
 // no AI drafting, no prefill. A review is only public once Publish is pressed.
 import { useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { api, isConflict } from "../lib/api";
 import type { Book } from "../lib/types";
 import { useToast } from "../components/Toast";
 import { ChipsInput } from "../components/ui";
@@ -34,12 +34,20 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
 
   const patch = async (body: Record<string, unknown>, done: string) => {
     setBusy(true);
+    const sent = draft;
     try {
-      await api.books.patch(book.id, { ...body, version: book.version });
+      const saved = await api.books.patch(book.id, { ...body, version: book.version });
+      // The server trims what it stores. Take its copy for the fields just saved, so the panel
+      // doesn't go on saying "Unsaved changes" over a trailing space, unless typing went on.
+      if ("review" in body || "review_headline" in body || "key_ideas" in body) {
+        setDraft((d) => (same(d, sent) ? fromBook(saved) : d));
+      }
       toast.notify(done);
       await onSaved();
     } catch (e) {
       toast.fail(e);
+      // Changed elsewhere: load the current version. Unsaved text in the panel is kept.
+      if (isConflict(e)) await onSaved();
     } finally {
       setBusy(false);
     }
@@ -62,7 +70,7 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
         <div className="row">
           {!shows ? <span className="badge">Not shown</span> : hidden ? <span className="badge amber">Hidden</span> : <span className="badge green">Shown</span>}
           {canReview && placeholder && <span className="badge amber">Placeholder text</span>}
-          {canReview && (published ? <span className="badge green">Review published {fmtDate(book.review_published_at!.slice(0, 10))}</span> : fields.review ? <span className="badge accent">Review draft</span> : null)}
+          {canReview && (published ? <span className="badge green">Review published {fmtDate(book.review_published_at)}</span> : fields.review ? <span className="badge accent">Review draft</span> : null)}
         </div>
       </div>
 

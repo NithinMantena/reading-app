@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { LibraryStatus } from "../lib/types";
@@ -8,8 +8,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../components/Toast";
 import { invalidate, useQuery } from "../lib/cache";
 import { filterBooks, queries } from "../lib/queries";
-import { Empty, Modal, StatusBadge } from "../components/ui";
-import { BookForm, fromBook, toPayload, type BookFormValues } from "../components/BookForm";
+import { Empty, LoadError, Modal, StatusBadge } from "../components/ui";
+import { BookForm, bookFormProblem, fromBook, toPayload, type BookFormValues } from "../components/BookForm";
 import { fillMissingCovers } from "../lib/covers";
 import { BookPublicLink, usePublicView } from "../desk/usePublicView";
 
@@ -68,9 +68,14 @@ export function Library() {
     toast.notify(`Found covers for ${r.found} of ${r.total} books${r.found < r.total ? ". The rest can be set by hand under Edit → Cover image URL." : "."}`);
   };
 
+  // Enter in a field submits the form even while the button is disabled, so guard here too:
+  // a second submit while the first is on its way would add the book twice.
+  const submitting = useRef(false);
   const submit = async () => {
-    if (!form.title.trim()) return toast.fail(new Error("Title is required"));
-    if (!form.author_unknown && form.authors.length === 0) return toast.fail(new Error("Add an author or tick “Author unknown”"));
+    if (submitting.current) return;
+    const problem = bookFormProblem(form);
+    if (problem) return toast.fail(new Error(problem));
+    submitting.current = true;
     setSaving(true);
     try {
       const res = await api.books.create(toPayload(form, "create", settings?.time_zone));
@@ -83,6 +88,7 @@ export function Library() {
     } catch (e) {
       toast.fail(e);
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };
@@ -92,7 +98,7 @@ export function Library() {
       <div className="page-head">
         <div>
           <h1>Library</h1>
-          <p>{total} {total === 1 ? "book" : "books"}{tab !== "all" ? ` · ${TABS.find((t) => t.id === tab)?.label}` : ""}{truncated ? " · showing the most recent 500" : ""}</p>
+          <p>{total} {total === 1 ? "book" : "books"}{tab !== "all" ? ` · ${TABS.find((t) => t.id === tab)?.label}` : ""}{truncated ? ` · only ${data!.items.length} of ${data!.total} loaded, try again in a moment` : ""}</p>
         </div>
         <button className="btn primary" onClick={() => setAdding(true)}>+ Add book</button>
       </div>
@@ -128,7 +134,7 @@ export function Library() {
       </div>
 
       {books === null ? (
-        <p className="muted">Loading…</p>
+        error ? <LoadError what="your library" error={error} onRetry={refresh} /> : <p className="muted">Loading…</p>
       ) : books.length === 0 ? (
         <Empty title={q ? "No matches" : tab === "want_to_read" ? "Your wishlist is empty" : "Nothing here yet"}>
           {!q && <button className="btn" style={{ marginTop: "0.75rem" }} onClick={() => setAdding(true)}>Add a book</button>}

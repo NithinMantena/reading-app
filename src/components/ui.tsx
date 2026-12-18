@@ -115,3 +115,17 @@ export function ChipsInput({ values, onChange, placeholder = "Add and press Ente
     </div>
   );
 }
+
+/**
+ * A page whose data couldn't be loaded: says so and offers Try again, instead of a "Loading…"
+ * that never ends. Same shape as the Rank my books error card.
+ */
+export function LoadError({ what, error, onRetry }: { what: string; error: unknown; onRetry: () => void | Promise<unknown> }) {
+  const detail = error instanceof Error && error.message ? error.message : null;
+  return (
+    <div className="card load-error" role="alert">
+      <p>Couldn’t load {what}{detail ? `: ${detail}` : "."}</p>
+      <button type="button" className="btn sm" onClick={() => void onRetry()}>Try again</button>
+    </div>
+  );
+}

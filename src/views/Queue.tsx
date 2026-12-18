@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Paged, QueueStatus, Reading } from "../lib/types";
 import { fmtDate, fmtMinutes, hostOf } from "../lib/format";
 import { useRealtime } from "../lib/useRealtime";
 import { useToast } from "../components/Toast";
-import { invalidate, mutate, useQuery } from "../lib/cache";
+import { getCached, invalidate, mutate, useQuery } from "../lib/cache";
 import { filterReadings, queries } from "../lib/queries";
-import { AccessBadge, Badge, ChipsInput, Empty, Modal, QueueBadge, RatingInput } from "../components/ui";
+import { AccessBadge, Badge, ChipsInput, Empty, LoadError, Modal, QueueBadge, RatingInput } from "../components/ui";
 
 type Tab = "active" | QueueStatus;
 const TABS: { id: Tab; label: string }[] = [
@@ -49,9 +49,12 @@ export function Queue() {
     }
   }, [focusId, items]);
 
+  // Enter in a field submits the form even while Save is disabled; never send it twice.
+  const addInFlight = useRef(false);
   const add = async () => {
     const v = input.trim();
-    if (!v) return;
+    if (!v || addInFlight.current) return;
+    addInFlight.current = true;
     setAdding(true);
     try {
       const isUrl = /^(https?:\/\/)?[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(v);
@@ -66,38 +69,46 @@ export function Queue() {
     } catch (e) {
       toast.fail(e);
     } finally {
+      addInFlight.current = false;
       setAdding(false);
     }
   };
 
-  const patch = async (r: Reading, body: Record<string, unknown>, done?: string) => {
+  /** Resolves true when saved. On failure the item goes back to how it was and the toast explains. */
+  const patch = async (r: Reading, body: Record<string, unknown>, done?: string): Promise<boolean> => {
     setBusy(true);
     // Show the change immediately; the server response replaces it a moment later.
     const optimistic: Partial<Reading> = { ...body } as Partial<Reading>;
     if (body.archived === true) optimistic.queue_status = "archived";
     if (body.archived === false) optimistic.queue_status = "saved";
     delete (optimistic as Record<string, unknown>).archived;
+    const before = getCached<Paged<Reading>>(queries.readings.key)?.items.find((x) => x.id === r.id);
     mutate<Paged<Reading>>(queries.readings.key, (cur) => ({ ...cur, items: cur.items.map((x) => (x.id === r.id ? { ...x, ...optimistic } : x)) }));
     try {
       const updated = await api.readings.patch(r.id, { ...body, version: r.version });
       mutate<Paged<Reading>>(queries.readings.key, (cur) => ({ ...cur, items: cur.items.map((x) => (x.id === r.id ? { ...x, ...updated } : x)) }));
       if (done) toast.notify(done);
+      return true;
     } catch (e) {
       toast.fail(e);
+      // Undo the optimistic change now (even if the refetch below fails), then reload.
+      if (before) mutate<Paged<Reading>>(queries.readings.key, (cur) => ({ ...cur, items: cur.items.map((x) => (x.id === r.id ? before : x)) }));
       invalidate("readings");
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
   const saveEdit = async () => {
-    if (!edit) return;
-    await patch(edit, {
+    if (!edit || busy) return;
+    const ok = await patch(edit, {
       title: edit.title, authors: edit.authors, publisher: edit.publisher, published_on: edit.published_on,
       published_precision: edit.published_precision, item_type: edit.item_type, duration_minutes: edit.duration_minutes,
       topics: edit.topics, notes: edit.notes, access_class: edit.access_class,
     }, "Saved");
-    setEdit(null);
+    // Keep the dialog (and what was typed) open when the save failed.
+    if (ok) setEdit(null);
   };
 
   const submitRating = async () => {
@@ -146,7 +157,7 @@ export function Queue() {
       </div>
       <input type="search" placeholder="Search title, publisher, or URL" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 340, marginBottom: "1rem" }} aria-label="Search readings" />
 
-      {items === null ? <p className="muted">Loading…</p> : items.length === 0 ? (
+      {items === null ? (error ? <LoadError what="your reading queue" error={error} onRetry={refresh} /> : <p className="muted">Loading…</p>) : items.length === 0 ? (
         <Empty title="Nothing saved here">Save a URL above, or save a recommendation from Discover.</Empty>
       ) : (
         <div className="stack">

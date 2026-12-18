@@ -190,7 +190,7 @@ export function Home() {
                     {b.cover_url ? <img className="cover-sm" src={b.cover_url} alt="" /> : <div className="cover-sm" />}
                     <div className="continue-text">
                       <Link to={`/desk/library/${b.id}?review=1`} style={{ fontWeight: 600, lineHeight: 1.25, color: "var(--ink)" }}>{b.title}</Link>
-                      <div className="small muted">{reviewState(b) === "draft" ? "Draft saved" : "Not started"}{b.finished_on ? ` · finished ${fmtDate(b.finished_on)}` : ""}</div>
+                      <div className="small muted">{reviewState(b) === "draft" ? "Draft saved" : "Not started"}{b.finished_on ? ` · finished ${fmtDate(b.finished_on, b.finished_precision ?? "day")}` : ""}</div>
                       <BookPublicLink place={pub?.books.get(b.id)} />
                     </div>
                   </div>

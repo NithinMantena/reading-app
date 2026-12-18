@@ -5,7 +5,7 @@
 // these pages link to the editor, they never write text.
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, Outlet } from "react-router-dom";
-import { api } from "../lib/api";
+import { api, isConflict } from "../lib/api";
 import type { Book } from "../lib/types";
 import { invalidate } from "../lib/cache";
 import { useToast } from "../components/Toast";
@@ -224,10 +224,11 @@ export function PublicFeatured() {
     setBusy((s) => new Set(s).add(b.id));
     try {
       await api.books.patch(b.id, { favorite: on, version: b.version });
-      invalidate("books:");
+      invalidate("books");
       await books.refresh();
     } catch (e) {
       toast.fail(e);
+      if (isConflict(e)) invalidate("books");
     } finally {
       setBusy((s) => { const n = new Set(s); n.delete(b.id); return n; });
     }
@@ -355,11 +356,12 @@ export function PublicShows() {
     setBusy(b.id);
     try {
       await api.books.patch(b.id, { public_hidden: hidden, version: b.version });
-      invalidate("books:");
+      invalidate("books");
       await books.refresh();
       toast.notify(hidden ? `${b.title} is hidden from visitors` : `${b.title} shows on the public site again`);
     } catch (e) {
       toast.fail(e);
+      if (isConflict(e)) invalidate("books");
     } finally {
       setBusy(null);
     }

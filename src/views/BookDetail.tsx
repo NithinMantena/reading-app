@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api } from "../lib/api";
+import { api, isConflict } from "../lib/api";
 import type { Book, Paged, ReadingSession, SessionStatus } from "../lib/types";
 import { authorsText, fmtDate, fmtRating, todayLocal } from "../lib/format";
+import { finishBeforeStart } from "../lib/dates";
 import { useRealtime } from "../lib/useRealtime";
 import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../components/Toast";
@@ -62,6 +63,11 @@ export function BookDetail() {
 
   if (!book) return <p className="muted">Loading…</p>;
   const latest = book.sessions?.[0] ?? null;
+  // "Mark finished" writes the finish date onto the latest read (as the API does), so it can't
+  // be earlier than that read's start.
+  const finishStart = latest?.started_on ?? null;
+  const finishDateBad = finishBeforeStart(finishStart, finishDate);
+  const sessionDatesBad = sessionEdit ? finishBeforeStart(sessionEdit.started_on, sessionEdit.finished_on) : false;
 
   // Resolves true on success. On failure the toast explains and the caller keeps its dialog
   // open, so nothing typed is lost.
@@ -75,6 +81,9 @@ export function BookDetail() {
       return true;
     } catch (e) {
       toast.fail(e);
+      // Changed elsewhere (the bot, another tab): load the current version so the next try
+      // can succeed. Dialogs keep what was typed; only the book behind them is refreshed.
+      if (isConflict(e)) await refresh();
       return false;
     } finally {
       setBusy(false);
@@ -92,6 +101,7 @@ export function BookDetail() {
   };
 
   const confirmFinish = async () => {
+    if (busy || finishDateBad) return;
     if (!(await setStatus("finished", { finished_on: finishDate, rating: finishRating, session_notes: finishNotes || null }))) return;
     setFinishing(false);
     // The public review is the natural next step; bring its panel into view.
@@ -103,7 +113,7 @@ export function BookDetail() {
   };
 
   const saveSession = async () => {
-    if (!sessionEdit) return;
+    if (!sessionEdit || busy || sessionDatesBad) return;
     const ok = await run(() => api.books.patchSession(sessionEdit.id, {
       started_on: sessionEdit.started_on, finished_on: sessionEdit.finished_on, status: sessionEdit.status,
       rating: sessionEdit.rating, notes: sessionEdit.notes, version: sessionEdit.version,
@@ -188,7 +198,7 @@ export function BookDetail() {
                     <div>
                       <div className="row">
                         <StatusBadge status={s.status} />
-                        <span>{fmtDate(s.started_on)} → {s.status === "finished" ? fmtDate(s.finished_on) : s.status === "stopped" ? "stopped" : "…"}</span>
+                        <span>{fmtDate(s.started_on)} → {s.status === "finished" ? fmtDate(s.finished_on, s.finished_precision ?? "day") : s.status === "stopped" ? "stopped" : "…"}</span>
                         <span className="muted">{fmtRating(s.rating)}</span>
                       </div>
                       {s.notes && <p className="small" style={{ margin: "0.3rem 0 0", whiteSpace: "pre-wrap" }}><b>What stayed with me:</b> {s.notes}</p>}
@@ -228,12 +238,13 @@ export function BookDetail() {
       </Modal>
 
       <Modal open={finishing} title="Mark finished" onClose={() => setFinishing(false)}
-        footer={<><button className="btn" onClick={() => setFinishing(false)}>Cancel</button><button className="btn primary" disabled={busy} onClick={() => void confirmFinish()}>Finish</button></>}>
+        footer={<><button className="btn" onClick={() => setFinishing(false)}>Cancel</button><button className="btn primary" disabled={busy || finishDateBad} onClick={() => void confirmFinish()}>Finish</button></>}>
         <div className="stack">
           <div className="field">
             <label htmlFor="fin-date">Finish date</label>
             <input id="fin-date" type="date" value={finishDate ?? ""} onChange={(e) => setFinishDate(e.target.value || null)} />
             <span className="hint">Proposed: today. <button type="button" className="btn ghost sm" onClick={() => setFinishDate(null)}>Date unknown</button></span>
+            {finishDateBad && <span className="notice error" role="alert">You started this read on {fmtDate(finishStart)}, so it can’t finish before that. Pick a later date, or fix the start date under Reading history.</span>}
           </div>
           <div className="field">
             <label htmlFor="fin-rating">Rating</label>
@@ -247,7 +258,7 @@ export function BookDetail() {
       </Modal>
 
       <Modal open={sessionEdit !== null} title="Edit reading session" onClose={() => setSessionEdit(null)}
-        footer={<><button className="btn" onClick={() => setSessionEdit(null)}>Cancel</button><button className="btn primary" disabled={busy} onClick={() => void saveSession()}>Save</button></>}>
+        footer={<><button className="btn" onClick={() => setSessionEdit(null)}>Cancel</button><button className="btn primary" disabled={busy || sessionDatesBad} onClick={() => void saveSession()}>Save</button></>}>
         {sessionEdit && (
           <div className="form-grid">
             <div className="field">
@@ -272,8 +283,8 @@ export function BookDetail() {
               <label htmlFor="se-notes">What stayed with me</label>
               <textarea id="se-notes" value={sessionEdit.notes ?? ""} onChange={(e) => setSessionEdit({ ...sessionEdit, notes: e.target.value || null })} />
             </div>
-            {sessionEdit.started_on && sessionEdit.finished_on && sessionEdit.finished_on < sessionEdit.started_on && (
-              <div className="notice error wide">Finish date must not precede start date.</div>
+            {sessionDatesBad && (
+              <div className="notice error wide" role="alert">The finish date is before the start date. Fix one of them to save.</div>
             )}
           </div>
         )}
