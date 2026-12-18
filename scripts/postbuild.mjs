@@ -10,6 +10,10 @@ const html = readFileSync("dist/index.html", "utf8");
 if (!html.includes('http-equiv="Content-Security-Policy"')) throw new Error("dist/index.html has no Content-Security-Policy meta");
 const inline = [...html.matchAll(/<script\b([^>]*)>/gi)].filter((m) => !/\bsrc=/i.test(m[1]));
 if (inline.length) throw new Error(`dist/index.html has ${inline.length} inline <script> tag(s); the CSP would block them`);
+// A CSP <meta> turns off Chrome's preload scanner, so a parser-blocking script would hold back
+// every request after it (app code, styles, the payload) until it had downloaded and run.
+const blocking = [...html.matchAll(/<script\b([^>]*)>/gi)].filter((m) => !/\b(async|defer)\b|type=["']?module/i.test(m[1]));
+if (blocking.length) throw new Error(`dist/index.html has ${blocking.length} parser-blocking <script> tag(s); make them async, defer or modules`);
 // 404.html also serves the desk, which doesn't use the public payload: it leaves the preload to
 // public/preload.js, which skips desk paths.
 const sitePreload = /\s*<link\b[^>]*\bdata-nn-site\b[^>]*>/i;
