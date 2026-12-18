@@ -43,7 +43,7 @@ export default function Reviews({ site }: { site: PublicSite }) {
             {coming.length === 1 ? "A review on the way" : "Reviews on the way"}
           </h2>
           <p className="nn-revsoon__note">{coming.length === 1 ? "Its page is ready; the review itself is still to be written." : "Their pages are ready; the reviews themselves are still to be written."}</p>
-          <ul className={`nn-revlist${coming.length === 1 ? " nn-revlist--one" : ""}`}>
+          <ul className="nn-revlist">
             {coming.map((b, i) => (
               <ReviewCard key={b.slug} book={b} index={i} />
             ))}

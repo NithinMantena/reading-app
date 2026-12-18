@@ -925,6 +925,17 @@
   padding-top: 28px;
   border-top: 1px solid var(--line);
 }
+/* On a phone the two halves are too narrow for a title: each link takes the whole row, and an
+   empty side (first or last book) takes no room at all. */
+@media (max-width: 520px) {
+  .nn-pager {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .nn-pager > span:empty {
+    display: none;
+  }
+}
 .nn-pager__link {
   display: flex;
   align-items: center;

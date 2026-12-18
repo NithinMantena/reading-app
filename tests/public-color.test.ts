@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALLTIME_AVOID, BANDS, bookWorld, companionWorld, HUE_APART, hueDistance, spreadMotifs, spreadWorlds, contrastRatio, dominantPalette, hashString, hslToRgb, isBlankPixels, luminance, paletteFromSeed, paletteVars, rgbToHsl, worldMotif, worldVars, WORLD_MOTIFS } from "../src/public/lib/color";
+import { ALLTIME_AVOID, BANDS, bookWorld, canSampleCover, companionWorld, HUE_APART, hueDistance, spreadMotifs, spreadWorlds, contrastRatio, dominantPalette, hashString, hslToRgb, isBlankPixels, luminance, paletteFromSeed, paletteVars, rgbToHsl, worldMotif, worldVars, WORLD_MOTIFS } from "../src/public/lib/color";
 
 function pixels(...colours: Array<[number, number, number, number?]>): number[] {
   return colours.flatMap(([r, g, b, a = 255]) => [r, g, b, a]);
@@ -179,5 +179,14 @@ describe("colour helpers", () => {
     expect(motifs.size).toBeGreaterThan(1);
     expect(hslToRgb(0, 100, 50)).toEqual([255, 0, 0]);
     expect(hslToRgb(240, 100, 50)).toEqual([0, 0, 255]);
+  });
+});
+
+describe("cover colour sampling", () => {
+  it("does not ask hosts that never allow their pixels to be read", () => {
+    expect(canSampleCover("https://books.google.com/books/content?id=OdpWOjo7EeQC&printsec=frontcover&img=1")).toBe(false);
+    expect(canSampleCover("http://books.google.com/books/content?id=x")).toBe(false);
+    expect(canSampleCover("https://covers.openlibrary.org/b/id/12968901-M.jpg")).toBe(true);
+    expect(canSampleCover("/covers/local.jpg")).toBe(true);
   });
 });
