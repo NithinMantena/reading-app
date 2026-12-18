@@ -9,6 +9,9 @@ import { fmtDate } from "../lib/format";
 import { Link } from "react-router-dom";
 import { openBookPreview, publicBookUrl, publicPlaceUrl } from "./publicLinks";
 import { usePublicView } from "./usePublicView";
+import { useDraftBackup } from "../lib/useDraftBackup";
+import { useLeaveGuard } from "../lib/leaveGuard";
+import { DraftRestore } from "../components/DraftRestore";
 
 type Draft = { review_headline: string; review: string; key_ideas: string[] };
 const fromBook = (b: Book): Draft => ({ review_headline: b.review_headline ?? "", review: b.review ?? "", key_ideas: b.key_ideas ?? [] });
@@ -22,6 +25,9 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
   const [busy, setBusy] = useState(false);
   const saved = fromBook(book);
   const dirty = !same(draft, saved);
+  // Unsaved review text survives a closed tab or a wrong tap, and leaving asks first.
+  const backup = useDraftBackup({ kind: "review", id: book.id, value: draft, saved, dirty, equals: same });
+  useLeaveGuard(dirty);
   useEffect(() => {
     // Take server changes (from another tab, MCP or the bot) unless there are unsaved edits.
     if (!dirty) setDraft(fromBook(book));
@@ -41,6 +47,7 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
       // doesn't go on saying "Unsaved changes" over a trailing space, unless typing went on.
       if ("review" in body || "review_headline" in body || "key_ideas" in body) {
         setDraft((d) => (same(d, sent) ? fromBook(saved) : d));
+        backup.clear();
       }
       toast.notify(done);
       await onSaved();
@@ -105,6 +112,13 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
       )}
       {canReview && (
         <div className="stack">
+          <DraftRestore offer={backup.offer} what="review" floating onDiscard={backup.dismiss}
+            onRestore={() => {
+              const v = backup.accept();
+              if (!v) return;
+              setDraft(v);
+              document.getElementById("pp-review")?.scrollIntoView({ block: "center", behavior: "smooth" });
+            }} />
           <div className="field">
             <label htmlFor="pp-headline">Headline</label>
             <input id="pp-headline" type="text" maxLength={300} value={draft.review_headline} placeholder="One line on what this book is to you"

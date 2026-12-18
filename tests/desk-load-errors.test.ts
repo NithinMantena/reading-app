@@ -13,6 +13,7 @@ vi.mock("../src/lib/cache", () => ({
   invalidate: () => {},
   mutate: () => {},
   getCached: () => undefined,
+  setCached: () => {},
   useQuery: (key: string | null) => ({ data: undefined, error: key ? failure : null, loading: false, refresh: async () => {} }),
 }));
 vi.mock("../src/auth/AuthProvider", () => ({ useAuth: () => ({ settings: { time_zone: "UTC" } }) }));
@@ -36,7 +37,7 @@ describe("desk pages that fail to load", () => {
     ["Journal", () => render(createElement(JournalList)), "the journal"],
     ["a journal entry", () => render(createElement(JournalEditor), "/journal/abc", "/journal/:id"), "this journal entry"],
     ["Library", () => render(createElement(Library)), "your library"],
-    ["Reading queue", () => render(createElement(Queue)), "your reading queue"],
+    ["Articles", () => render(createElement(Queue)), "your articles"],
     ["Rank my books", () => render(createElement(RankBooks)), "your books"],
   ])("%s shows the error and Try again, not Loading…", (_name, html, what) => {
     const out = html();

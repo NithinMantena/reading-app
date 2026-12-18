@@ -1,22 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { api } from "../lib/api";
-import type { LibraryStatus } from "../lib/types";
+import { useEffect, useMemo, useState } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { authorsText, fmtDate, fmtRating, LIBRARY_STATUS_LABEL } from "../lib/format";
 import { useRealtime } from "../lib/useRealtime";
-import { useAuth } from "../auth/AuthProvider";
 import { useToast } from "../components/Toast";
 import { invalidate, useQuery } from "../lib/cache";
 import { filterBooks, queries } from "../lib/queries";
-import { Empty, LoadError, Modal, StatusBadge } from "../components/ui";
-import { BookForm, bookFormProblem, fromBook, toPayload, type BookFormValues } from "../components/BookForm";
+import { Empty, LoadError, StatusBadge } from "../components/ui";
+import { AddBookDialog, type AddedBook } from "../components/AddBookDialog";
 import { fillMissingCovers } from "../lib/covers";
 import { BookPublicLink, usePublicView } from "../desk/usePublicView";
+import { libraryParams, readLibraryState, type LibraryState, type LibraryTab } from "../lib/libraryState";
 
-type Tab = "all" | LibraryStatus | "archived";
-const TABS: { id: Tab; label: string }[] = [
+// "Want to read" books have their own page, the Wishlist, which keeps them in reading order.
+const TABS: { id: LibraryTab; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "want_to_read", label: "Want to read" },
   { id: "reading", label: "Reading" },
   { id: "finished", label: "Finished" },
   { id: "stopped", label: "Stopped" },
@@ -24,24 +21,37 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "archived", label: "Archived" },
 ];
 
+const remembered = () => {
+  try {
+    return { tab: localStorage.getItem("lib.tab"), view: localStorage.getItem("lib.view") };
+  } catch {
+    return {};
+  }
+};
+
 export function Library() {
-  const { settings } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<Tab>(() => (localStorage.getItem("lib.tab") as Tab) || "all");
-  const [view, setView] = useState<"table" | "covers">(() => (localStorage.getItem("lib.view") as "table" | "covers") || "table");
-  const [sort, setSort] = useState("updated");
-  const [q, setQ] = useState("");
   const [params, setParams] = useSearchParams();
+  // Tab, view, sort and search live in the address, so Back from a book returns to the same list.
+  const state = useMemo(() => readLibraryState(params, remembered()), [params]);
+  const { tab, view, sort, q } = state;
+  const update = (patch: Partial<LibraryState>) => {
+    const next = { ...state, ...patch };
+    try {
+      localStorage.setItem("lib.tab", next.tab);
+      localStorage.setItem("lib.view", next.view);
+    } catch { /* private mode */ }
+    setParams((cur) => libraryParams(next, cur), { replace: true });
+  };
   const [adding, setAdding] = useState(() => params.get("add") === "1");
-  // "+ Book" elsewhere links here with ?add=1; drop it once the form is open.
-  useEffect(() => { if (params.get("add")) setParams({}, { replace: true }); }, [params, setParams]);
-  const [form, setForm] = useState<BookFormValues>(fromBook());
-  const [saving, setSaving] = useState(false);
+  // "+ Book" elsewhere links here with ?add=1; drop it (and only it) once the form is open.
+  useEffect(() => {
+    if (!params.has("add")) return;
+    setAdding(true);
+    setParams((cur) => { const p = new URLSearchParams(cur); p.delete("add"); return p; }, { replace: true });
+  }, [params, setParams]);
   const [coverRun, setCoverRun] = useState<{ done: number; total: number; found: number } | null>(null);
-
-  useEffect(() => localStorage.setItem("lib.tab", tab), [tab]);
-  useEffect(() => localStorage.setItem("lib.view", view), [view]);
 
   // One list per archive state; tabs, search, and sort are applied locally so they are instant.
   const source = tab === "archived" ? queries.booksArchived : queries.books;
@@ -68,30 +78,14 @@ export function Library() {
     toast.notify(`Found covers for ${r.found} of ${r.total} books${r.found < r.total ? ". The rest can be set by hand under Edit → Cover image URL." : "."}`);
   };
 
-  // Enter in a field submits the form even while the button is disabled, so guard here too:
-  // a second submit while the first is on its way would add the book twice.
-  const submitting = useRef(false);
-  const submit = async () => {
-    if (submitting.current) return;
-    const problem = bookFormProblem(form);
-    if (problem) return toast.fail(new Error(problem));
-    submitting.current = true;
-    setSaving(true);
-    try {
-      const res = await api.books.create(toPayload(form, "create", settings?.time_zone));
-      if (res.existing) toast.notify("That book is already in your library; opening it.");
-      else toast.notify("Book added");
-      setAdding(false);
-      setForm(fromBook());
-      invalidate("books");
-      navigate(`/desk/library/${res.id}`);
-    } catch (e) {
-      toast.fail(e);
-    } finally {
-      submitting.current = false;
-      setSaving(false);
-    }
+  const added = (res: AddedBook) => {
+    toast.notify(res.existing ? "That book is already in your library; opening it." : "Book added");
+    invalidate("books");
+    navigate(`/desk/library/${res.id}`);
   };
+
+  // The old "Want to read" tab: send him to the Wishlist, where the order is.
+  if (state.wishlist) return <Navigate to="/desk/wishlist" replace />;
 
   return (
     <>
@@ -103,17 +97,18 @@ export function Library() {
         <button className="btn primary" onClick={() => setAdding(true)}>+ Add book</button>
       </div>
 
-      <div className="tabs" role="tablist">
+      <div className="tabs" role="group" aria-label="Show">
         {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>
+          <button key={t.id} type="button" aria-pressed={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => update({ tab: t.id })}>{t.label}</button>
         ))}
+        <Link to="/desk/wishlist" className="tab-link">Wishlist →</Link>
       </div>
 
-      <div className="spread" style={{ marginBottom: "1rem" }}>
-        <input type="search" placeholder="Search title or author" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 340 }} aria-label="Search books" />
+      <div className="spread lib-tools">
+        <input type="search" placeholder="Search title or author" value={q} onChange={(e) => update({ q: e.target.value })} aria-label="Search books" />
         <div className="row">
           <label className="small muted" htmlFor="sort">Sort</label>
-          <select id="sort" value={sort} onChange={(e) => setSort(e.target.value)} style={{ width: "auto" }}>
+          <select id="sort" value={sort} onChange={(e) => update({ sort: e.target.value as LibraryState["sort"] })} style={{ width: "auto" }}>
             <option value="updated">Recently updated</option>
             <option value="created">Recently added</option>
             <option value="finished">Finish date</option>
@@ -122,8 +117,8 @@ export function Library() {
             <option value="title">Title</option>
           </select>
           <div className="btn-group" role="group" aria-label="View">
-            <button className={`btn sm ${view === "table" ? "on" : ""}`} onClick={() => setView("table")}>Table</button>
-            <button className={`btn sm ${view === "covers" ? "on" : ""}`} onClick={() => setView("covers")}>Covers</button>
+            <button type="button" className={`btn sm ${view === "table" ? "on" : ""}`} aria-pressed={view === "table"} onClick={() => update({ view: "table" })}>Table</button>
+            <button type="button" className={`btn sm ${view === "covers" ? "on" : ""}`} aria-pressed={view === "covers"} onClick={() => update({ view: "covers" })}>Covers</button>
           </div>
           {tab !== "archived" && (missingCovers.length > 0 || coverRun) && (
             <button className="btn sm ghost" disabled={coverRun !== null} onClick={() => void findMissingCovers()}>
@@ -136,15 +131,23 @@ export function Library() {
       {books === null ? (
         error ? <LoadError what="your library" error={error} onRetry={refresh} /> : <p className="muted">Loading…</p>
       ) : books.length === 0 ? (
-        <Empty title={q ? "No matches" : tab === "want_to_read" ? "Your wishlist is empty" : "Nothing here yet"}>
-          {!q && <button className="btn" style={{ marginTop: "0.75rem" }} onClick={() => setAdding(true)}>Add a book</button>}
-        </Empty>
+        q ? (
+          <Empty title={`No books match “${q}”`}>
+            <button className="btn" style={{ marginTop: "0.75rem" }} onClick={() => update({ q: "" })}>Clear search</button>
+          </Empty>
+        ) : tab === "archived" ? (
+          <Empty title="No archived books">Books you archive from their page appear here.</Empty>
+        ) : (
+          <Empty title={tab === "all" ? "Your library is empty" : `No books marked “${TABS.find((t) => t.id === tab)?.label}”`}>
+            <button className="btn" style={{ marginTop: "0.75rem" }} onClick={() => setAdding(true)}>Add a book</button>
+          </Empty>
+        )
       ) : view === "table" ? (
         <div className="table-wrap">
-          <table>
+          <table className="lib-table">
             <thead>
               <tr>
-                <th>Title</th><th>Author</th><th>Status</th><th>Started</th><th>Finished</th><th className="num">Rating</th>
+                <th>Title</th><th className="col-author">Author</th><th>Status</th><th className="col-date">Started</th><th className="col-date">Finished</th><th className="num">Rating</th>
               </tr>
             </thead>
             <tbody>
@@ -155,15 +158,16 @@ export function Library() {
                       {b.cover_url ? <img className="cover-sm" style={{ width: 30, height: 44 }} src={b.cover_url} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /> : <span className="cover-sm" style={{ width: 30, height: 44 }} aria-hidden="true" />}
                       <div>
                         <Link to={`/desk/library/${b.id}`} style={{ fontWeight: 600, color: "var(--ink)" }}>{b.title}</Link>
-                        {b.topics.length > 0 && <div className="small muted">{b.topics.join(" · ")}</div>}
+                        <div className="small muted lib-author-inline">{authorsText(b.authors, b.author_unknown)}</div>
+                        {b.topics.length > 0 && <div className="small muted lib-topics">{b.topics.join(" · ")}</div>}
                         <BookPublicLink place={pub?.books.get(b.id)} />
                       </div>
                     </div>
                   </td>
-                  <td>{authorsText(b.authors, b.author_unknown)}</td>
+                  <td className="col-author">{authorsText(b.authors, b.author_unknown)}</td>
                   <td><StatusBadge status={b.library_status} /></td>
-                  <td className="small">{fmtDate(b.started_on)}</td>
-                  <td className="small">{fmtDate(b.finished_on, b.finished_precision ?? "day")}</td>
+                  <td className="small col-date">{fmtDate(b.started_on)}</td>
+                  <td className="small col-date">{fmtDate(b.finished_on, b.finished_precision ?? "day")}</td>
                   <td className="num">{fmtRating(b.rating)}</td>
                 </tr>
               ))}
@@ -188,13 +192,7 @@ export function Library() {
         </div>
       )}
 
-      <Modal open={adding} title="Add a book" onClose={() => setAdding(false)}
-        footer={<><button className="btn" onClick={() => setAdding(false)}>Cancel</button><button className="btn primary" disabled={saving} onClick={() => void submit()}>{saving ? "Saving…" : "Add book"}</button></>}>
-        <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          <BookForm values={form} onChange={setForm} mode="create" timeZone={settings?.time_zone} />
-          <button type="submit" className="sr-only">Save</button>
-        </form>
-      </Modal>
+      <AddBookDialog open={adding} onClose={() => setAdding(false)} onAdded={added} />
     </>
   );
 }

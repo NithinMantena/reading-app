@@ -21,7 +21,7 @@ only the configured GitHub account can sign in and read or change anything.
 | Shared logic | `supabase/functions/_shared/periods.ts` computes publication windows for both the site and the API |
 
 ```
-src/                     React app (views: Home, Library, Discover, Reading queue, Preferences)
+src/                     React app (views: Home, Library, Wishlist, Articles, Discover, Preferences)
 supabase/migrations/     Schema, RLS policies, realtime publication
 supabase/functions/api/  /v1 API (books, sessions, readings, recommendations, feedback,
                          preferences, jobs, tokens, export/import)

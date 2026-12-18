@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Book, LibraryStatus } from "../lib/types";
 import { LIBRARY_STATUS_LABEL, todayLocal } from "../lib/format";
 import { finishBeforeStart } from "../lib/dates";
@@ -79,8 +79,12 @@ export function bookFormProblem(v: BookFormValues): string | null {
   return null;
 }
 
-export function BookForm({ values, onChange, mode, timeZone }: {
+export function BookForm({ values, onChange, mode, timeZone, lockStatus = false, extra }: {
   values: BookFormValues; onChange: (v: BookFormValues) => void; mode: "create" | "edit"; timeZone?: string;
+  /** Adding from the Wishlist: the status is always "Want to read", so the picker is hidden. */
+  lockStatus?: boolean;
+  /** More fields shown right after title and authors (the Wishlist's "Put it at"). */
+  extra?: ReactNode;
 }) {
   const set = <K extends keyof BookFormValues>(k: K, val: BookFormValues[K]) => onChange({ ...values, [k]: val });
   const [suggestions, setSuggestions] = useState<BookSuggestion[]>([]);
@@ -141,7 +145,8 @@ export function BookForm({ values, onChange, mode, timeZone }: {
           onChange={(e) => set("authors", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} />
         <label className="check small"><input type="checkbox" checked={values.author_unknown} onChange={(e) => set("author_unknown", e.target.checked)} /> Author unknown</label>
       </div>
-      {mode === "create" && (
+      {extra && <div className="field wide">{extra}</div>}
+      {mode === "create" && !lockStatus && (
         <div className="field">
           <label htmlFor="bf-status">Status</label>
           <select id="bf-status" value={values.library_status} onChange={(e) => {
