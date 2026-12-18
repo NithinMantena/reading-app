@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # Daily rebuild so covers of books added since the last deploy are copied into the site
+  # (scripts/coverMirror.ts); until then they load from Open Library.
+  schedule:
+    - cron: "17 9 * * *"
 
 permissions:
   contents: read
