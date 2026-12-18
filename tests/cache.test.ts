@@ -52,4 +52,46 @@ describe("cache", () => {
     invalidate("book");
     expect(getCached("books:all")).toBe(1);
   });
+
+  it("a refetch forced after a write wins over an older request still in flight", async () => {
+    // The old request started before the write and answers late with the old data.
+    let releaseOld!: (v: string) => void;
+    const old = revalidate("w:list", () => new Promise<string>((r) => { releaseOld = r; }));
+    const fresh = revalidate("w:list", async () => "after write", { fresh: true });
+    await fresh;
+    expect(getCached("w:list")).toBe("after write");
+    releaseOld("before write");
+    // Whoever awaited the old request gets the newer answer, and the cache keeps it.
+    await expect(old).resolves.toBe("after write");
+    expect(getCached("w:list")).toBe("after write");
+  });
+
+  it("without fresh, a second call joins the request in flight", async () => {
+    let calls = 0;
+    let release!: (v: number) => void;
+    const a = revalidate("j", () => { calls++; return new Promise<number>((r) => { release = r; }); });
+    const b = revalidate("j", async () => { calls++; return 99; });
+    release(1);
+    expect(await a).toBe(1);
+    expect(await b).toBe(1);
+    expect(calls).toBe(1);
+  });
+
+  it("invalidating an unwatched key stops a request in flight from putting old data back", async () => {
+    let release!: (v: string) => void;
+    const p = revalidate("u:list", () => new Promise<string>((r) => { release = r; }));
+    invalidate("u");
+    release("stale");
+    await p;
+    expect(getCached("u:list")).toBeUndefined();
+  });
+
+  it("a request in flight at sign-out doesn't refill the cache", async () => {
+    let release!: (v: string) => void;
+    const p = revalidate("s:me", () => new Promise<string>((r) => { release = r; }));
+    clearCache();
+    release("private");
+    await p;
+    expect(getCached("s:me")).toBeUndefined();
+  });
 });

@@ -1,6 +1,7 @@
 // Typed client for the /v1 API. All writes go through here so the website and the
 // OpenClaw bot share one set of business rules.
 import { API_BASE, SUPABASE_URL, supabase } from "./supabase";
+import { fetchAllPages } from "./paging";
 import type {
   AiUsage, Book, BookRankingRow, RankScoresResponse, DeskAskAnswer, FeedbackEvent, JournalEntry, PublicProfileSettings, GenerationConfig, IntegrationToken, Job, JobDetail, ModelSettings, ModelSettingsUpdate, Paged, Reading, ReadingSession, Settings, Shelf, Batch, BookLookup,
 } from "./types";
@@ -10,6 +11,9 @@ export class ApiClientError extends Error {
     super(message);
   }
 }
+
+/** The record changed elsewhere since it was loaded (409): reload it before trying again. */
+export const isConflict = (e: unknown): boolean => e instanceof ApiClientError && e.status === 409;
 
 async function authHeader(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();
@@ -47,6 +51,9 @@ const qs = (params: Record<string, string | number | boolean | undefined | null>
   return s ? `?${s}` : "";
 };
 
+const journalPage = (archived = false, page: { limit?: number; offset?: number } = {}) =>
+  call<Paged<JournalEntry>>("GET", `/journal${qs({ archived: archived || undefined, limit: page.limit, offset: page.offset })}`);
+
 export const api = {
   me: () => call<{ timeZone: string; onboardingComplete: boolean; windows: Record<string, { periodKey: string; label: string }> }>("GET", "/me"),
 
@@ -67,7 +74,7 @@ export const api = {
 
   /** "Rank my books": the private head-to-head ranking of finished books. */
   ranking: {
-    get: () => call<BookRankingRow | { state: null; version: null }>("GET", "/book-ranking"),
+    get: () => call<BookRankingRow | { state: null; version: null; pool?: string[] }>("GET", "/book-ranking"),
     put: (body: { state: unknown; version?: number | null }) =>
       call<BookRankingRow>("PUT", "/book-ranking", { state: body.state, version: body.version ?? undefined }),
     scores: () => call<RankScoresResponse>("GET", "/book-ranking/scores"),
@@ -76,7 +83,9 @@ export const api = {
   },
 
   journal: {
-    list: (archived = false) => call<Paged<JournalEntry>>("GET", `/journal${qs({ archived: archived || undefined })}`),
+    list: journalPage,
+    /** Every entry, past the API's page size. */
+    listAll: (archived = false) => fetchAllPages((offset, limit) => journalPage(archived, { offset, limit })),
     get: (id: string) => call<JournalEntry>("GET", `/journal/${id}`),
     create: (body: Record<string, unknown>) => call<JournalEntry>("POST", "/journal", body, { idempotent: true }),
     patch: (id: string, body: Record<string, unknown>) => call<JournalEntry>("PATCH", `/journal/${id}`, body),

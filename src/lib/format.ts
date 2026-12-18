@@ -6,9 +6,22 @@ export function todayLocal(timeZone?: string): string {
   return `${g("year")}-${g("month")}-${g("day")}`;
 }
 
-export function fmtDate(iso: string | null | undefined, precision: DatePrecision = "day"): string {
+/** The calendar day (YYYY-MM-DD) a timestamp falls on in a time zone (default: this device's). */
+export function dayOf(ts: string, timeZone?: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(ts));
+  const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${g("year")}-${g("month")}-${g("day")}`;
+}
+
+/**
+ * A date for display. Plain dates (YYYY-MM-DD, such as a finish date) are shown as written.
+ * A timestamp (such as when a review was published) is shown as the day it was in `timeZone`
+ * (default: this device's), not its UTC day, which is a day ahead every evening in the Americas.
+ */
+export function fmtDate(iso: string | null | undefined, precision: DatePrecision = "day", timeZone?: string): string {
   if (!iso) return "—";
-  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const isTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso) && !Number.isNaN(Date.parse(iso));
+  const [y, m, d] = (isTimestamp ? dayOf(iso, timeZone) : iso.slice(0, 10)).split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
   if (precision === "year") return String(y);
   if (precision === "month") return date.toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });

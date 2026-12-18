@@ -14,6 +14,10 @@ interface Entry {
 const STORAGE_PREFIX = "rq:";
 const memory = new Map<string, Entry>();
 const inflight = new Map<string, Promise<unknown>>();
+/** Bumped for a key each time a fetch starts or the key is invalidated; only the latest fetch may write. */
+const generation = new Map<string, number>();
+/** Bumped by clearCache (sign-out) so a fetch still in flight can't refill the cache after it. */
+let epoch = 0;
 const fetchers = new Map<string, () => Promise<unknown>>();
 const listeners = new Map<string, Set<() => void>>();
 
@@ -64,19 +68,38 @@ export function mutate<T>(key: string, fn: (current: T) => T): void {
   setCached(key, fn(current));
 }
 
-/** Fetch `key` (deduplicated) and store the result. Errors propagate to the caller. */
-export async function revalidate<T>(key: string, fetcher?: () => Promise<T>): Promise<T> {
+const bump = (key: string) => {
+  const g = (generation.get(key) ?? 0) + 1;
+  generation.set(key, g);
+  return g;
+};
+
+/**
+ * Fetch `key` (deduplicated) and store the result. Errors propagate to the caller.
+ * `fresh` starts a new request even if one is in flight: after a write, a request that began
+ * before it may return the old data, so it must not be reused (and its answer is dropped).
+ */
+export async function revalidate<T>(key: string, fetcher?: () => Promise<T>, opts: { fresh?: boolean } = {}): Promise<T> {
   const fn = fetcher ?? (fetchers.get(key) as (() => Promise<T>) | undefined);
   if (!fn) throw new Error(`No fetcher registered for ${key}`);
   fetchers.set(key, fn);
   const pending = inflight.get(key) as Promise<T> | undefined;
-  if (pending) return pending;
-  const p = fn()
+  if (pending && !opts.fresh) return pending;
+  const gen = bump(key);
+  const startEpoch = epoch;
+  const p: Promise<T> = fn()
     .then((data) => {
-      setCached(key, data);
-      return data;
+      if (startEpoch !== epoch) return data;
+      if (generation.get(key) === gen) {
+        setCached(key, data);
+        return data;
+      }
+      // Superseded by a newer request: hand back its answer instead of this older one.
+      return (inflight.get(key) as Promise<T> | undefined) ?? getCached<T>(key) ?? data;
     })
-    .finally(() => inflight.delete(key));
+    .finally(() => {
+      if (inflight.get(key) === p) inflight.delete(key);
+    });
   inflight.set(key, p);
   return p;
 }
@@ -96,8 +119,11 @@ export function invalidate(...prefixes: string[]): void {
   for (const key of keys) {
     if (!prefixes.some((p) => key === p || key.startsWith(p + ":"))) continue;
     const watched = (listeners.get(key)?.size ?? 0) > 0;
-    if (watched && fetchers.has(key)) void revalidate(key).catch(() => {});
+    if (watched && fetchers.has(key)) void revalidate(key, undefined, { fresh: true }).catch(() => {});
     else {
+      // Drop it, and make sure a request still in flight can't put the old data back.
+      bump(key);
+      inflight.delete(key);
       memory.delete(key);
       try { sessionStorage.removeItem(STORAGE_PREFIX + key); } catch { /* ignore */ }
     }
@@ -105,6 +131,7 @@ export function invalidate(...prefixes: string[]): void {
 }
 
 export function clearCache(): void {
+  epoch += 1;
   memory.clear();
   inflight.clear();
   fetchers.clear();

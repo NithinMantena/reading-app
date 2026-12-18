@@ -298,6 +298,8 @@ export interface BookRankingRow {
   updated_at: string;
   /** Books the save gave a score to (once scores from the ranking are applied). */
   scored?: { id: string; score: number }[];
+  /** GET only: every finished, not archived book, which the ranking should hold. */
+  pool?: string[];
 }
 
 /** GET /v1/book-ranking/scores: scores on his 5 to 10 scale from the ranking. */
