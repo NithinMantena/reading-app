@@ -475,6 +475,18 @@
 .dx .dx-lib__tag--new {
   background: var(--hi);
 }
+/* The way into a written review, under its tile. */
+.dx .dx-lib__review {
+  display: inline-block;
+  margin-top: 6px;
+  font: 600 0.78rem/1.3 var(--sans);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.dx .dx-lib__review:hover {
+  background: linear-gradient(transparent 58%, var(--hi) 58%);
+}
 
 /* The ledger, inside a year: the date needs only the day and month. */
 @media (max-width: 700px) {

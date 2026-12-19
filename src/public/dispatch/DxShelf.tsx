@@ -15,6 +15,7 @@ import {
   NO_FILTER,
   parseShelfFilter,
   pluralise,
+  reviewPath,
   shelfFilterQuery,
   topicsInUse,
   type ShelfFilter,
@@ -259,6 +260,12 @@ function Wall({ books, now, eager }: { books: PublicBook[]; now: number; eager: 
             <span className="dx-lib__by">{byline(b.authors)}</span>
             <Marks book={b} now={now} />
           </TLink>
+          {/* His written review gets its own way in; a sibling link, as links cannot nest. */}
+          {hasWrittenReview(b) && (
+            <TLink to={reviewPath(b.slug)} className="dx-lib__review" aria-label={`Read the review of ${b.title}`}>
+              Read the review <span aria-hidden="true">→</span>
+            </TLink>
+          )}
         </li>
       ))}
     </ul>
