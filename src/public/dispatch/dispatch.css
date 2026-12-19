@@ -55,12 +55,14 @@ body:has(.dx) {
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
-.dx-main:focus {
-  outline: none;
-}
 .dx :focus-visible {
   outline: 3px solid var(--cobalt);
   outline-offset: 3px;
+}
+/* The page body takes focus after navigation (for screen readers), but shows no ring for it. */
+.dx .dx-main:focus,
+.dx .dx-main:focus-visible {
+  outline: none;
 }
 
 /* ---------- Highlighter ---------- */

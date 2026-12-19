@@ -4,9 +4,10 @@ import { mergePreview, readPreview } from "../preview";
 import { useTitle } from "../site";
 import type { PublicSite } from "../types";
 import { findBook, hasReview } from "../lib/books";
-import BookPage from "./Book";
-import { JournalEntryPage } from "./Journal";
-import ReviewPage from "./Review";
+import BookPage from "../dispatch/DxBook";
+import { JournalEntryPage } from "../dispatch/DxJournal";
+import ReviewPage from "../dispatch/DxReview";
+import { Kicker } from "../dispatch/parts";
 
 const DESK = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/desk`;
 
@@ -24,12 +25,12 @@ function Banner({ back }: { back: string }) {
 }
 
 /**
- * A finished book carries its review on the book page. A book still being read only teases it
- * there, so its draft is previewed on the review page, where the words actually show.
+ * A book's page only points to its review, so a draft review is previewed on the review page,
+ * where the words actually show. A draft with no review text shows the book's page.
  */
 function BookDraft({ site, slug }: { site: PublicSite; slug: string }) {
   const book = findBook(site, slug);
-  return book && book.status === "reading" && hasReview(book) ? <ReviewPage site={site} /> : <BookPage site={site} />;
+  return book && hasReview(book) ? <ReviewPage site={site} /> : <BookPage site={site} />;
 }
 
 /** /preview/books/:slug and /preview/journal/:slug: the public page with the desk's draft laid over it. */
@@ -42,10 +43,10 @@ export default function PreviewPage({ site }: { site: PublicSite }) {
 
   if (!merged || !draft) {
     return (
-      <div className="nn-wrap nn-state">
-        <p className="nn-eyebrow">Preview</p>
-        <h1 className="nn-state__title">There is no draft to preview in this browser.</h1>
-        <p className="nn-state__text">Open a review or journal entry on your desk and press Preview.</p>
+      <div className="dx-wrap dxa-state">
+        <Kicker className="dx-kicker--hi">Preview</Kicker>
+        <h1 className="dxa-state__title">There is no draft to preview in this browser.</h1>
+        <p className="dxa-state__text">Open a review or journal entry on your desk and press Preview.</p>
       </div>
     );
   }

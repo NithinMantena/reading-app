@@ -14,17 +14,18 @@ export function DxLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const navType = useNavigationType();
   const mainRef = useRef<HTMLElement | null>(null);
-  const first = useRef(true);
+  const lastPath = useRef(pathname);
   const name = site?.profile.name || "Nithin's Nightstand";
   const ask = site?.ai_enabled ?? false;
   const journal = !site || site.journal.length > 0 || pathname.startsWith("/journal");
   const home = pathname === "/" || pathname === "";
 
+  // A new page starts at the top with focus on its content; back and forward keep the browser's
+  // restored position. A change to the query alone (typing in the library's search, a filter) is
+  // not a new page: focus and scroll stay where they are.
   useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
     if (navType !== "POP") window.scrollTo(0, 0);
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname, navType]);

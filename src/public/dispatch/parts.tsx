@@ -43,9 +43,13 @@ export function DxHead({ id, title, note, more }: { id: string; title: string; n
 export function Score({ value, size = "m" }: { value: number; size?: "s" | "m" | "l" }) {
   return (
     <span className={`dx-score dx-score--${size}`}>
-      <span className="dx-sr">Rated </span>
-      <span className="dx-score__n">{formatRating(value)}</span>
-      <span className="dx-score__of">/10</span>
+      <span className="dx-sr">Rated {formatRating(value)} out of 10</span>
+      <span className="dx-score__n" aria-hidden="true">
+        {formatRating(value)}
+      </span>
+      <span className="dx-score__of" aria-hidden="true">
+        /10
+      </span>
     </span>
   );
 }
