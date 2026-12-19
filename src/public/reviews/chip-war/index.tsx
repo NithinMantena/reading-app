@@ -3,18 +3,23 @@
 // cleanroom-white body for reading, and a wafer → die → transistor scale to close.
 // Palette: graphite, silicon silver, EUV violet and teal thin-film, copper and gold traces.
 // No review words live here: headline, text and key ideas come from the payload via ../parts.
-import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { Cover } from "../../components/Cover";
 import { OwnerLink } from "../../components/OwnerLink";
 import { Reveal } from "../../components/Reveal";
 import { byline, formatDate } from "../../lib/books";
 import { prefersReducedMotion } from "../../lib/motion";
+import { sceneRequest, type SceneRequest } from "../../scene3d/gate";
 import type { LeadFlourishProps, ReviewDesignProps } from "../index";
 import { ReviewCrumb, ReviewEssay, ReviewLinks, ReviewStatus } from "../parts";
 import { DieDrawing, DieShot, TraceStrip, TransistorDrawing, Wafer, WaferDrawing } from "./art";
 import "./chip-war.css";
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+// The 3D scene and its library are fetched only when the page shows the scene (see scene3d/gate.ts).
+const SceneBand = lazy(() => import("../../scene3d/SceneBand"));
+const loadFab = () => import("../../scene3d/fab").then((m) => m.default);
 
 /**
  * Feeds the page's scroll-linked pieces. One passive listener, one frame per scroll, all reads
@@ -139,51 +144,97 @@ function ScaleBand() {
   );
 }
 
+/**
+ * The hero with the scene: a chip factory at work across the top of the page, the book's cover
+ * standing in front of it, and the title beneath. The scene is a backdrop only.
+ */
+function StageHero({ book, scene, authors, reading, finished }: { book: ReviewDesignProps["book"]; scene: SceneRequest; authors: string | null; reading: boolean; finished: string | null }) {
+  return (
+    <header className="cw-stage">
+      <div className="cw-stage__band">
+        <Suspense fallback={null}>
+          <SceneBand load={loadFab} seek={scene.seek} />
+        </Suspense>
+        <div className="cw-stage__shade" aria-hidden="true" />
+        <div className="nn-wrap cw-stage__crumbs">
+          <ReviewCrumb book={book} />
+          <OwnerLink target={{ kind: "books", slug: book.slug }} />
+        </div>
+        <span className="cw-stage__cover">
+          <Cover key={book.slug} book={book} size="L" eager hero tilt={false} decorative />
+        </span>
+      </div>
+      <div className="nn-wrap cw-stage__text">
+        <p className="cw-mono cw-kicker">
+          <span className="cw-kicker__die" aria-hidden="true" />A review of
+        </p>
+        <h1 id="nn-review-book" className="cw-title">
+          {book.title}
+        </h1>
+        {book.subtitle && <p className="cw-subtitle">{book.subtitle}</p>}
+        <div className="cw-stage__by">
+          {authors && <p className="cw-author">by {authors}</p>}
+          <p className="cw-mono cw-chip">
+            {reading && <span className="cw-chip__dot" aria-hidden="true" />}
+            {reading ? "Reading now" : finished ? `Finished ${finished}` : "Finished"}
+          </p>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export default function ChipWarReview({ book }: ReviewDesignProps) {
   const ref = useRef<HTMLElement>(null);
   useScrollVars(ref);
   const authors = byline(book.authors);
   const reading = book.status === "reading";
   const finished = formatDate(book.finished_on) ?? (book.finished_year ? String(book.finished_year) : null);
+  // Read once, so the page does not change shape under the reader.
+  const [scene] = useState(() => sceneRequest());
   return (
     <article ref={ref} className="nn-review cw" data-design="chip-war" aria-labelledby="nn-review-book">
-      <header className="cw-hero">
-        <DieShot />
-        <div className="cw-hero__glow" aria-hidden="true" />
-        <div className="nn-wrap cw-hero__in">
-          <div className="cw-hero__crumbs">
-            <ReviewCrumb book={book} />
-            <OwnerLink target={{ kind: "books", slug: book.slug }} />
-          </div>
-          <div className="cw-hero__text">
-            <p className="cw-mono cw-kicker">
-              <span className="cw-kicker__die" aria-hidden="true" />A review of
-            </p>
-            <h1 id="nn-review-book" className="cw-title">
-              {book.title}
-            </h1>
-            {book.subtitle && <p className="cw-subtitle">{book.subtitle}</p>}
-            <div className="cw-hero__meta">
-              <span className="cw-hero__cover">
-                <Cover key={book.slug} book={book} size="M" eager hero tilt={false} />
-              </span>
-              <div className="cw-hero__by">
-                {authors && <p className="cw-author">by {authors}</p>}
-                <p className="cw-mono cw-chip">
-                  {reading && <span className="cw-chip__dot" aria-hidden="true" />}
-                  {reading ? "Reading now" : finished ? `Finished ${finished}` : "Finished"}
-                </p>
+      {scene ? (
+        <StageHero book={book} scene={scene} authors={authors} reading={reading} finished={finished} />
+      ) : (
+        <header className="cw-hero">
+          <DieShot />
+          <div className="cw-hero__glow" aria-hidden="true" />
+          <div className="nn-wrap cw-hero__in">
+            <div className="cw-hero__crumbs">
+              <ReviewCrumb book={book} />
+              <OwnerLink target={{ kind: "books", slug: book.slug }} />
+            </div>
+            <div className="cw-hero__text">
+              <p className="cw-mono cw-kicker">
+                <span className="cw-kicker__die" aria-hidden="true" />A review of
+              </p>
+              <h1 id="nn-review-book" className="cw-title">
+                {book.title}
+              </h1>
+              {book.subtitle && <p className="cw-subtitle">{book.subtitle}</p>}
+              <div className="cw-hero__meta">
+                <span className="cw-hero__cover">
+                  <Cover key={book.slug} book={book} size="M" eager hero tilt={false} />
+                </span>
+                <div className="cw-hero__by">
+                  {authors && <p className="cw-author">by {authors}</p>}
+                  <p className="cw-mono cw-chip">
+                    {reading && <span className="cw-chip__dot" aria-hidden="true" />}
+                    {reading ? "Reading now" : finished ? `Finished ${finished}` : "Finished"}
+                  </p>
+                </div>
               </div>
             </div>
+            <figure className="cw-hero__art">
+              <Wafer />
+              <figcaption className="cw-mono cw-caption">
+                <span>Silicon wafer, 300 mm</span>
+              </figcaption>
+            </figure>
           </div>
-          <figure className="cw-hero__art">
-            <Wafer />
-            <figcaption className="cw-mono cw-caption">
-              <span>Silicon wafer, 300 mm</span>
-            </figcaption>
-          </figure>
-        </div>
-      </header>
+        </header>
+      )}
       <TraceStrip />
       <div className="cw-body">
         <div className="nn-wrap nn-review__body">

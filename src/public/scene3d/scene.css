@@ -1,0 +1,26 @@
+/* The strip a review's 3D scene plays in (SceneBand.tsx). The canvas fades in once the scene is
+   built; until then, and when 3D is not available, the strip's own background shows. */
+.nn-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #10141c;
+}
+.nn-scene canvas {
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+.nn-scene.is-ready canvas {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-scene canvas {
+    transition: none;
+  }
+}
+@media print {
+  .nn-scene {
+    display: none;
+  }
+}
