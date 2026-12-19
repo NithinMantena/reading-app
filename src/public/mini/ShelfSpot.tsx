@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "../lib/motion";
 import { MINI_VIEW, MiniNithin, type MiniHandle } from "./MiniNithin";
 import { join } from "./presence";
-import { SHELF, shelfFrame, shelfStill, TIP, type ShelfFrame } from "./shelf";
+import { SHELF, shelfFrame, shelfStill, SLAM, TIP, type ShelfFrame } from "./shelf";
 import "./mini.css";
 
 /**
@@ -11,11 +11,17 @@ import "./mini.css";
  * every layout, including the row that scrolls sideways on a phone.
  *
  * Less going on than the home page cameo: when he first comes into view the book tips and he
- * catches it; after that he strains, sweats and glances at you, only while he is in the window.
- * He gives way to any Mini Nithin of a better rank that is on screen (see presence.ts); while he is
- * away the book stands up straight. For readers who prefer reduced motion he simply holds it.
+ * catches it; he strains, sweats and glances at you for a quarter of a minute, then slams it back
+ * into place and stands beside it, happy, from then on (for the rest of the visit: the struggle is
+ * only for the first viewing). The scene's clock runs only while he is in the window, so the slam
+ * is never missed. He gives way to any Mini Nithin of a better rank that is on screen (see
+ * presence.ts); while he is away the book stands up straight. For readers who prefer reduced
+ * motion he simply holds it.
  */
 const RESTING = shelfStill().pose;
+
+/** Whether he has put the book back during this visit. */
+let settled = false;
 
 export default function ShelfSpot() {
   const figRef = useRef<HTMLDivElement | null>(null);
@@ -31,18 +37,23 @@ export default function ShelfSpot() {
     let alive = true;
     let allowed = false;
     let inView = false;
-    /** When the current showing started (performance.now()), or null while he is away. */
-    let since: number | null = null;
+    /** How far into the scene he is, in seconds seen, or null while he is away. */
+    let clock: number | null = null;
+    let last = 0;
     let raf = 0;
     let beat = 0;
 
     const draw = (frame: ShelfFrame) => {
       mini.set(frame.pose);
-      item.style.setProperty("--held", frame.lean.toFixed(2));
+      // Once the book is back it is an ordinary book again.
+      const held = still || clock === null || clock < SLAM.end;
+      item.classList.toggle("is-held", held);
+      if (held) item.style.setProperty("--held", frame.lean.toFixed(2));
+      else item.style.removeProperty("--held");
     };
 
     const away = () => {
-      since = null;
+      clock = null;
       fig.classList.remove("is-on");
       item.classList.remove("is-held");
       item.style.removeProperty("--held");
@@ -50,11 +61,16 @@ export default function ShelfSpot() {
 
     const tick = (now: number) => {
       raf = 0;
-      if (!alive || since === null) return;
-      // Once he has caught it, every other frame is plenty.
-      const t = (now - since) / 1000;
-      if (t < TIP.loop || ++beat % 2 === 0) draw(shelfFrame(t));
+      if (!alive || clock === null) return;
+      // Only time in the window counts, and a stalled tab does not skip ahead.
+      if (last) clock += Math.min(now - last, 100) / 1000;
+      last = now;
+      const t = clock;
+      if (t >= SLAM.end) settled = true;
+      // Outside the tip and the slam, every other frame is plenty.
+      if (t < TIP.loop || (t >= SLAM.start && t < SLAM.end) || ++beat % 2 === 0) draw(shelfFrame(t));
       if (inView) raf = requestAnimationFrame(tick);
+      else last = 0;
     };
 
     const update = () => {
@@ -65,15 +81,19 @@ export default function ShelfSpot() {
         away();
         return;
       }
-      if (since === null) {
-        // He arrives as the shelf comes into view, so that the tip is seen.
+      if (clock === null) {
+        // He arrives as the shelf comes into view, so that the tip is seen. Once he has put the
+        // book back he is simply standing there.
         if (!inView) return;
-        since = performance.now();
-        item.classList.add("is-held");
+        clock = settled ? SLAM.end : 0;
+        last = 0;
         fig.classList.add("is-on");
-        draw(still ? shelfStill() : shelfFrame(0));
+        draw(still ? shelfStill() : shelfFrame(clock));
       }
-      if (!still && inView && !raf) raf = requestAnimationFrame(tick);
+      if (!still && inView && !raf) {
+        last = 0;
+        raf = requestAnimationFrame(tick);
+      }
     };
 
     const seat = join(1, (ok) => {

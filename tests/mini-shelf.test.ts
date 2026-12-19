@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { forgo, join, reserve, seatsTaken, type Seat } from "../src/public/mini/presence";
 import { handAt } from "../src/public/mini/rig";
-import { faceX, SHELF, SHELF_PERIOD, shelfFrame, shelfStill, TIP, type ShelfFrame } from "../src/public/mini/shelf";
+import { faceX, HAPPY_PERIOD, SHELF, SHELF_PERIOD, shelfFrame, shelfStill, SLAM, TIP, type ShelfFrame } from "../src/public/mini/shelf";
 import { BEATS, frameAt, frameReturn, frameStill, type Stage } from "../src/public/mini/timeline";
 
 const stage = (): Stage => ({ unit: 0.56, unitCard: 0.86, floorY: 61, spawnX: 285, trapX: 520, ruleY: 158, landX: 840, landY: 1131, aimSide: -1, aimDrop: 44, fallFrom: null });
@@ -30,8 +30,10 @@ function offFace(f: ShelfFrame, [x, h]: [number, number]): number {
 describe("Mini Nithin: holding up the last book", () => {
   const moments = [...Array.from({ length: 60 }, (_, i) => (i * TIP.loop) / 60), ...Array.from({ length: 140 }, (_, i) => TIP.loop + (i * 2 * SHELF_PERIOD) / 140)];
 
+  const after = [...Array.from({ length: 120 }, (_, i) => SLAM.start + (i * (SLAM.end - SLAM.start)) / 120), ...Array.from({ length: 60 }, (_, i) => SLAM.end + (i * 2 * HAPPY_PERIOD) / 60)];
+
   it("never draws a broken number", () => {
-    for (const t of moments) {
+    for (const t of [...moments, ...after]) {
       const f = shelfFrame(t);
       expect(Number.isFinite(f.lean)).toBe(true);
       for (const v of Object.values(f.pose)) expect(Number.isFinite(v), `at ${t}`).toBe(true);
@@ -58,8 +60,35 @@ describe("Mini Nithin: holding up the last book", () => {
     expect(shelfStill().lean).toBe(SHELF.lean);
   });
 
+  it("struggles for a good while, then slams the book back and stays happy", () => {
+    expect(SLAM.start).toBeGreaterThan(12);
+    // No jump where the struggle hands over to the slam, or the slam to standing happy.
+    for (const t of [SLAM.start, SLAM.home, SLAM.end]) {
+      const a = shelfFrame(t - 1e-4);
+      const b = shelfFrame(t + 1e-4);
+      expect(Math.abs(a.lean - b.lean), `lean at ${t}`).toBeLessThan(0.1);
+      for (const key of ["bodyX", "bodyY", "lean", "lhx", "lhy", "rhx", "rhy"] as const) expect(Math.abs(a.pose[key] - b.pose[key]), `${key} at ${t}`).toBeLessThan(0.5);
+    }
+    // The book only ever goes one way during the shove, and never past upright.
+    let was = Infinity;
+    for (let t = SLAM.shove; t <= SLAM.home; t += 0.01) {
+      const { lean } = shelfFrame(t);
+      expect(lean).toBeLessThanOrEqual(was);
+      expect(lean).toBeGreaterThanOrEqual(0);
+      was = lean;
+    }
+    for (const t of after.filter((t) => t >= SLAM.home)) expect(shelfFrame(t).lean).toBeLessThan(1.5);
+    for (const t of after.filter((t) => t >= SLAM.end)) {
+      const f = shelfFrame(t);
+      expect(f.lean).toBe(0);
+      expect(f.pose.sweat).toBe(0);
+      expect(f.pose.squeeze).toBe(0);
+      expect(f.pose.mouth).toBeLessThanOrEqual(1);
+    }
+  });
+
   it("stands clear of the book, inside the room kept for him", () => {
-    for (const f of [...moments.map(shelfFrame), shelfStill()]) {
+    for (const f of [...[...moments, ...after].map(shelfFrame), shelfStill()]) {
       // His feet are on the shelf, to the right of where the book's foot was.
       expect(f.pose.lfy).toBeCloseTo(-2.6);
       expect(f.pose.rfy).toBeCloseTo(-2.6);
