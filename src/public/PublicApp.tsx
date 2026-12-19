@@ -3,18 +3,18 @@ import { Component, type ReactNode } from "react";
 import { Route, Routes } from "react-router-dom";
 import { clearCachedSite } from "./api";
 import { LoadError, PageSkeleton } from "./components/Bits";
-import { DxLayout } from "./dispatch/DxLayout";
-import DxHome from "./dispatch/DxHome";
-import Ask from "./dispatch/DxAsk";
-import BookPage from "./dispatch/DxBook";
-import { JournalEntryPage, JournalList } from "./dispatch/DxJournal";
-import NotFound from "./dispatch/DxNotFound";
+import { Layout } from "./components/Layout";
+import Ask from "./pages/Ask";
+import BookPage from "./pages/Book";
+import Home from "./pages/Home";
+import { JournalEntryPage, JournalList } from "./pages/Journal";
+import NotFound from "./pages/NotFound";
 import PreviewPage from "./pages/Preview";
-import ReviewPage from "./dispatch/DxReview";
-import Reviews from "./dispatch/DxReviews";
-import Shelf from "./dispatch/DxShelf";
-import UpNextList from "./dispatch/DxUpNextList";
-import UpNextPage from "./dispatch/DxUpNextPage";
+import ReviewPage from "./pages/Review";
+import Reviews from "./pages/Reviews";
+import Shelf from "./pages/Shelf";
+import UpNextList from "./pages/UpNextList";
+import UpNextPage from "./pages/UpNextPage";
 import { SiteProvider, useSiteState } from "./site";
 import type { PublicSite } from "./types";
 import "./styles/base.css";
@@ -25,7 +25,6 @@ import "./styles/motion.css";
 import "./styles/review.css";
 import "./styles/guide.css";
 import "./styles/bands.css";
-import "./dispatch/dispatch.css";
 
 type Skeleton = "home" | "shelf" | "book" | "text";
 
@@ -39,9 +38,9 @@ function Page({ skeleton, render }: { skeleton: Skeleton; render: (site: PublicS
 
 function PublicRoutes() {
   return (
-    <DxLayout>
+    <Layout>
       <Routes>
-        <Route index element={<Page skeleton="home" render={(site) => <DxHome site={site} />} />} />
+        <Route index element={<Page skeleton="home" render={(site) => <Home site={site} />} />} />
         <Route path="books" element={<Page skeleton="shelf" render={(site) => <Shelf site={site} />} />} />
         <Route path="books/:slug" element={<Page skeleton="book" render={(site) => <BookPage site={site} />} />} />
         <Route path="reviews" element={<Page skeleton="shelf" render={(site) => <Reviews site={site} />} />} />
@@ -54,7 +53,7 @@ function PublicRoutes() {
         <Route path="preview/:kind/:slug" element={<Page skeleton="book" render={(site) => <PreviewPage site={site} />} />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-    </DxLayout>
+    </Layout>
   );
 }
 
