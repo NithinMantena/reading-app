@@ -246,7 +246,10 @@ describe("the home page's lead story", () => {
     const lead = html.slice(html.indexOf('class="nn-lead'), html.indexOf("</section>", html.indexOf('class="nn-lead')));
     expect(lead).toContain("Chip War");
     expect(lead).toContain("Reading now · review to come");
-    expect(lead).toContain(LABEL_HTML);
+    // Calm design: the lead shows no review text at all for a placeholder, so it needs no label;
+    // its button still says what it is.
+    expect(lead).not.toContain(LABEL_HTML);
+    expect(lead).toContain("See the review page");
     expect(lead).toContain('href="/books/chip-war/review"');
     expect(lead).toMatch(/<span class="nn-lead__flourish" aria-hidden="true"><span class="cw-lead"/);
     expect(lead).not.toContain("out of 10");

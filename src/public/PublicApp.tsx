@@ -25,6 +25,7 @@ import "./styles/motion.css";
 import "./styles/review.css";
 import "./styles/guide.css";
 import "./styles/bands.css";
+import "./styles/calm.css";
 
 type Skeleton = "home" | "shelf" | "book" | "text";
 

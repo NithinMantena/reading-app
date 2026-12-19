@@ -97,14 +97,14 @@ export function FeatureCard({ book, large = false, arrival = false, lean = 0, wo
           )}
         </span>
         <span className="nn-feature__text">
-          <span className="nn-feature__flags">
-            <TierFlag book={book} />
-            {finished && <span className="nn-feature__when">Finished {finished}</span>}
-          </span>
+          {finished && (
+            <span className="nn-feature__flags">
+              <span className="nn-feature__when">Finished {finished}</span>
+            </span>
+          )}
           <span className="nn-feature__title">{book.title}</span>
           {authors && <span className="nn-feature__author">{authors}</span>}
           {reviewed && book.review_headline && <span className="nn-feature__headline">{book.review_headline}</span>}
-          {large && !reviewed && <AboutBlurb text={book.description} max={200} />}
           <span className="nn-feature__foot">
             {book.rating !== null && <RatingPips value={book.rating} />}
             <span className="nn-feature__go">

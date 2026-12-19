@@ -219,28 +219,15 @@ describe("reviews are easy to find", () => {
     expect(year).toBeGreaterThan(reviews);
     expect(allTime).toBeGreaterThan(year);
     expect(band).toBeGreaterThan(allTime);
-    // Each of the three sits in its own full-bleed band of colour, and the all-time favourites
-    // each wear a colour world of their own; the decoration is hidden from assistive tech.
+    // Calm design: each of the three sits in a box of one soft colour inside the page column, with
+    // no full-bleed ground or pattern, and the favourites are plain cards (no colour worlds).
     for (const tone of ["reviews", "year"]) expect(html).toMatch(new RegExp(`class="nn-tint nn-tint--${tone}" aria-labelledby="[^"]+" style="--t-h:\\d+;--t-s:[\\d.]+%;--t-l:[\\d.]+%"`));
     expect(html).toMatch(/class="nn-tint nn-tint--alltime nn-deep" aria-labelledby="nn-alltime" style="--t-h:\d+;/);
-    expect(html).toContain('<span class="nn-tint__bg" aria-hidden="true"></span>');
+    expect(html).toContain('<div class="nn-box nn-tint__in">');
+    expect(html).not.toContain("nn-tint__bg");
     const favourites = html.slice(allTime, band);
-    expect(favourites).toMatch(/nn-feature--world nn-world--m\d[^>]*style="[^"]*--w-h:/);
-    expect(html.slice(year, allTime)).not.toContain("nn-feature--world");
-    // The best of them is the one feature panel, with a second ground of its own; rank is shown
-    // by size and colour, so the panel adds no words the other cards do not have.
-    expect(favourites.match(/nn-feature--panel/g)?.length).toBe(1);
-    expect(favourites).toMatch(/<li class="[^"]*nn-feature--large[^"]*nn-feature--panel nn-deep[^"]*" style="[^"]*--w2-h:\d+;--w2-l:[\d.]+%/);
-    // No card on the band is tinted in the sage band's greens or the band's own blue, and
-    // neighbours differ clearly.
-    const hues = [...favourites.matchAll(/nn-feature--world[^>]*style="[^"]*--w-h:(\d+)/g)].map((m) => Number(m[1]));
-    expect(hues.length).toBeGreaterThan(1);
-    const apart = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
-    hues.forEach((h, i) => {
-      expect(apart(h, 100)).toBeGreaterThanOrEqual(58);
-      expect(apart(h, 222)).toBeGreaterThanOrEqual(30);
-      if (i > 0) expect(apart(h, hues[i - 1])).toBeGreaterThanOrEqual(32);
-    });
+    expect(favourites).not.toContain("nn-feature--world");
+    expect(favourites).not.toContain("nn-feature--panel");
     expect(html).toMatch(/class="nn-lead nn-deep" aria-labelledby="nn-lead-title" style="[^"]*--w-h:/);
   });
 

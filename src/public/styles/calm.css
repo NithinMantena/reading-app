@@ -1,0 +1,97 @@
+/* ---------- Calm ----------
+   One page ground for everything, like a printed page: the full-bleed bands and their patterns
+   are gone, and each part of the home page sits in a rounded box of one soft, flat colour inside
+   the page column. Loaded last, so it quietly overrides bands.css and editorial.css. */
+
+.nn-box,
+.nn-lead__story {
+  --box-pad: clamp(18px, 4vw, 52px);
+  border-radius: clamp(20px, 3vw, 28px);
+  padding: var(--box-pad);
+}
+/* The sideways strips run to the box's edges rather than the page's. */
+.nn-box .nn-strip {
+  margin-inline: calc(var(--box-pad) * -1);
+  padding-inline: var(--box-pad);
+}
+
+/* ----- The lead: a box tinted from the book's cover, with only the essentials in it ----- */
+
+.nn-lead {
+  overflow: visible;
+  padding-bottom: 0;
+  background: none;
+  border-radius: 0;
+}
+.nn-lead__ground,
+.nn-lead__wash,
+.nn-lead__sweep,
+.nn-lead__flourish {
+  display: none;
+}
+.nn-lead__story {
+  margin-top: clamp(18px, 2.6vw, 30px);
+  /* The cover's colour, softened: a pale ground rather than a saturated one. */
+  background: hsl(var(--w-h) calc(var(--w-s) * 0.75) 93%);
+}
+.nn-lead__text {
+  gap: 10px;
+}
+.nn-lead__row {
+  margin-top: 10px;
+}
+
+/* ----- Sections: boxes of one soft colour on the page ground ----- */
+
+.nn-tint,
+.nn-tint--reviews {
+  padding-block: 0;
+  margin-top: clamp(28px, 4vw, 48px);
+}
+.nn-tint .nn-tint__in {
+  background: hsl(var(--t-h) calc(var(--t-s) * 0.8) 94%);
+}
+/* No stack of loose sheets behind the leading review: one clean card. */
+.nn-tint--reviews .nn-revcard--large::before,
+.nn-tint--reviews .nn-revcard--large::after {
+  display: none;
+}
+.nn-tint--reviews .nn-revcard--large .nn-revcard__link {
+  box-shadow: var(--shadow-card);
+}
+.nn-tint .nn-head .nn-h2 {
+  font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.4rem);
+}
+
+/* Cards sit straight, with a plain white ground and a quiet shadow. */
+.nn-feature .nn-feature__link,
+.nn-feature:not(.nn-feature--large) .nn-feature__link {
+  transform: none;
+}
+
+/* Reading now and up next: a white box with a hairline edge. */
+.nn-band,
+.nn-band--quiet {
+  margin-top: clamp(28px, 4vw, 48px);
+  background: none;
+  border: 0;
+}
+.nn-band__in.nn-box {
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+/* Everything below keeps the page ground; the spacing is a little tighter now that boxes carry the rhythm. */
+.nn-tint + .nn-band--quiet,
+.nn-tint--reviews + .nn-band--quiet {
+  margin-top: clamp(28px, 4vw, 48px);
+}
+
+/* Four favourites: an even two-by-two of equal cards, not one big card and three small. */
+@media (min-width: 760px) {
+  .nn-features.nn-features--4:not(.nn-features--panel) .nn-feature,
+  .nn-features.nn-features--4:not(.nn-features--panel) .nn-feature:nth-child(4) {
+    grid-column: span 6;
+    grid-row: auto;
+  }
+}
