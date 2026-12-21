@@ -70,7 +70,8 @@ export const LiveFrame = forwardRef<LiveFrameHandle, { site: PublicSite | null; 
     }, []);
 
     // Fit the chosen width into the pane: a phone is never enlarged, a desktop page is shrunk.
-    const want = WIDTH[device];
+    // A phone narrower than the usual 390px just uses its own width.
+    const want = device === "phone" && size.w > 0 && size.w < WIDTH.phone ? size.w : WIDTH[device];
     const scale = size.w > 0 ? Math.min(1, size.w / want) : 1;
     const width = want;
     const height = size.h > 0 ? size.h / scale : 700;

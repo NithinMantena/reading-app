@@ -4,7 +4,7 @@
 // own shaping), and the public site catches up within a few minutes.
 //
 // Reviews stay his own words: this page only links to the review editor and never writes text.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { HOME_SECTION_IDS, type HomeSectionId } from "@shared/publicTypes";
 import { api, isConflict } from "../lib/api";
@@ -104,6 +104,8 @@ export function SiteEditor() {
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   // On a phone the preview is always phone-sized (the size buttons are hidden there).
   const narrow = useNarrow();
+  const topBar = useRef<HTMLDivElement>(null);
+  const pane = useRef<HTMLDivElement>(null);
 
   // Changes not yet back from the server, laid over the desk's data so the preview moves at once.
   const [bookEdits, setBookEdits] = useState<Record<string, Partial<Book>>>({});
@@ -114,6 +116,33 @@ export function SiteEditor() {
   const prof = useMemo(() => (profile.data ? { ...profile.data, ...profileEdits } : null), [profile.data, profileEdits]);
   const view = useMemo(() => (books.data ? publicView(all, journal.data?.items ?? [], prof) : null), [books.data, all, journal.data, prof]);
   const site = view?.site ?? null;
+  const loaded = site !== null;
+
+  // On a phone the title bar (with Edit / Preview) stays under the desk header, and the preview
+  // fills the rest of the screen, brought into view whenever Preview is chosen.
+  useLayoutEffect(() => {
+    const bar = topBar.current;
+    const el = pane.current;
+    if (!narrow || !bar) return;
+    const fit = () => {
+      const header = (document.querySelector(".app-header") as HTMLElement | null)?.offsetHeight ?? 0;
+      bar.style.top = `${header}px`;
+      if (mode !== "preview" || !el) return;
+      el.style.height = `${Math.max(360, window.innerHeight - header - bar.offsetHeight - 8)}px`;
+    };
+    fit();
+    if (mode === "preview" && el) {
+      const header = (document.querySelector(".app-header") as HTMLElement | null)?.offsetHeight ?? 0;
+      const y = el.getBoundingClientRect().top + window.scrollY - header - bar.offsetHeight - 4;
+      if (Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: Math.max(0, y) });
+    }
+    window.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      bar.style.top = "";
+      if (el) el.style.height = "";
+    };
+  }, [narrow, mode, loaded]);
 
   const show = useCallback((path: string, anchor?: string) => {
     setMode("preview");
@@ -206,7 +235,7 @@ export function SiteEditor() {
 
   return (
     <div className={`site-editor se-mode-${mode}`}>
-      <div className="se-top">
+      <div className="se-top" ref={topBar}>
         <div>
           <h1>Edit the public site</h1>
           <p className="small muted" style={{ margin: 0 }}>Every button saves straight away. The preview changes at once; visitors see it within a few minutes.</p>
@@ -230,7 +259,7 @@ export function SiteEditor() {
           <JournalPanel entries={journal.data?.items ?? []} onShow={() => show("/journal")} />
         </div>
 
-        <div className="se-preview">
+        <div className="se-preview" ref={pane}>
           <div className="se-preview-bar">
             <div className="se-pages" role="group" aria-label="Page shown in the preview">
               {PAGES.map((p) => {

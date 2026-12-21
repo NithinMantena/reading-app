@@ -50,7 +50,8 @@ function LiveBridge() {
       } else if (msg?.type === "nn-live-scroll" && typeof msg.id === "string") {
         const go = (tries: number) => {
           const el = document.getElementById(msg.id);
-          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          // Scroll this page only: scrollIntoView would also scroll the desk around the frame.
+          if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80), behavior: "smooth" });
           else if (tries > 0) window.setTimeout(() => go(tries - 1), 120);
         };
         go(10);

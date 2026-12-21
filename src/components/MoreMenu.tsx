@@ -68,7 +68,14 @@ export function MoreMenu({ links, label = "More", children }: { links: MenuLink[
 
   return (
     <div className="more" onKeyDown={onKeyDown}
-      onBlur={(e) => { if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false); }}>
+      // Close when focus moves to something else on the page (Tab away). Safari, on iPhone and
+      // Mac, doesn't focus a link or button when it is tapped or clicked, so a tap on a link in
+      // the menu blurs with nothing to go to: closing then would hide the link before its click
+      // lands, and the tap would do nothing. Taps elsewhere are handled by the pointerdown above.
+      onBlur={(e) => {
+        const to = e.relatedTarget as Node | null;
+        if (open && to && !e.currentTarget.contains(to)) setOpen(false);
+      }}>
       <button ref={btn} type="button" className={`more-btn${active ? " active" : ""}${activeNarrow ? " active-narrow" : ""}`}
         aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
         {label} <span aria-hidden="true" className="more-caret">▾</span>

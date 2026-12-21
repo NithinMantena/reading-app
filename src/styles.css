@@ -132,7 +132,7 @@ main.content { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1rem 5rem; }
   .public-nav { padding: 0.35rem 0.75rem; }
   .public-nav .nav { flex-wrap: wrap; justify-content: flex-start; }
   dialog.jump { margin-top: 0.75rem; }
-  .jump-box { max-height: calc(100vh - 6rem); }
+  .jump-box { max-height: calc(100vh - 6rem); max-height: calc(100dvh - 6rem); }
   h1 { font-size: 1.6rem; }
 }
 
@@ -172,10 +172,13 @@ main.content { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1rem 5rem; }
 /* Forms */
 .field { display: flex; flex-direction: column; gap: 0.3rem; }
 .field > label, .label { font-size: 0.85rem; font-weight: 600; color: var(--ink-2); }
-.input, input[type="text"], input[type="url"], input[type="date"], input[type="number"], input[type="search"], select, textarea {
+.input, input:not([type]), input[type="text"], input[type="url"], input[type="date"], input[type="number"], input[type="search"], select, textarea {
   width: 100%; padding: 0.5rem 0.65rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink);
 }
 textarea { min-height: 88px; resize: vertical; }
+/* iPhone Safari zooms the page in on any box with text under 16px when it is tapped, and leaves
+   it zoomed: give boxes 16px on phones. */
+@media (max-width: 720px) { .input, input, select, textarea { font-size: 16px; } }
 input:focus, select:focus, textarea:focus { border-color: var(--accent-2); outline: 3px solid rgba(192, 122, 91, 0.25); outline-offset: 0; }
 .form-grid { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .form-grid .wide { grid-column: 1 / -1; }
@@ -238,11 +241,11 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 code.block, pre.block { display: block; background: #2a2522; color: #f3ede4; padding: 0.75rem 0.9rem; border-radius: 8px; overflow-x: auto; font-family: var(--mono); font-size: 0.82rem; white-space: pre-wrap; word-break: break-all; }
 
 /* Modal */
-dialog.modal { border: 1px solid var(--line); border-radius: 14px; padding: 0; background: var(--card); color: var(--ink); width: min(680px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); box-shadow: 0 30px 80px -30px rgba(40, 25, 10, 0.5); }
+dialog.modal { border: 1px solid var(--line); border-radius: 14px; padding: 0; background: var(--card); color: var(--ink); width: min(680px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); box-shadow: 0 30px 80px -30px rgba(40, 25, 10, 0.5); }
 dialog.modal::backdrop { background: rgba(42, 37, 34, 0.45); backdrop-filter: blur(2px); }
 .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
 .modal-head h2 { margin: 0; font-size: 1.25rem; }
-.modal-body { padding: 1.25rem; overflow-y: auto; max-height: calc(100vh - 12rem); }
+.modal-body { padding: 1.25rem; overflow-y: auto; max-height: calc(100vh - 12rem); max-height: calc(100dvh - 12rem); }
 .modal-foot { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.9rem 1.25rem; border-top: 1px solid var(--line); background: var(--paper); border-radius: 0 0 14px 14px; }
 
 /* Toasts */
@@ -434,6 +437,7 @@ details.archive summary { cursor: pointer; color: var(--ink-2); font-weight: 500
 .pub-home-list { margin: 0 0 0.75rem; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .narrow-col { max-width: 560px; display: flex; flex-direction: column; gap: 0.75rem; }
 .find-missing p { margin: 0.4rem 0; }
+@media (max-width: 720px) { .public-band { padding: 0.5rem 0.75rem; margin-bottom: 0.9rem; } .public-band .btn { display: none; } .public-band p { font-size: 0.82rem; } }
 @media (max-width: 720px) { .pub-row { flex-wrap: wrap; } .pub-row-side { width: 100%; justify-content: flex-start; padding-left: 46px; } }
 
 /* Desk home: the two halves */
@@ -609,12 +613,21 @@ a.todo-title:hover { color: var(--accent); }
 @media (max-width: 960px) {
   .se-grid { grid-template-columns: 1fr; }
   .se-switch { display: inline-flex; position: sticky; }
-  .se-top { position: sticky; top: 5.6rem; z-index: 5; background: var(--paper); padding: 0.4rem 0; margin-bottom: 0.6rem; }
+  .se-top { position: sticky; top: 5.6rem; z-index: 5; background: var(--paper); padding: 0.4rem 0; margin-bottom: 0.6rem; flex-wrap: nowrap; align-items: center; }
   .se-top .small { display: none; }
   .se-top h1 { font-size: 1.3rem; }
   .se-mode-edit .se-preview { display: none; }
   .se-mode-preview .se-controls { display: none; }
-  .se-preview { position: static; height: calc(100vh - 10.5rem); min-height: 520px; }
+  .se-preview { position: static; height: calc(100dvh - 10.5rem); min-height: 0; border-radius: 10px; }
+  .se-preview-bar { padding: 0.4rem; }
+  .se-preview-bar .se-pages { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .se-preview-bar .se-pages .btn { white-space: nowrap; }
+  .se-preview-bar > .row { display: none; }
+  .se-panel .btn.sm { min-height: 2.4rem; }
+  .se-books li, .se-order li { flex-wrap: wrap; }
+  .se-book-name, .se-order-name { flex: 1 1 7rem; }
+  .se-onoff { min-width: 4.2rem !important; }
+  .se-order-btns { margin-left: auto; }
   .se-device { display: none; }
   .se-panel-head .se-show { display: inline-flex; }
 }
