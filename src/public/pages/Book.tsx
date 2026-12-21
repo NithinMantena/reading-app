@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useParams } from "react-router-dom";
+import { BackCrumb } from "../components/BackCrumb";
 import { Arrow, NewMark, Topics } from "../components/Bits";
 import { Cover } from "../components/Cover";
 import { BookRow, TierFlag } from "../components/Editorial";
@@ -231,10 +232,7 @@ export default function BookPage({ site }: { site: PublicSite }) {
           </div>
           <div className="nn-bookhero__text">
             <p className="nn-crumb">
-              <TLink to="/books">
-                <Arrow back />
-                The shelf
-              </TLink>
+              <BackCrumb site={site} fallback={{ to: "/books", label: "The shelf" }} />
               <OwnerLink target={{ kind: "books", slug: book.slug }} />
             </p>
             <p className="nn-bookhero__flags">

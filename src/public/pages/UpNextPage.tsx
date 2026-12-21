@@ -1,4 +1,5 @@
 import { useParams } from "react-router-dom";
+import { BackCrumb } from "../components/BackCrumb";
 import { Arrow, Topics } from "../components/Bits";
 import { Cover } from "../components/Cover";
 import { OwnerLink } from "../components/OwnerLink";
@@ -49,10 +50,7 @@ export default function UpNextPage({ site }: { site: PublicSite }) {
           </div>
           <div className="nn-bookhero__text">
             <p className="nn-crumb">
-              <TLink to="/up-next">
-                <Arrow back />
-                Up next
-              </TLink>
+              <BackCrumb site={site} fallback={{ to: "/up-next", label: "Up next" }} />
               <OwnerLink target={{ kind: "up-next", slug: book.slug }} />
             </p>
             <p className="nn-ondeck">

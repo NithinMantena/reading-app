@@ -237,7 +237,7 @@ export function attachTilt(root: HTMLElement): () => void {
 interface ViewTransitionLike {
   finished: Promise<void>;
 }
-type TransitionDocument = Document & { startViewTransition?: (update: () => void) => ViewTransitionLike };
+type TransitionDocument = Document & { startViewTransition?: (update: () => void | Promise<void>) => ViewTransitionLike };
 
 const COVER_NAME = "nn-cover";
 
@@ -307,6 +307,58 @@ export function transitionTo(update: () => void, source?: HTMLElement | null): v
     clearNames();
   };
   transition.finished.then(done, done);
+}
+
+/** Resolves the view transition of a back step once the earlier page is on screen (see pageArrived). */
+let pendingBack: (() => void) | null = null;
+
+/**
+ * Steps back through history (the book page's back arrow) inside a quiet crossfade. Unlike
+ * transitionTo the page is not sent to the top: Layout puts the reader back where they were, then
+ * calls pageArrived, which lets the crossfade finish on the restored spot.
+ */
+export function transitionBack(go: () => void): void {
+  if (!canViewTransition()) {
+    go();
+    return;
+  }
+  const doc = document as TransitionDocument;
+  const root = document.documentElement;
+  clearNames();
+  root.classList.add("nn-vt");
+  let transition: ViewTransitionLike;
+  try {
+    transition = doc.startViewTransition!(
+      () =>
+        new Promise<void>((resolve) => {
+          const finish = () => {
+            if (pendingBack !== finish) return;
+            pendingBack = null;
+            document.querySelectorAll<HTMLElement>(".nn-page").forEach((el) => el.setAttribute("data-entered", ""));
+            resolve();
+          };
+          pendingBack = finish;
+          go();
+          // The history step normally lands within a frame or two; never hold the page frozen.
+          window.setTimeout(finish, 700);
+        }),
+    );
+  } catch {
+    root.classList.remove("nn-vt");
+    pendingBack = null;
+    go();
+    return;
+  }
+  const done = () => {
+    root.classList.remove("nn-vt");
+    clearNames();
+  };
+  transition.finished.then(done, done);
+}
+
+/** Called by Layout after each page change, once the page is in place and scrolled. */
+export function pageArrived(): void {
+  pendingBack?.();
 }
 
 /* ---------- Visits ---------- */
