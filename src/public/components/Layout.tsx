@@ -76,6 +76,15 @@ export function Layout({ children }: { children: ReactNode }) {
   const navType = useNavigationType();
   // The page on screen, so scrolling is credited to it and the next page knows where it came from.
   const current = useRef<{ key: string; path: string } | null>(null);
+  const previous = useRef<{ key: string; path: string } | null>(null);
+  // Noted while rendering, not in an effect: the new page (and its back arrow) renders before
+  // Layout's effects run, and the arrow needs to know where it came from on that first render.
+  if (current.current?.key !== location.key) {
+    const here = { key: location.key, path: location.pathname + location.search };
+    notePageChange(navType, here.key, current.current);
+    previous.current = current.current;
+    current.current = here;
+  }
   const rootRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const first = useRef(true);
@@ -121,10 +130,8 @@ export function Layout({ children }: { children: ReactNode }) {
 
   // New pages start at the top; back and forward (and a reload) return to where the page was left.
   useLayoutEffect(() => {
-    const here = { key: location.key, path: location.pathname + location.search };
-    const prev = current.current;
-    current.current = here;
-    notePageChange(navType, here.key, prev);
+    const here = { key: location.key };
+    const prev = previous.current;
     const isFirst = first.current;
     first.current = false;
     // A filter change on the same page (the shelf's search params) keeps the reader where they are.
