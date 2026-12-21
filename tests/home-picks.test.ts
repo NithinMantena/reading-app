@@ -43,7 +43,7 @@ describe("stored settings", () => {
 describe("public payload", () => {
   it("is automatic by default", () => {
     const site = shape(all);
-    expect(site.home).toEqual({ lead_slug: null, review_slug: null });
+    expect(site.home).toMatchObject({ lead_slug: null, review_slug: null });
     expect(pickLead(site, NOW.getTime())).toMatchObject({ reason: "best", year: 2026, book: { title: "The Snowball" } });
     const { books, chosen } = homeReviews(site);
     expect(books.map((b) => b.title)).toEqual(["Sapiens", "Range"]);

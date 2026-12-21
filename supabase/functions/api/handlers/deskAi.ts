@@ -5,6 +5,7 @@ import { ApiError } from "../../_shared/http.ts";
 import { localDay, parseAsk, runAsk } from "../../_shared/ask.ts";
 import { profileSettings, slugify } from "../../_shared/publicSite.ts";
 import { isUuid } from "../../_shared/validate.ts";
+import { HOME_SECTION_IDS } from "../../_shared/publicTypes.ts";
 
 interface Row {
   id: string; title: string; authors: string[] | null; library_status: string; rating: number | null;
@@ -90,7 +91,7 @@ export const usage: Handler = async (ctx) => {
   };
 };
 
-/** PATCH /v1/public-profile: name, tagline, ai_public_enabled, ai_daily_cap_usd (max 5), home_lead_book_id, home_review_book_id (a book id or null for automatic). */
+/** PATCH /v1/public-profile: name, tagline, ai_public_enabled, ai_daily_cap_usd (max 5), home_lead_book_id, home_review_book_id (a book id or null for automatic), home_sections (the home page's sections in order, each { id, shown }). */
 export const patchProfile: Handler = async (ctx, _p, body) => {
   const { profile } = await settingsFor(ctx);
   const next = { ...profile };
@@ -106,6 +107,13 @@ export const patchProfile: Handler = async (ctx, _p, body) => {
     if (found.error) throw new ApiError(500, "database_error", found.error.message);
     if (!found.data) throw new ApiError(422, "validation_failed", `${key} names a book that is not in your library`);
     next[key] = body[key] as string;
+  }
+  if (body.home_sections !== undefined) {
+    const list = body.home_sections;
+    const ok = Array.isArray(list) && list.length <= HOME_SECTION_IDS.length * 2 &&
+      list.every((x) => x && typeof x === "object" && (HOME_SECTION_IDS as readonly string[]).includes((x as { id?: unknown }).id as string) && typeof (x as { shown?: unknown }).shown === "boolean");
+    if (!ok) throw new ApiError(422, "validation_failed", `home_sections must be a list of { id, shown } with id one of ${HOME_SECTION_IDS.join(", ")}`);
+    next.home_sections = list as typeof next.home_sections;
   }
   if (body.ai_daily_cap_usd !== undefined) {
     const cap = Number(body.ai_daily_cap_usd);

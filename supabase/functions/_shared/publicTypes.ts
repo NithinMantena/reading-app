@@ -70,12 +70,21 @@ export interface PublicStats {
   first_year: number | null;
 }
 
+/**
+ * The home page's parts below the lead, in the order he set them in the desk. The lead (masthead
+ * and featured book) always comes first and isn't one of these.
+ */
+export const HOME_SECTION_IDS = ["reviews", "year", "alltime", "nightstand", "recent", "journal", "stats", "ask"] as const;
+export type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
+
 /** His picks for the top of the home page; null (or absent, from older payloads) means automatic. */
 export interface PublicHome {
   /** The featured book at the top of the page: a slug in `finished` or `reading_now`. */
   lead_slug: string | null;
   /** The review in the review spotlight: a slug of a book with a written, published review. */
   review_slug: string | null;
+  /** The sections he shows, in his order. Absent (older payloads) means every section, in the default order. */
+  sections?: HomeSectionId[];
 }
 
 export interface PublicSite {

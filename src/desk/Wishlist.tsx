@@ -287,7 +287,7 @@ export function Wishlist() {
       <div className="page-head">
         <div>
           <h1>Wishlist</h1>
-          <p>Books you want to read, in reading order. The first {PUBLIC_COUNT} that aren't hidden appear as “The next ten” on <a href={publicHome} target="_blank" rel="noreferrer">your public site ↗</a>. See everything visitors see under <Link to="/desk/public/shows">Public site → What shows</Link>.</p>
+          <p>Books you want to read, in reading order. The first {PUBLIC_COUNT} that aren't hidden appear as “The next ten” on <a href={publicHome} target="_blank" rel="noreferrer">your public site ↗</a>. You can also reorder the next ten, with a live preview, in <Link to="/desk/public">Public site → Edit site</Link>.</p>
         </div>
         <div className="row">
           <button type="button" className="btn primary" onClick={openAdd}>+ Add a book</button>

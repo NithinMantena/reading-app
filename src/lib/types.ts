@@ -1,3 +1,4 @@
+import type { HomeSectionId } from "@shared/publicTypes";
 export type LibraryStatus = "want_to_read" | "reading" | "finished" | "stopped" | "unknown";
 export type SessionStatus = "reading" | "finished" | "stopped" | "unknown";
 export type QueueStatus = "candidate" | "saved" | "reading" | "finished" | "archived";
@@ -269,6 +270,8 @@ export interface PublicProfileSettings {
   home_lead_book_id?: string | null;
   /** The public home page's review spotlight; null for automatic (the latest review). */
   home_review_book_id?: string | null;
+  /** The public home page's sections below the lead, in order, each shown or hidden. */
+  home_sections?: { id: HomeSectionId; shown: boolean }[];
 }
 
 export interface DeskAskAnswer {

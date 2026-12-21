@@ -2,7 +2,7 @@
 // field is copied explicitly from an allowlist, so private columns (notes, who recommended a
 // book, why it was added, owner ids, import details, archived or hidden rows, draft reviews)
 // can never reach the public API by accident. Pure functions, unit tested.
-import { publicRating, type PublicBook, type PublicHome, type PublicJournalEntry, type PublicProfile, type PublicSite, type PublicUpNext } from "./publicTypes.ts";
+import { HOME_SECTION_IDS, publicRating, type HomeSectionId, type PublicBook, type PublicHome, type PublicJournalEntry, type PublicProfile, type PublicSite, type PublicUpNext } from "./publicTypes.ts";
 
 export const UP_NEXT_LIMIT = 10;
 
@@ -56,6 +56,33 @@ export interface ProfileSettings {
   home_lead_book_id?: string | null;
   /** The review he chose for the home page's review spotlight; null means automatic (the latest). */
   home_review_book_id?: string | null;
+  /** The home page sections below the lead: every section once, in his order, each shown or hidden. */
+  home_sections?: HomeSectionSetting[];
+}
+
+export interface HomeSectionSetting {
+  id: HomeSectionId;
+  shown: boolean;
+}
+
+export const DEFAULT_HOME_SECTIONS: HomeSectionSetting[] = HOME_SECTION_IDS.map((id) => ({ id, shown: true }));
+
+/**
+ * A stored section list made whole: known ids only, each once, in the stored order, with any
+ * section missing from it (one added later, say) added at the end, shown.
+ */
+export function homeSections(raw: unknown): HomeSectionSetting[] {
+  const known = new Set<string>(HOME_SECTION_IDS);
+  const seen = new Set<string>();
+  const out: HomeSectionSetting[] = [];
+  for (const item of Array.isArray(raw) ? raw : []) {
+    const id = item && typeof item === "object" ? (item as { id?: unknown }).id : undefined;
+    if (typeof id !== "string" || !known.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id: id as HomeSectionId, shown: (item as { shown?: unknown }).shown !== false });
+  }
+  for (const id of HOME_SECTION_IDS) if (!seen.has(id)) out.push({ id, shown: true });
+  return out;
 }
 
 export const DEFAULT_PROFILE: Required<ProfileSettings> = {
@@ -65,6 +92,7 @@ export const DEFAULT_PROFILE: Required<ProfileSettings> = {
   ai_public_enabled: true,
   home_lead_book_id: null,
   home_review_book_id: null,
+  home_sections: DEFAULT_HOME_SECTIONS,
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -81,6 +109,7 @@ export function profileSettings(raw: unknown): Required<ProfileSettings> {
     ai_public_enabled: p.ai_public_enabled !== false,
     home_lead_book_id: bookIdOrNull(p.home_lead_book_id),
     home_review_book_id: bookIdOrNull(p.home_review_book_id),
+    home_sections: homeSections(p.home_sections),
   };
 }
 
@@ -306,6 +335,7 @@ export function shapePublicSite({ books, journal, profile, aiAvailable, now = ne
   const home: PublicHome = {
     lead_slug: leadBook?.slug ?? null,
     review_slug: reviewBook && (reviewBook.review || reviewBook.review_headline) && !reviewBook.review_placeholder ? reviewBook.slug : null,
+    sections: settings.home_sections.filter((x) => x.shown).map((x) => x.id),
   };
 
   return {

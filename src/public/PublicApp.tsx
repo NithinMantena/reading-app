@@ -1,6 +1,7 @@
 // The public face of Nithin's Nightstand: no sign-in, no supabase-js, one payload shared by every page.
-import { Component, type ReactNode } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Component, useEffect, type ReactNode } from "react";
+import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { isLivePreview, liveMessage, safeLivePath, tellDesk } from "./live";
 import { clearCachedSite } from "./api";
 import { LoadError, PageSkeleton } from "./components/Bits";
 import { Layout } from "./components/Layout";
@@ -36,9 +37,36 @@ function Page({ skeleton, render }: { skeleton: Skeleton; render: (site: PublicS
   return <PageSkeleton variant={skeleton} />;
 }
 
+/** In the desk's live preview: go where the desk asks, and tell it which page is showing. */
+function LiveBridge() {
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const msg = liveMessage(e);
+      if (msg?.type === "nn-live-nav") {
+        const path = safeLivePath(msg.path);
+        if (path) navigate(path);
+      } else if (msg?.type === "nn-live-scroll" && typeof msg.id === "string") {
+        const go = (tries: number) => {
+          const el = document.getElementById(msg.id);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          else if (tries > 0) window.setTimeout(() => go(tries - 1), 120);
+        };
+        go(10);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [navigate]);
+  useEffect(() => tellDesk({ type: "nn-live-at", path: pathname + search }), [pathname, search]);
+  return null;
+}
+
 function PublicRoutes() {
   return (
     <Layout>
+      {isLivePreview && <LiveBridge />}
       <Routes>
         <Route index element={<Page skeleton="home" render={(site) => <Home site={site} />} />} />
         <Route path="books" element={<Page skeleton="shelf" render={(site) => <Shelf site={site} />} />} />

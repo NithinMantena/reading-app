@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { cachedSite, fetchSite, lastVisit } from "./api";
 import { visitSince } from "./lib/motion";
+import { isLivePreview, liveMessage, tellDesk } from "./live";
 import type { PublicSite } from "./types";
 
 export type SiteStatus = "loading" | "ready" | "error";
@@ -21,16 +22,31 @@ export interface SiteState {
 const SiteContext = createContext<SiteState | null>(null);
 
 export function SiteProvider({ children, initial }: { children: ReactNode; initial?: PublicSite | null }) {
-  const [site, setSite] = useState<PublicSite | null>(() => initial ?? cachedSite());
+  // The desk's live preview draws only what the desk sends it, never a stored copy.
+  const [site, setSite] = useState<PublicSite | null>(() => initial ?? (isLivePreview ? null : cachedSite()));
   const [status, setStatus] = useState<SiteStatus>(() => (site ? "ready" : "loading"));
   const [refreshing, setRefreshing] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [since] = useState<string | null>(() => (typeof window === "undefined" ? null : visitSince(lastVisit)));
+  const [since] = useState<string | null>(() => (typeof window === "undefined" || isLivePreview ? null : visitSince(lastVisit)));
   const [now] = useState(() => Date.now());
   const hasSite = useRef(site !== null);
 
   useEffect(() => {
-    if (initial) return;
+    if (initial || !isLivePreview) return;
+    const onMessage = (e: MessageEvent) => {
+      const msg = liveMessage(e);
+      if (msg?.type !== "nn-live-site" || !msg.site) return;
+      hasSite.current = true;
+      setSite(msg.site);
+      setStatus("ready");
+    };
+    window.addEventListener("message", onMessage);
+    tellDesk({ type: "nn-live-ready" });
+    return () => window.removeEventListener("message", onMessage);
+  }, [initial]);
+
+  useEffect(() => {
+    if (initial || isLivePreview) return;
     const ctrl = new AbortController();
     setRefreshing(true);
     if (!hasSite.current) setStatus("loading");

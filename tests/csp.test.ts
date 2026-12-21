@@ -8,6 +8,8 @@ describe("content security policy", () => {
     expect(csp).toContain("script-src 'self';");
     expect(csp).toContain("connect-src 'self' https://abc.supabase.co wss://abc.supabase.co https://openlibrary.org https://covers.openlibrary.org");
     expect(csp).not.toMatch(/script-src[^;]*unsafe/);
+    // Only this site may be framed (the desk's live preview of the public site).
+    expect(csp).toContain("frame-src 'self'");
   });
 
   it("still builds a policy without a backend address", () => {

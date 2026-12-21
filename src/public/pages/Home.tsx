@@ -1,4 +1,4 @@
-import { Component, useEffect, useMemo, useState, type ComponentType, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { Component, Fragment, useEffect, useMemo, useState, type ComponentType, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Arrow, NewMark, SectionHead, Topics } from "../components/Bits";
 import { Book3D } from "../components/Book3D";
@@ -16,6 +16,7 @@ import { forgo, reserve } from "../mini/presence";
 import { useReviewDesign } from "../reviews";
 import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
+import { HOME_SECTION_IDS, type HomeSectionId } from "@shared/publicTypes";
 import type { PublicBook, PublicSite, PublicUpNext } from "../types";
 
 function leadEyebrow(pick: LeadPick, arrival: boolean): string {
@@ -461,6 +462,25 @@ export default function Home({ site }: { site: PublicSite }) {
     const quiet = site.finished.filter((b) => !shown.has(b.slug));
     return { recent: quiet.slice(0, 8), rest: quiet.slice(8, 30) };
   }, [site, yearFavs, allTime, leadSlug, reviews]);
+  // The sections below the lead, in the order he set in the desk (every one, by default).
+  const order = site.home?.sections ?? HOME_SECTION_IDS;
+  const parts: Record<HomeSectionId, ReactNode> = {
+    reviews: <ReviewsBand books={reviews} chosen={reviewChosen} />,
+    year: <Features id="nn-year" tone="year" eyebrow={String(year)} title={`More favourites of ${year}`} books={yearFavs} now={now} />,
+    alltime: <Features id="nn-alltime" tone="alltime" worlds eyebrow="All time" title="Favourites of all time" books={allTime} now={now} more={{ to: "/books?rating=9", label: "Highest rated" }} />,
+    nightstand: (site.reading_now.length > 0 || site.up_next.length > 0) && (
+      <div className="nn-band nn-band--quiet" id="nn-nightstand">
+        <div className="nn-wrap nn-band__in">
+          <Nightstand books={site.reading_now} />
+          <NextTen books={site.up_next} now={now} />
+        </div>
+      </div>
+    ),
+    recent: <Recent books={recent} rest={rest} total={site.finished.length} now={now} />,
+    journal: <JournalTeaser site={site} />,
+    stats: <Stats site={site} />,
+    ask: site.ai_enabled && <AskInvite site={site} />,
+  };
   const empty = !site.finished.length && !site.reading_now.length && !site.up_next.length && !site.journal.length;
 
   return (
@@ -471,21 +491,7 @@ export default function Home({ site }: { site: PublicSite }) {
           <p className="nn-state__text">The shelves are still being set up. Books will appear here as they are finished.</p>
         </div>
       )}
-      <ReviewsBand books={reviews} chosen={reviewChosen} />
-      <Features id="nn-year" tone="year" eyebrow={String(year)} title={`More favourites of ${year}`} books={yearFavs} now={now} />
-      <Features id="nn-alltime" tone="alltime" worlds eyebrow="All time" title="Favourites of all time" books={allTime} now={now} more={{ to: "/books?rating=9", label: "Highest rated" }} />
-      {(site.reading_now.length > 0 || site.up_next.length > 0) && (
-        <div className="nn-band nn-band--quiet">
-          <div className="nn-wrap nn-band__in">
-            <Nightstand books={site.reading_now} />
-            <NextTen books={site.up_next} now={now} />
-          </div>
-        </div>
-      )}
-      <Recent books={recent} rest={rest} total={site.finished.length} now={now} />
-      <JournalTeaser site={site} />
-      <Stats site={site} />
-      {site.ai_enabled && <AskInvite site={site} />}
+      {order.map((id) => <Fragment key={id}>{parts[id]}</Fragment>)}
       <LazyMini load={loadCameo} rank={0} />
     </>
   );

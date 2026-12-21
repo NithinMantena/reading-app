@@ -123,7 +123,7 @@ export function DeskAsk() {
             <p className="small" style={{ marginTop: 0 }}>
               {profile.data ? (profile.data.ai_public_enabled ? "On: visitors can ask about your published books." : "Off: visitors don't see the Ask box.") : "…"}
             </p>
-            <p className="small muted" style={{ marginBottom: 0 }}>The public Ask switch, the site name and the daily budget are under <Link to="/desk/public/settings">Public site → Settings</Link>.</p>
+            <p className="small muted" style={{ marginBottom: 0 }}>The public Ask switch, the site name and the daily budget are under <Link to="/desk/public">Public site → Edit site</Link>.</p>
           </section>
         </aside>
       </div>

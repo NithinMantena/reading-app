@@ -38,7 +38,7 @@ export function DeskFind({ kind }: { kind: FindKind }) {
       <div className="small">
         <p>Nothing on your desk matches the public page “{slug}”. It may have been renamed, archived or deleted since the page was built.</p>
         <p className="row" style={{ justifyContent: "center" }}>
-          <Link className="btn" to="/desk/public">Public site overview</Link>
+          <Link className="btn" to="/desk/public">Edit the public site</Link>
           <Link className="btn ghost" to={isJournal ? "/desk/journal" : "/desk/library"}>{isJournal ? "Journal" : "Library"}</Link>
         </p>
       </div>

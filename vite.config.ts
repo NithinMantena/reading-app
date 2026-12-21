@@ -31,6 +31,8 @@ export function contentSecurityPolicy(supabaseUrl: string | undefined): string {
     "form-action 'self'",
     "object-src 'none'",
     "worker-src 'self' blob:",
+    // The desk's site editor shows the public site in a frame (same site only).
+    "frame-src 'self'",
   ].join("; ");
 }
 

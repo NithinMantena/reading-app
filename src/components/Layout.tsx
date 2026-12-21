@@ -26,12 +26,9 @@ const more: MenuLink[] = [
 
 // Inside the public-site half, its pages get their own row.
 const publicSite = [
-  { to: "/desk/public", label: "Overview", end: true },
+  { to: "/desk/public", label: "Edit site", end: true },
   { to: "/desk/public/reviews", label: "Reviews" },
-  { to: "/desk/public/featured", label: "Featured" },
   { to: "/desk/journal", label: "Journal" },
-  { to: "/desk/public/shows", label: "What shows" },
-  { to: "/desk/public/settings", label: "Settings" },
 ];
 
 const inPublicSite = (path: string) => path === "/desk/public" || path.startsWith("/desk/public/") || path === "/desk/journal" || path.startsWith("/desk/journal/");

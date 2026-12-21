@@ -103,7 +103,7 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
             <a className="public-link" href={place ? publicPlaceUrl(place) : publicBookUrl(book.title)} target="_blank" rel="noreferrer">View on public site ↗</a>
           )}
           {!hidden && view && !place && book.library_status === "want_to_read" && <span className="muted">Not in the top ten, so not on the public site yet.</span>}
-          <Link to="/desk/public">Public site overview</Link>
+          <Link to="/desk/public">Edit the public site</Link>
         </div>
       ) : (
         <p className="small muted">Only finished books, books you are reading and your top ten wishlist books appear on the public site.</p>

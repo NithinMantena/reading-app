@@ -14,7 +14,8 @@ import { Wishlist } from "./desk/Wishlist";
 import { JournalList, JournalEditor } from "./desk/Journal";
 import { DeskAsk } from "./desk/DeskAsk";
 import { Tidy } from "./desk/Tidy";
-import { PublicShell, PublicOverview, PublicFeatured, PublicReviews, PublicShows, PublicSettingsPage } from "./desk/PublicSite";
+import { PublicShell, PublicReviews } from "./desk/PublicSite";
+import { SiteEditor } from "./desk/SiteEditor";
 import { DeskFind } from "./desk/DeskFind";
 import { RankBooks } from "./desk/RankBooks";
 import { RETURN_KEY } from "./auth/returnTo";
@@ -64,11 +65,12 @@ export default function App() {
 
         {/* Public site: everything that changes what visitors see */}
         <Route path="public" element={<PublicShell />}>
-          <Route index element={<PublicOverview />} />
-          <Route path="featured" element={<PublicFeatured />} />
+          <Route index element={<SiteEditor />} />
           <Route path="reviews" element={<PublicReviews />} />
-          <Route path="shows" element={<PublicShows />} />
-          <Route path="settings" element={<PublicSettingsPage />} />
+          {/* The old Featured, What shows and Settings pages are all in the editor now. */}
+          <Route path="featured" element={<Navigate to="/desk/public" replace />} />
+          <Route path="shows" element={<Navigate to="/desk/public" replace />} />
+          <Route path="settings" element={<Navigate to="/desk/public" replace />} />
           <Route path="journal" element={<Navigate to="/desk/journal" replace />} />
         </Route>
         <Route path="journal" element={<PublicShell />}>

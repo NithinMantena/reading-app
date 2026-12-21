@@ -166,18 +166,18 @@ export function Home() {
         <div className="half-label public">
           <h2 id="home-public">Public site</h2>
           <span className="row small">
-            <Link to="/desk/public">Manage the public site</Link>
+            <Link className="btn sm primary" to="/desk/public">Edit the public site</Link>
             <a href={publicHome} target="_blank" rel="noreferrer">View public site ↗</a>
           </span>
         </div>
         <div className="pub-stats" role="list" aria-label="On the public site now">
           {[
             { n: pub?.site.finished.length, l: "Finished books shown", to: "/desk/public/reviews" },
-            { n: pub?.site.reading_now.length, l: "Reading now", to: "/desk/public/shows" },
-            { n: pub ? `${pub.site.up_next.length}/10` : undefined, l: "Up next", to: "/desk/public/shows" },
+            { n: pub?.site.reading_now.length, l: "Reading now", to: "/desk/public" },
+            { n: pub ? `${pub.site.up_next.length}/10` : undefined, l: "Up next", to: "/desk/public" },
             { n: pub?.site.stats.reviews_count, l: "Reviews published", to: "/desk/public/reviews" },
             { n: pub?.site.journal.length, l: "Journal entries", to: "/desk/journal" },
-            { n: featuredCount ?? undefined, l: "Featured", to: "/desk/public/featured" },
+            { n: featuredCount ?? undefined, l: "Featured", to: "/desk/public" },
           ].map((x) => (
             <Link key={x.l} to={x.to} className="pub-stat" role="listitem">
               <span className="pub-stat-n">{x.n ?? "…"}</span>
@@ -209,11 +209,13 @@ export function Home() {
           <section className="card">
             <h3>Quick changes</h3>
             <ul className="pub-todo">
-              <li><Link to="/desk/public/featured">Feature books</Link> on the Favourites shelf</li>
-              <li><Link to="/desk/wishlist">Reorder the next ten</Link> visitors see</li>
+              <li><Link to="/desk/public#se-top">Choose the featured book</Link> at the top of the home page</li>
+              <li><Link to="/desk/public#se-order">Reorder the home page</Link> or hide parts of it</li>
+              <li><Link to="/desk/public#se-favs">Add or remove favourites</Link></li>
+              <li><Link to="/desk/public#se-next">Reorder the next ten</Link> visitors see</li>
               <li><Link to="/desk/journal/new">Write a journal entry</Link></li>
-              <li><Link to="/desk/public/shows">Hide or show books</Link></li>
-              <li><Link to="/desk/public/settings">Site name and visitor Ask</Link></li>
+              <li><Link to="/desk/public#se-hidden">Hide or show books</Link></li>
+              <li><Link to="/desk/public#se-name">Site name, tagline and visitor Ask</Link></li>
             </ul>
           </section>
         </div>
