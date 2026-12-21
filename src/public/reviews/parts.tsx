@@ -49,13 +49,15 @@ export function ReviewStatus({ book, className }: { book: PublicBook; className?
  */
 export function ReviewEssay({ book }: { book: PublicBook }) {
   const placeholder = isPlaceholderReview(book);
-  // Once a placeholder's book is finished, the stand-in text ("reading it now") is out of date,
-  // so the page says plainly where things stand instead of showing it.
+  // "Review coming": no review text is sent, so the page says plainly where things stand.
   const finishedOn = formatDate(book.finished_on) ?? (book.finished_year ? String(book.finished_year) : null);
-  const paras =
-    placeholder && book.status === "finished"
-      ? [`Nithin finished ${book.title}${finishedOn ? ` on ${finishedOn}` : ""}. His review will appear here once he has written it.`]
-      : paragraphs(book.review);
+  const paras = placeholder
+    ? [
+        book.status === "finished"
+          ? `Nithin finished ${book.title}${finishedOn ? ` on ${finishedOn}` : ""}. His review will appear here once he has written it.`
+          : `Nithin is reading ${book.title} now. His review will appear here once he has written it.`,
+      ]
+    : paragraphs(book.review);
   const published = formatDate(book.review_published_at);
   const minutes = readingMinutes(book.review);
   const standfirst = !placeholder && paras.length >= 3 ? paras[0] : null;

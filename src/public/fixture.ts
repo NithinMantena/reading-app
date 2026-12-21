@@ -30,10 +30,10 @@ export const FIXTURE: PublicSite = {
       "finished_year": null,
       "times_read": 1,
       "rating": null,
-      "review_headline": "A review page in progress",
-      "review": "This is placeholder text, not a review. It marks where the review will go once it has been written.\n\nNithin is still reading this book. When his review is ready, it will replace this text.",
+      "review_headline": null,
+      "review": null,
       "key_ideas": [],
-      "review_published_at": "2026-12-11T12:00:00Z",
+      "review_published_at": null,
       "review_placeholder": true,
       "favorite": false,
       "news_at": "2026-12-11T12:00:00Z"

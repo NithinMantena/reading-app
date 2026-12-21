@@ -50,7 +50,7 @@ Scopes: `read`, `library:write`, `feedback:write`, `preferences:write`, `generat
 | POST | `/books/{id}/sessions` | library:write | New reading session (`started_on`, `finished_on`, `rating`, `session_status`). |
 | PATCH | `/reading-sessions/{id}` | library:write | `started_on`, `finished_on`, `status`, `rating`, `notes`, `version`. `finished_on` may not precede `started_on` (checked against the stored value of whichever one is not sent): `422 validation_failed`, `details.field: "finished_on"`. |
 
-Public-site fields on a book (PATCH): `public_hidden` (keep this book off the public site), `favorite`, `review_headline`, `review` (the owner's own words; nothing writes it for them), `key_ideas[]` (up to 12), and `review_published: true|false`, which stamps or clears `review_published_at`. A review shows publicly only once published.
+Public-site fields on a book (PATCH): `public_hidden` (keep this book off the public site), `favorite`, `review_headline`, `review` (the owner's own words; nothing writes it for them), `key_ideas[]` (up to 12), and `review_published: true|false`, which stamps or clears `review_published_at`. A review shows publicly only once published. `review_coming: true|false` (stored as `review_placeholder`) is the desk's "Review coming" switch: the public site gives the book a review page saying his review is on its way and shows no review text for it; publishing a review turns it off.
 
 ### Rank my books (owner, private)
 

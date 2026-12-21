@@ -107,21 +107,24 @@ describe("public site privacy", () => {
     expect(JSON.stringify(site)).not.toContain(SECRET);
   });
 
-  it("sends a published review for a current read, with its placeholder flag", () => {
+  it("sends Review coming for any finished book or current read, with no review text at all", () => {
     const site = shape([
       book({ title: "Chip War", library_status: "reading", rating: 9, review: "Placeholder words", review_headline: "Head", review_placeholder: true, review_published_at: "2026-12-11T20:00:00Z", started_on: "2026-12-01" }),
+      book({ title: "Focus", rating: 8.5, review_placeholder: true }),
     ]);
-    expect(site.reading_now[0]).toMatchObject({ rating: null, review: "Placeholder words", review_headline: "Head", review_placeholder: true, status: "reading" });
+    expect(site.reading_now[0]).toMatchObject({ rating: null, review: null, review_headline: null, key_ideas: [], review_published_at: null, review_placeholder: true, status: "reading" });
+    expect(site.finished[0]).toMatchObject({ slug: "focus", review: null, review_headline: null, review_placeholder: true });
   });
 
-  it("never publishes placeholder review text for any book but Chip War", () => {
+  it("never publishes review text for a book with Review coming on, even a draft or a published stand-in", () => {
     const site = shape([
       book({ title: "Dune", library_status: "reading", review: "Not his words", review_headline: "Not his", review_placeholder: true, review_published_at: "2026-12-11T20:00:00Z", started_on: "2026-12-01" }),
-      book({ title: "Shoe Dog", rating: 8, review: "Not his either", review_placeholder: true, review_published_at: "2026-12-11T20:00:00Z" }),
+      book({ title: "Shoe Dog", rating: 8, review: "Not his either", key_ideas: ["Not his idea"], review_placeholder: true }),
     ]);
-    expect(site.reading_now[0]).toMatchObject({ review: null, review_headline: null, review_placeholder: false, review_published_at: null });
-    expect(site.finished[0]).toMatchObject({ review: null, review_headline: null, review_placeholder: false });
+    expect(site.reading_now[0]).toMatchObject({ review: null, review_headline: null, review_placeholder: true, review_published_at: null });
+    expect(site.finished[0]).toMatchObject({ review: null, review_headline: null, key_ideas: [], review_placeholder: true });
     expect(JSON.stringify(site)).not.toContain("Not his");
+    expect(site.stats.reviews_count).toBe(0);
   });
 
   it("marks a real review as not a placeholder", () => {
@@ -327,5 +330,20 @@ describe("public book columns", () => {
     const cols: readonly string[] = PUBLIC_BOOK_COLUMNS;
     expect(cols).toContain("review_placeholder");
     for (const priv of ["why_read", "recommended_by", "notes", "owner_id"]) expect(cols).not.toContain(priv);
+  });
+});
+
+describe("the desk's Review coming switch", () => {
+  it("is set and cleared by review_placeholder or review_coming, and publishing a review turns it off", async () => {
+    const { publicFields } = await import("../supabase/functions/api/handlers/books.ts");
+    expect(publicFields({ review_placeholder: true })).toEqual({ review_placeholder: true });
+    expect(publicFields({ review_coming: false })).toEqual({ review_placeholder: false });
+    // Saving a draft leaves it as it is.
+    expect(publicFields({ review: "Draft words" })).toEqual({ review: "Draft words" });
+    const published = publicFields({ review_published: true });
+    expect(published.review_placeholder).toBe(false);
+    expect(typeof published.review_published_at).toBe("string");
+    // Unpublishing leaves it alone.
+    expect(publicFields({ review_published: false })).toEqual({ review_published_at: null });
   });
 });

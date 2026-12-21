@@ -196,11 +196,11 @@ describe("owner links", () => {
 });
 
 describe("reviews are easy to find", () => {
-  it("lists every published review on /reviews, placeholder labeled", () => {
+  it("lists every published review on /reviews, review coming labeled", () => {
     const html = render("/reviews");
     expect(html).toContain('<h1 class="nn-h1">Reviews</h1>');
     expect(html).toContain('href="/books/chip-war/review"');
-    expect(html).toContain("Placeholder text. Nithin");
+    expect(html).toContain("Nithin&#x27;s review is coming.");
   });
 
   it("puts Reviews first in the main menu and leads the home page with reviews and favourites, no signposts", () => {

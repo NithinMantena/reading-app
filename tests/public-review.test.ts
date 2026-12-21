@@ -24,6 +24,11 @@ function render(path: string, site: PublicSite | null = FIXTURE): string {
 /** The label as it appears in HTML, where the apostrophe is escaped. */
 const LABEL_HTML = PLACEHOLDER_LABEL.replace("'", "&#x27;");
 
+/** What a Review coming page says while the book is still being read. */
+const COMING_READING = "Nithin is reading Chip War now. His review will appear here once he has written it.";
+/** Chip War with a review of his own, published: Review coming off. */
+const REAL = { review_placeholder: false, review_headline: "His headline", review: "His own words.", review_published_at: "2026-12-20T00:00:00Z" };
+
 const chipWar = FIXTURE.reading_now.find((b) => b.slug === "chip-war") as PublicBook;
 const withBook = (patch: (b: PublicBook) => PublicBook): PublicSite => ({
   ...FIXTURE,
@@ -52,14 +57,15 @@ describe("review design registry", () => {
 });
 
 describe("the fixture's Chip War", () => {
-  it("is a book still being read, with a published placeholder review and no rating", () => {
+  it("is a book still being read, with Review coming on, no review text and no rating", () => {
     expect(chipWar).toBeTruthy();
     expect(chipWar.status).toBe("reading");
     expect(chipWar.rating).toBeNull();
     expect(chipWar.key_ideas).toEqual([]);
     expect(hasReview(chipWar)).toBe(true);
     expect(isPlaceholderReview(chipWar)).toBe(true);
-    expect(chipWar.review).toMatch(/placeholder/i);
+    expect(chipWar.review).toBeNull();
+    expect(chipWar.review_headline).toBeNull();
   });
 });
 
@@ -77,9 +83,8 @@ describe("review page", () => {
     expect(html).toContain("by Chris Miller");
     expect(html).toContain("Reading now");
     expect(html).toContain('alt="Cover of Chip War by Chris Miller"');
-    // His headline and text come from the payload.
-    expect(html).toContain(chipWar.review_headline as string);
-    expect(html).toContain("This is placeholder text, not a review.");
+    // Review coming: no review text, only where things stand.
+    expect(html).toContain(COMING_READING);
     // Links back to the book and the shelf.
     expect(html).toContain('href="/books/chip-war"');
     expect(html).toContain('href="/books"');
@@ -108,15 +113,14 @@ describe("review page", () => {
     const html = render("/books/chip-war/review");
     expect(html).toContain(LABEL_HTML);
     const label = html.indexOf(LABEL_HTML);
-    expect(label).toBeGreaterThan(html.indexOf(chipWar.review_headline as string));
-    expect(label).toBeLessThan(html.indexOf("This is placeholder text, not a review."));
+    expect(label).toBeLessThan(html.indexOf(COMING_READING));
     // A note, not a hidden or screen-reader-only aside.
     expect(html).toMatch(/<p class="nn-placeholder[^"]*" role="note">/);
     expect(html).not.toMatch(/class="[^"]*nn-sr[^"]*"[^>]*>[^<]*Placeholder text\./);
   });
 
   it("does not show the placeholder label once the review is real", () => {
-    const real = withBook((b) => (b.slug === "chip-war" ? { ...b, review_placeholder: false } : b));
+    const real = withBook((b) => (b.slug === "chip-war" ? { ...b, ...REAL } : b));
     const html = render("/books/chip-war/review", real);
     expect(html).toContain('data-design="chip-war"');
     expect(html).not.toContain(LABEL_HTML);
@@ -147,7 +151,7 @@ describe("review page", () => {
     const done: PublicSite = {
       ...FIXTURE,
       reading_now: FIXTURE.reading_now.filter((b) => b.slug !== "chip-war"),
-      finished: [{ ...chipWar, status: "finished", finished_on: "2026-12-20", finished_year: 2026, rating: 8.5, review_placeholder: false, key_ideas: ["An idea from the payload"] }, ...FIXTURE.finished],
+      finished: [{ ...chipWar, status: "finished", finished_on: "2026-12-20", finished_year: 2026, rating: 8.5, ...REAL, key_ideas: ["An idea from the payload"] }, ...FIXTURE.finished],
     };
     const html = render("/books/chip-war/review", done);
     expect(html).toContain('data-design="chip-war"');
@@ -178,14 +182,13 @@ describe("links into the review page", () => {
   it("teases the review on a reading book's page, with the placeholder label, and links to it", () => {
     const html = render("/books/chip-war");
     expect(html).toContain("nn-teaser");
-    expect(html).toContain(chipWar.review_headline as string);
     expect(html).toContain(LABEL_HTML);
     expect(html).toContain(`href="${reviewPath("chip-war")}"`);
     // A placeholder has a page but nothing to read: a quiet link, never "Read the review".
     expect(html).toContain("See the review page");
     expect(html).not.toContain("Read the review");
     // The teaser is not the review: the placeholder body stays on the review page.
-    expect(html).not.toContain("This is placeholder text, not a review.");
+    expect(html).not.toContain(COMING_READING);
     expect(html).not.toContain("Still being read. No review has been published.");
     expect(html).not.toContain("out of 10");
   });
@@ -233,7 +236,7 @@ describe("the home page's lead story", () => {
   it("without ratings, prefers a written review to a placeholder, and a placeholder to no review at all", () => {
     expect(pickLead(unrated)?.book.slug).toBe("the-farmer-from-merna");
     expect(pickLead(onlyPlaceholder)).toMatchObject({ reason: "reviewed", book: { slug: "chip-war" } });
-    const written: PublicSite = { ...unrated, reading_now: unrated.reading_now.map((b) => (b.slug === "chip-war" ? { ...b, review_placeholder: false, review_published_at: "2026-12-30T00:00:00Z" } : b)) };
+    const written: PublicSite = { ...unrated, reading_now: unrated.reading_now.map((b) => (b.slug === "chip-war" ? { ...b, ...REAL, review_published_at: "2026-12-30T00:00:00Z" } : b)) };
     expect(pickLead(written)?.book.slug).toBe("chip-war");
   });
 

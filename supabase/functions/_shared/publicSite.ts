@@ -130,22 +130,26 @@ function isVisible(b: BookRow): boolean {
 }
 
 /**
- * The one book allowed to show a labeled placeholder review publicly (his words, Dec 11:
- * "This will be the only ever exception"). Any other book marked placeholder stays private.
+ * The review fields a visitor may see.
+ *
+ * review_placeholder is the "Review coming" switch in his desk (Dec 21: moved from Chip War to
+ * Focus, any book can have it). A book with it on shows only that his review is on its way: no
+ * review text is ever sent for it, whatever the row holds, so a draft or stand-in text can never
+ * leak. Otherwise a review is published when he flipped Publish and there is text. Drafts are
+ * never sent.
  */
-export const PLACEHOLDER_REVIEW_SLUG = "chip-war";
-
-/** A published review: the owner flipped Publish and there is text. Drafts are never sent. */
-function publishedReview(b: BookRow, slug: string) {
-  const placeholderOk = !b.review_placeholder || slug === PLACEHOLDER_REVIEW_SLUG;
-  const live = placeholderOk && Boolean(b.review_published_at) && Boolean((b.review ?? "").trim() || (b.review_headline ?? "").trim());
+function publishedReview(b: BookRow) {
+  if (b.review_placeholder) {
+    return { review_headline: null, review: null, key_ideas: [] as string[], review_published_at: null, review_placeholder: true };
+  }
+  const live = Boolean(b.review_published_at) && Boolean((b.review ?? "").trim() || (b.review_headline ?? "").trim());
   return live
     ? {
         review_headline: (b.review_headline ?? "").trim() || null,
         review: (b.review ?? "").replace(/\r\n/g, "\n").trim() || null,
         key_ideas: cleanList(b.key_ideas, 12),
         review_published_at: b.review_published_at,
-        review_placeholder: Boolean(b.review_placeholder),
+        review_placeholder: false,
       }
     : { review_headline: null, review: null, key_ideas: [] as string[], review_published_at: null, review_placeholder: false };
 }
@@ -204,7 +208,7 @@ function toPublicBook(b: BookRow, slug: string, status: "finished" | "reading"):
   const finishedDay = status === "finished" ? day(b.finished_on) : null;
   const yearOnly = finishedDay !== null && b.finished_precision === "year";
   const finished = yearOnly ? null : finishedDay;
-  const review = publishedReview(b, slug);
+  const review = publishedReview(b);
   const news = [review.review_published_at, finished ? `${finished}T12:00:00.000Z` : null, status === "reading" && day(b.started_on) ? `${day(b.started_on)}T12:00:00.000Z` : null]
     .filter(Boolean)
     .sort()

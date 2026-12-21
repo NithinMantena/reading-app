@@ -32,7 +32,7 @@ export interface PublicBook {
   review: string | null;
   key_ideas: string[];
   review_published_at: string | null;
-  /** True when the published review is placeholder text he hasn't replaced yet: show it with a label. */
+  /** True when he has switched on "Review coming" in his desk: the book has a review page that says his review is on its way. No review text comes with it. */
   review_placeholder?: boolean;
   favorite: boolean;
   /** When this book last changed in a way worth announcing (finished or review published). */

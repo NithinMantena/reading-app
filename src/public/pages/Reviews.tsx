@@ -7,9 +7,9 @@ import { useTitle } from "../site";
 import type { PublicSite } from "../types";
 
 /**
- * Every review on one page: the front door to the longer pieces. His written reviews lead; review
- * pages that still carry labelled placeholder text follow under a heading of their own, so a
- * stand-in is never presented as a review.
+ * Every review on one page: the front door to the longer pieces. His written reviews lead; books
+ * he has marked "Review coming" in his desk follow under a heading of their own, so a review that
+ * isn't written yet is never presented as one.
  */
 export default function Reviews({ site }: { site: PublicSite }) {
   useTitle("Reviews");

@@ -66,9 +66,12 @@ export function timesReadLabel(times: number): string | null {
   return `Read ${words[times - 3] ?? String(times)} times`;
 }
 
-/** A published review exists. True for finished books and for books still being read. */
-export function hasReview(book: Pick<PublicBook, "review" | "review_headline">): boolean {
-  return Boolean(book.review?.trim() || book.review_headline?.trim());
+/**
+ * The book has a review page: a published review, or his "Review coming" switch is on (that page
+ * says the review is on its way). True for finished books and for books still being read.
+ */
+export function hasReview(book: Pick<PublicBook, "review" | "review_headline"> & { review_placeholder?: boolean }): boolean {
+  return book.review_placeholder === true || Boolean(book.review?.trim() || book.review_headline?.trim());
 }
 
 /** Where a book's review lives: its own page, apart from the book's facts. */
@@ -76,8 +79,8 @@ export function reviewPath(slug: string): string {
   return `/books/${slug}/review`;
 }
 
-/** The visible label for a published review whose text is a stand-in until he writes the real one. */
-export const PLACEHOLDER_LABEL = "Placeholder text. Nithin's review is coming.";
+/** The visible label for a book whose "Review coming" switch is on in his desk. */
+export const PLACEHOLDER_LABEL = "Nithin's review is coming.";
 
 export function isPlaceholderReview(book: Pick<PublicBook, "review_placeholder">): boolean {
   return book.review_placeholder === true;

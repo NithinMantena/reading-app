@@ -117,13 +117,14 @@ export function publicFields(body: Record<string, unknown>): Record<string, unkn
     if (ideas.length > 12) bad("key_ideas", "at most 12");
     out.key_ideas = ideas.map((s) => s.trim()).filter(Boolean).map((s) => s.slice(0, 300));
   }
-  // review_placeholder marks review text he hasn't written yet (shown with a "placeholder"
-  // label on the public page). Saving new review text clears it unless it is sent too.
-  const placeholder = optBool(body.review_placeholder, "review_placeholder");
-  if (placeholder !== undefined) out.review_placeholder = placeholder;
-  else if (review !== undefined || headline !== undefined) out.review_placeholder = false;
   const pub = optBool(body.review_published, "review_published");
   if (pub !== undefined) out.review_published_at = pub ? new Date().toISOString() : null;
+  // review_placeholder is the desk's "Review coming" switch: the public site says his review is
+  // on its way, and shows no review text for the book. Saving a draft leaves it on; publishing
+  // his review turns it off, unless the switch is sent too. `review_coming` is the same switch.
+  const coming = optBool(body.review_coming !== undefined ? body.review_coming : body.review_placeholder, "review_coming");
+  if (coming !== undefined) out.review_placeholder = coming;
+  else if (pub === true) out.review_placeholder = false;
   const rank = optInt(body.queue_rank, "queue_rank", 1, 100_000);
   if (rank !== undefined) out.queue_rank = rank;
   return out;

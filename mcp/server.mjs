@@ -316,12 +316,13 @@ export function createServer(api) {
     key_ideas: z.array(z.string().trim().min(1).max(300)).max(12).optional().describe('Short takeaways in the owner\'s words, up to 12.'),
     publish: z.boolean().optional().describe('true to publish now, false to unpublish. Only when the owner says so.'),
     favorite: z.boolean().optional().describe('Mark as one of the owner\'s favourites on the public site.'),
+    review_coming: z.boolean().optional().describe('The owner\'s "Review coming" switch: true shows on the public site that his review of this book is on its way (no review text is shown); false turns it off. Publishing a review turns it off. Only when the owner asks.'),
   }, false, async (a, s) => {
     const { id: bookId, version: v, public_review, publish, ...rest } = a;
     const body = { version: v, ...rest };
     if (public_review !== undefined) body.review = public_review;
     if (publish !== undefined) body.review_published = publish;
-    if (Object.keys(body).length === 1) throw new ReadingError('validation_failed', 'Nothing to save: give the review, headline, key ideas, favorite or publish.');
+    if (Object.keys(body).length === 1) throw new ReadingError('validation_failed', 'Nothing to save: give the review, headline, key ideas, favorite, review_coming or publish.');
     const current = await api.request('GET', `/books/${bookId}`, { signal: s });
     if (current.library_status !== 'finished' && current.library_status !== 'reading') throw new ReadingError('not_finished', 'Only finished books and current reads have a public review. Finish the book with reading_finish_book first.');
     return patch(`/books/${bookId}`, body, s);

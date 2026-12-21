@@ -76,7 +76,7 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
         <h2 id="pp-head" style={{ fontSize: "1.15rem" }}>On my public page</h2>
         <div className="row">
           {!shows ? <span className="badge">Not shown</span> : hidden ? <span className="badge amber">Hidden</span> : <span className="badge green">Shown</span>}
-          {canReview && placeholder && <span className="badge amber">Placeholder text</span>}
+          {canReview && placeholder && <span className="badge amber">Review coming</span>}
           {canReview && (published ? <span className="badge green">Review published {fmtDate(book.review_published_at)}</span> : fields.review ? <span className="badge accent">Review draft</span> : null)}
         </div>
       </div>
@@ -93,6 +93,12 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
               Favourite
             </label>
           )}
+          {canReview && (
+            <label className="row" style={{ gap: "0.4rem" }} title="Shows on the public site that your review of this book is on its way">
+              <input type="checkbox" checked={placeholder} disabled={busy} onChange={(e) => void patch({ review_placeholder: e.target.checked }, e.target.checked ? "The public site now says your review is coming" : "Review coming turned off")} />
+              Review coming
+            </label>
+          )}
           {!hidden && (place || (view === null && book.library_status !== "want_to_read")) && (
             <a className="public-link" href={place ? publicPlaceUrl(place) : publicBookUrl(book.title)} target="_blank" rel="noreferrer">View on public site ↗</a>
           )}
@@ -106,8 +112,8 @@ export function PublicPanel({ book, onSaved }: { book: Book; onSaved: () => Prom
 
       {canReview && placeholder && (
         <p className="small" style={{ margin: "0 0 0.75rem" }}>
-          The review below is placeholder text, shown on the public page with the label "Placeholder text. Nithin's review is coming."
-          Replace it with your own words and save: the label goes away when you save new text.
+          Review coming is on: the public site gives this book a review page that says your review is on its way, and shows none of the
+          text below until you publish it. Publishing your review turns Review coming off.
         </p>
       )}
       {canReview && (
