@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nithin's Nightstand has moved</title>
+    <link rel="canonical" href="https://nithins-nightstand.pages.dev/" />
+    <!-- The site used to live at nithinmantena.github.io/reading-app/. The deploy workflow publishes
+         this page there as index.html and 404.html, so every old link opens the same page at the
+         new address. -->
+    <noscript><meta http-equiv="refresh" content="0; url=https://nithins-nightstand.pages.dev/" /></noscript>
+    <style>
+      body { margin: 0; background: #faf6ef; color: #26211d; font: 16px/1.6 Georgia, "Times New Roman", serif; }
+      main { max-width: 640px; margin: 0 auto; padding: 48px 24px; }
+      h1 { font-weight: 400; font-size: 28px; line-height: 1.25; }
+      a { color: #a4432a; }
+      textarea { box-sizing: border-box; width: 100%; height: 160px; font: 16px/1.5 Georgia, serif; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Nithin's Nightstand has moved</h1>
+      <p><a id="go" href="https://nithins-nightstand.pages.dev/">Open it at its new address</a></p>
+      <div id="drafts" hidden>
+        <p>This browser still holds unsaved text from the old desk. It can't move across by itself, so copy anything you want to keep before you go.</p>
+      </div>
+    </main>
+    <script>
+      (function () {
+        var path = location.pathname.replace(/^\/reading-app(?=\/|$)/, "") || "/";
+        // One leading slash only, so a crafted path can't point at another host.
+        var to = "https://nithins-nightstand.pages.dev/" + path.replace(/^[\/\\]+/, "") + location.search + location.hash;
+        document.getElementById("go").href = to;
+        // Unsaved desk text (src/lib/drafts.ts) stays with the old address: show it rather than strand it.
+        var found = 0;
+        try {
+          for (var i = 0; i < localStorage.length; i++) {
+            var key = localStorage.key(i);
+            if (key.indexOf("desk.draft:") !== 0) continue;
+            var draft = JSON.parse(localStorage.getItem(key));
+            var value = draft.value;
+            var box = document.createElement("textarea");
+            box.readOnly = true;
+            box.setAttribute("aria-label", "Unsaved text");
+            box.value = typeof value === "string" ? value : JSON.stringify(value, null, 2).replace(/\\n/g, "\n");
+            document.getElementById("drafts").appendChild(box);
+            found++;
+          }
+        } catch (e) {
+          /* storage is off or unreadable: nothing to show */
+        }
+        if (found) document.getElementById("drafts").hidden = false;
+        else location.replace(to);
+      })();
+    </script>
+  </body>
+</html>

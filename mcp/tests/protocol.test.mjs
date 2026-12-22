@@ -223,7 +223,7 @@ test('get_book_ranking lists the books waiting to be ranked in the Desk', async 
   const ranking = dataOf(await call('get_book_ranking'));
   assert.equal(ranking.proposal.n, 65);
   assert.equal(ranking.waiting_to_rank.count, 2);
-  assert.deepEqual(ranking.waiting_to_rank.books.map(b => b.rank_link), [`https://desk.example/reading-app/desk/rank?book=${id}`, `https://nithinmantena.github.io/reading-app/desk/rank?book=${other}`]);
+  assert.deepEqual(ranking.waiting_to_rank.books.map(b => b.rank_link), [`https://desk.example/reading-app/desk/rank?book=${id}`, `https://nithins-nightstand.pages.dev/desk/rank?book=${other}`]);
   assert.match(ranking.waiting_to_rank.note, /never in chat/);
   const tool = (await client.listTools()).tools.find(t => t.name === 'reading_get_book_ranking');
   assert.equal(tool.annotations.readOnlyHint, true);

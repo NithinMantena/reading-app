@@ -26,7 +26,7 @@ The local image `reading-app-mcp:local` is installed in the existing Docker MCP 
 `nithin_mantena`. Claude Desktop and Codex already point to that profile. Other profile servers
 are preserved. The installation is staged until you provide a Reading integration token.
 
-1. Open [Reading Preferences](https://nithinmantena.github.io/reading-app/preferences) and sign in.
+1. Open [Reading Preferences](https://nithins-nightstand.pages.dev/preferences) and sign in.
 2. Under **OpenClaw integration**, name a new token **Docker MCP** and click **Create token**.
    The section serves MCP too; its default scopes cover the tools below. Copy the displayed token.
 3. Open PowerShell and run:
@@ -185,7 +185,7 @@ READING_APP_URL=https://<project-ref>.supabase.co/functions/v1/api/v1
 READING_APP_TOKEN=rap_<your-token>
 ```
 
-The base URL is the Supabase API URL, not the GitHub Pages website URL. Each request sends
+The base URL is the Supabase API URL, not the website URL. Each request sends
 `Authorization: Bearer <READING_APP_TOKEN>`. JSON writes also send `Content-Type: application/json`.
 Keep the token in the MCP server, rather than in tool arguments, descriptions, or results.
 No Supabase service-role key or GitHub login cookie is needed.

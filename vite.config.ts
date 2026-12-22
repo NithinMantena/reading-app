@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { coverMirror } from "./scripts/coverMirror";
 
 /**
- * Content-Security-Policy for the built site (GitHub Pages can't send headers, so it goes in a
+ * Content-Security-Policy for the built site (it travels with the page, so it goes in a
  * <meta> as the first element of <head>). Only for production builds: the dev server injects
  * inline scripts for hot reload. Pages copied from index.html by scripts/postbuild.mjs inherit it.
  */
@@ -89,7 +89,7 @@ export default defineConfig(({ mode }) => {
   const allEnv = { ...env, ...process.env };
   return {
     plugins: [react(), securityMeta(allEnv.VITE_SUPABASE_URL), coverMirror(allEnv)],
-    base: mode === "production" ? process.env.VITE_BASE_PATH ?? "/reading-app/" : "/",
+    base: mode === "production" ? process.env.VITE_BASE_PATH ?? "/" : "/",
     build: {
       rollupOptions: { output: { manualChunks: vendorChunk } },
     },

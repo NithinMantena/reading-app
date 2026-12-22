@@ -7,7 +7,7 @@ metadata: {"clawdbot":{"emoji":"📖","requires":{"bins":["node"]},"install":[{"
 
 # Reading app
 
-A personal reading home hosted at https://nithinmantena.github.io/reading-app/. This skill
+A personal reading home hosted at https://nithins-nightstand.pages.dev/. This skill
 drives it through the CLI at `reading-app/bot/reading.mjs`, which calls the app's `/v1` API
 with an owner-issued integration token. All writes go through the same rules as the website,
 so anything you change appears there within seconds.

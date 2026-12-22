@@ -62,7 +62,7 @@ function bookBody({ review: reviewText, owner_skipped: skipped = [], ...rest }) 
 }
 
 const DETAILS = ['cover_url', 'isbn', 'description'];
-const DESK = 'https://nithinmantena.github.io/reading-app';
+const DESK = 'https://nithins-nightstand.pages.dev';
 /** The API's largest page of a list. */
 const PAGE = 500;
 /** The desk site this book's app_link points at (the API's APP_URL), or the owner's live desk. */
@@ -309,7 +309,7 @@ export function createServer(api) {
     return patch(`/reading-sessions/${a.id}`, bookBody(args), s);
   });
 
-  tool('set_public_review', 'Save the owner\'s public review of a finished book (or one they are reading now) for the public site (nithinmantena.github.io/reading-app), and optionally publish it. The review, headline and key ideas are the owner\'s own words from this conversation: tidy spelling only; never write, extend, summarise or polish them, and never draft one for them. publish: true makes it visible to anyone; set it only when the owner asks to publish. publish: false takes it down and keeps the text as a draft. Leave a field out to keep it as it is. Get the version from get_book.', {
+  tool('set_public_review', 'Save the owner\'s public review of a finished book (or one they are reading now) for the public site (nithins-nightstand.pages.dev), and optionally publish it. The review, headline and key ideas are the owner\'s own words from this conversation: tidy spelling only; never write, extend, summarise or polish them, and never draft one for them. publish: true makes it visible to anyone; set it only when the owner asks to publish. publish: false takes it down and keeps the text as a draft. Leave a field out to keep it as it is. Get the version from get_book.', {
     id, version,
     public_review: text.nullable().optional().describe('The review as the owner wrote or dictated it, in their words.'),
     review_headline: z.string().trim().max(300).nullable().optional().describe('A one-line headline the owner gave. Leave out if they gave none.'),

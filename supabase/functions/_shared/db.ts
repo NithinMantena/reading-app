@@ -52,6 +52,6 @@ export function pageParams(url: URL, defaultLimit = 100, maxLimit = 500): { limi
 }
 
 export function appLink(path: string): string {
-  const base = (Deno.env.get("APP_URL") ?? "https://nithinmantena.github.io/reading-app").replace(/\/$/, "");
+  const base = (Deno.env.get("APP_URL") ?? "https://nithins-nightstand.pages.dev").replace(/\/$/, "");
   return `${base}${path}`;
 }

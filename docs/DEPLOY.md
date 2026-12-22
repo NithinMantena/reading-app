@@ -1,6 +1,6 @@
 # Deployment guide
 
-The app is a static site on GitHub Pages backed by a Supabase project. Nothing here is
+The app is a static site on Cloudflare Pages backed by a Supabase project. Nothing here is
 provisioned automatically; these are the one-time steps. Budget about 30 minutes.
 
 ## 1. Create the Supabase project
@@ -17,13 +17,13 @@ provisioned automatically; these are the one-time steps. Budget about 30 minutes
 ## 2. Create the GitHub OAuth app
 
 1. GitHub → *Settings → Developer settings → OAuth Apps → New OAuth App*.
-   - Homepage URL: `https://nithinmantena.github.io/reading-app/`
+   - Homepage URL: `https://nithins-nightstand.pages.dev/`
    - Authorization callback URL: `https://<ref>.supabase.co/auth/v1/callback`
 2. Copy the client id and generate a client secret.
 3. Supabase → *Authentication → Providers → GitHub*: enable, paste client id and secret.
 4. Supabase → *Authentication → URL Configuration*:
-   - Site URL: `https://nithinmantena.github.io/reading-app/`
-   - Additional redirect URLs: `https://nithinmantena.github.io/reading-app/**` and `http://localhost:5173/**`
+   - Site URL: `https://nithins-nightstand.pages.dev/`
+   - Additional redirect URLs: `https://nithins-nightstand.pages.dev/**` and `http://localhost:5173/**`
 
 Only the GitHub account whose login matches `app_owner.github_login` (seeded as `NithinMantena`)
 can read or write data. Anyone else can sign in and will be told the app is private.
@@ -52,18 +52,25 @@ npx supabase functions deploy api --no-verify-jwt
 Then set the function's optional configuration (either way):
 
 ```bash
-npx supabase secrets set APP_URL=https://nithinmantena.github.io/reading-app OWNER_GITHUB_LOGIN=NithinMantena
+npx supabase secrets set APP_URL=https://nithins-nightstand.pages.dev OWNER_GITHUB_LOGIN=NithinMantena
 ```
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are injected by Supabase
 automatically. Never put the service role key anywhere in this repository.
 
-## 4. Enable GitHub Pages
+## 4. Hosting: Cloudflare Pages
 
-Repository → *Settings → Pages → Source: GitHub Actions*. The **Build and deploy site** workflow
-runs on every push to `main`, runs the tests, builds with the two `VITE_*` variables, refuses to
-publish if anything secret-looking appears in the bundle, and deploys to
-`https://nithinmantena.github.io/reading-app/`.
+The site is the Cloudflare Pages project `nithins-nightstand`, at `https://nithins-nightstand.pages.dev/`.
+It publishes the `cloudflare-site` branch as it is: no build command, previews off. Never edit that
+branch by hand.
+
+The **Build and deploy site** workflow runs on every push to `main` and once a day. It runs the
+tests, builds with the two `VITE_*` variables, refuses to publish if anything secret-looking appears
+in the bundle, and replaces the `cloudflare-site` branch with the result.
+
+The site lived at `https://nithinmantena.github.io/reading-app/` until December 2026. GitHub Pages
+(*Settings → Pages → Source: GitHub Actions*) stays on so that `github-pages/forward.html` can send
+old links to the same page at the new address.
 
 ### Book covers on the site
 

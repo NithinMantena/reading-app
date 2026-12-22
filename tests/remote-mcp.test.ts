@@ -90,7 +90,7 @@ describe("remote MCP connector", () => {
     const saved = await callTool("finish_book", { id: book.id, version: 3, finished_on: "today", rating: 9, review: "Big, bold and worth arguing with." });
     expect(saved.isError).toBe(false);
     // The finished book now waits on the Desk's to-do list; the reply says so with its link.
-    expect(saved.data.rank_link).toBe(`https://nithinmantena.github.io/reading-app/desk/rank?book=${book.id}`);
+    expect(saved.data.rank_link).toBe(`https://nithins-nightstand.pages.dev/desk/rank?book=${book.id}`);
     expect(saved.data.next_step).toContain('"Sapiens" is waiting on the To-do list in their Desk to be ranked');
     expect(writes).toContainEqual({ table: "books", operation: "update", payload: { library_status: "finished" } });
     const session = writes.find((w) => w.table === "reading_sessions")!;
