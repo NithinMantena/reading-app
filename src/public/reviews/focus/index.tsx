@@ -18,7 +18,7 @@ import wideStill from "./factory-wide.webp";
 import "./focus.css";
 
 /** A phone held upright gets its own cut: the middle of the scene, and a file a third of the size. */
-const NARROW = "(max-width: 480px)";
+const NARROW = "(max-width: 520px)";
 
 /** The film for this screen, or null when a still picture is kinder: motion turned off, or a data saver on. */
 function pickLoop(): string | null {

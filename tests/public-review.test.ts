@@ -132,7 +132,7 @@ describe("review page", () => {
 
   it("opens Focus on its factory, with the cover in the middle and the scene kept out of the way of a screen reader", () => {
     const focus = withBook((b) => (b.slug === "chip-war" ? { ...b, slug: "focus", title: "Focus", subtitle: null, authors: ["Marc Hijink"] } : b));
-    const html = render("/books/focus/review?scene=1", focus);
+    const html = render("/books/focus/review", focus);
     expect(html).toContain('data-design="focus"');
     expect(html).not.toContain('data-design="generic"');
     expect(html).toMatch(/<h1[^>]*>Focus<\/h1>/);

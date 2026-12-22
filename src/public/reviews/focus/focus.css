@@ -130,7 +130,7 @@
 }
 @keyframes fo-behind {
   to {
-    transform: translateY(90px);
+    transform: translateY(48px);
   }
 }
 
