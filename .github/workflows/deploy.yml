@@ -47,6 +47,53 @@ jobs:
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: dist
+      # The same site for its Cloudflare address, where it sits at the root instead of /<repo>/.
+      - name: Build for Cloudflare
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_BASE_PATH: /
+        run: npm run build
+      - name: Guard against leaked server secrets in the Cloudflare bundle
+        run: |
+          if grep -rEl "service_role|SUPABASE_SERVICE_ROLE_KEY|sk-ant-|rap_[A-Za-z0-9]{20,}" dist; then
+            echo "Secret-looking string found in built frontend" >&2; exit 1; fi
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          name: cloudflare-site
+          path: dist
+
+  # Cloudflare Pages (project nithins-nightstand) publishes whatever is on the cloudflare-site
+  # branch. That branch holds only the built site, as a single commit replaced on every deploy.
+  # This job runs no project code, because its token can write to the repository.
+  cloudflare:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish the built site to the cloudflare-site branch
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name cloudflare-site --dir artifact
+          mkdir site
+          tar -xf artifact/artifact.tar -C site
+          test -s site/index.html
+          cd site
+          git init -q -b cloudflare-site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git"
+          git add -A -f
+          git commit -q -m "Built site from ${GITHUB_SHA}"
+          if git fetch -q --depth 1 origin cloudflare-site 2>/dev/null &&
+             [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then
+            echo "The built site has not changed."; exit 0; fi
+          git push -q --force origin cloudflare-site
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
