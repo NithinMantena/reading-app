@@ -289,7 +289,7 @@ class Paper(Style):
         for i in range(n):
             a, b = 1 - i / n, 1 - (i + 1.05) / n
             e = lambda t, s: (VP[0] + (x - VP[0] + s * 15) * t, VP[1] + (y - VP[1]) * t)
-            self.mark(poly([e(a, -1), e(a, 1), e(max(b, 0), 1), e(max(b, 0), -1)]), self.wallc, 0.30 + 0.70 * min(1, (1 - a) * 1.12) ** 1.5)
+            self.mark(poly([e(a, -1), e(a, 1), e(max(b, 0), 1), e(max(b, 0), -1)]), 0x8FA4A8, 0.15 + 0.85 * min(1, (1 - a) * 1.05) ** 1.8)
 
     def cross_rail(self, y, far, size):
         self.piece(rr(-40, y - 7 * size, W + 80, 13 * size, 4), 0x8FA4A8, far, 4 * size)
