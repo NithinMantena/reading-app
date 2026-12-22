@@ -11,8 +11,8 @@ import "./mini.css";
 /**
  * Mini Nithin's entrance on the home page. He pops in beside the site name, walks along the
  * header's bottom edge, opens a trapdoor, drops and catches the double rule by his fingertips,
- * loses his grip one hand at a time, tumbles down the page, lands on the latest review's red top
- * border, gets up and points at it.
+ * loses his grip one hand at a time, tumbles down the page, lands on the top edge of the latest
+ * review's paper, gets up and points at it.
  *
  * How it is put together:
  * - One layer in <body>, positioned in document coordinates, that never takes a pointer event.
@@ -27,6 +27,13 @@ import "./mini.css";
 
 const SEEN_KEY = "nn-mini-home";
 
+/** What he says about the card he lands on: he never calls something a review that isn't one yet. */
+const SAYS: Record<string, string> = {
+  written: "Read this review!",
+  coming: "Review coming soon!",
+  score: "Look at this one!",
+};
+
 interface Anchors {
   site: HTMLElement | null;
   header: HTMLElement;
@@ -34,10 +41,7 @@ interface Anchors {
   nav: HTMLElement | null;
   rule: HTMLElement;
   mast: HTMLElement | null;
-  title: HTMLElement | null;
-  book: HTMLElement | null;
   card: HTMLElement;
-  item: HTMLElement | null;
   aim: HTMLElement | null;
   heading: HTMLElement | null;
   more: HTMLElement | null;
@@ -47,9 +51,9 @@ function findAnchors(): Anchors | null {
   const header = document.querySelector<HTMLElement>(".nn-header");
   const brand = header?.querySelector<HTMLElement>(".nn-brand") ?? null;
   const rule = document.querySelector<HTMLElement>(".nn-mast__rule");
-  const card = document.querySelector<HTMLElement>(".nn-revlist .nn-revcard__link");
+  const card = document.querySelector<HTMLElement>("[data-mini-card]");
   if (!header || !brand || !rule || !card) return null;
-  const band = card.closest<HTMLElement>(".nn-tint");
+  const band = card.closest<HTMLElement>(".ft-reviews");
   return {
     site: document.querySelector<HTMLElement>(".nn"),
     header,
@@ -57,13 +61,10 @@ function findAnchors(): Anchors | null {
     nav: header.querySelector<HTMLElement>(".nn-nav"),
     rule,
     mast: rule.parentElement,
-    title: document.querySelector<HTMLElement>(".nn-lead__title a") ?? document.querySelector<HTMLElement>(".nn-lead__title"),
-    book: document.querySelector<HTMLElement>(".nn-lead__book .nn-book3d"),
     card,
-    item: card.closest<HTMLElement>(".nn-revcard"),
-    aim: card.querySelector<HTMLElement>(".nn-revcard__title") ?? card.querySelector<HTMLElement>(".nn-revcard__go"),
-    heading: band?.querySelector<HTMLElement>(".nn-head .nn-h2") ?? null,
-    more: band?.querySelector<HTMLElement>(".nn-head .nn-more") ?? null,
+    aim: card.querySelector<HTMLElement>(".ft-paper__title"),
+    heading: band?.querySelector<HTMLElement>(".ft-head .ft-h2") ?? null,
+    more: band?.querySelector<HTMLElement>(".ft-head .ft-go") ?? null,
   };
 }
 
@@ -179,8 +180,8 @@ export default function HomeCameo() {
         nav: box(els.nav),
         mast: (els.mast ?? els.rule).getBoundingClientRect(),
         rule: els.rule.getBoundingClientRect(),
-        title: box(els.title),
-        book: box(els.book),
+        title: null,
+        book: null,
         card: cr,
         aim: box(els.aim),
         headEnd: els.heading ? textRight(els.heading) : null,
@@ -204,6 +205,7 @@ export default function HomeCameo() {
       actor.style.marginTop = `${(MINI_VIEW.y * unitCard).toFixed(2)}px`;
       actor.style.transformOrigin = `${(-MINI_VIEW.x * unitCard).toFixed(2)}px ${(-MINI_VIEW.y * unitCard).toFixed(2)}px`;
       trap.style.setProperty("--trap-w", `${(2 * half).toFixed(1)}px`);
+      bubble.textContent = SAYS[els.card.dataset.miniCard ?? ""] ?? SAYS.score;
       bubbleHalf = bubble.offsetWidth / 2 || 60;
       const height = els.site?.getBoundingClientRect().height || document.documentElement.scrollHeight;
       root.style.height = `${Math.ceil(height)}px`;
@@ -259,16 +261,16 @@ export default function HomeCameo() {
     };
 
     /** The card has been shown to the reader (it sits in a scroll reveal). */
-    const cardShown = (e: Anchors): boolean => !e.item || !e.item.classList.contains("nn-reveal") || e.item.classList.contains("is-in");
+    const cardShown = (e: Anchors): boolean => !e.card.classList.contains("nn-reveal") || e.card.classList.contains("is-in");
 
     /** The card is on the page for the reader, with its top border in view. */
     const cardReady = (e: Anchors): boolean => cardShown(e) && cardTop < window.innerHeight - 36 && cardTop > headerBottom + 24;
 
     /** How visible the card is, so that he fades in with it and never stands on one that is not there yet. */
     const cardAlpha = (e: Anchors): number => {
-      if (!e.item || cardSettled) return 1;
+      if (cardSettled) return 1;
       if (!cardShown(e)) return 0;
-      const v = Number.parseFloat(window.getComputedStyle(e.item).opacity);
+      const v = Number.parseFloat(window.getComputedStyle(e.card).opacity);
       if (!Number.isFinite(v) || v > 0.995) {
         cardSettled = true;
         return 1;
@@ -276,12 +278,12 @@ export default function HomeCameo() {
       return v;
     };
 
-    /** The thud: the card gives a little under him. A one-off animation on the list item, so the
-        link's own hover transform and the page's layout are left alone. */
+    /** The thud: the card gives a little under him. A one-off animation, so the
+        page's layout is left alone. */
     const thud = (e: Anchors) => {
-      if (!e.item || typeof e.item.animate !== "function") return;
+      if (typeof e.card.animate !== "function") return;
       try {
-        e.item.animate([{ transform: "translateY(0)" }, { transform: "translateY(3.5px)", offset: 0.3 }, { transform: "translateY(-1px)", offset: 0.65 }, { transform: "translateY(0)" }], { duration: 320, easing: "ease-out" });
+        e.card.animate([{ transform: "translateY(0)" }, { transform: "translateY(3.5px)", offset: 0.3 }, { transform: "translateY(-1px)", offset: 0.65 }, { transform: "translateY(0)" }], { duration: 320, easing: "ease-out" });
       } catch {
         // Decoration only.
       }
@@ -441,9 +443,7 @@ export default function HomeCameo() {
       <div className="nn-cameo__actor" ref={actorRef}>
         <MiniNithin ref={miniRef} size={100} />
       </div>
-      <div className="nn-cameo__bubble" ref={bubbleRef}>
-        Read this review!
-      </div>
+      <div className="nn-cameo__bubble" ref={bubbleRef} />
     </div>,
     document.body,
   );

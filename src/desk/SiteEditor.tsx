@@ -22,10 +22,10 @@ import { LiveFrame, type Device, type LiveFrameHandle } from "./LiveFrame";
 type Section = { id: HomeSectionId; shown: boolean };
 
 const SECTION_LABEL: Record<HomeSectionId, string> = {
-  reviews: "Latest reviews",
-  year: "Favourites of this year",
+  reviews: "Reviews and ratings",
+  year: "The whole table (all books)",
   alltime: "Favourites of all time",
-  nightstand: "Reading now and the next ten",
+  nightstand: "Reading now and up next",
   recent: "Recently finished",
   journal: "From the journal",
   stats: "The shelf in numbers",
@@ -342,7 +342,7 @@ function SectionOrder({ site, prof, busy, onSave, onShow }: { site: View["site"]
     void onSave({ home_sections: next }, `${SECTION_LABEL[list[i].id]} ${next[i].shown ? "shown" : "hidden"}`);
   };
   return (
-    <Panel id="se-order" title="Home page order" hint="The featured book always comes first. Everything below it shows in this order, top to bottom.">
+    <Panel id="se-order" title="Home page order" hint="The favourites of the year always come first, with the featured book largest. Everything below it shows in this order, top to bottom.">
       <ol className="se-order">
         {list.map((s, i) => (
           <li key={s.id} className={s.shown ? "" : "is-off"}>
@@ -564,7 +564,7 @@ function NameAndAsk({ prof, saved, busy, onDraft, onSave, onShow }: {
         <input id="se-site-name" value={name} maxLength={80} onChange={(e) => { setName(e.target.value); draft({ name: e.target.value }); }} />
       </div>
       <div className="field">
-        <label htmlFor="se-tagline">Tagline (the big line at the top of the home page)</label>
+        <label htmlFor="se-tagline">Tagline (the line under the title on the home page)</label>
         <textarea id="se-tagline" rows={2} value={tagline} maxLength={200} onChange={(e) => { setTagline(e.target.value); draft({ tagline: e.target.value }); }} />
       </div>
       <div className="row">

@@ -1,137 +1,169 @@
-import { Component, Fragment, useEffect, useMemo, useState, type ComponentType, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { Component, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Arrow, NewMark, SectionHead, Topics } from "../components/Bits";
-import { Book3D } from "../components/Book3D";
+import { Arrow, NewMark, SectionHead } from "../components/Bits";
 import { Cover } from "../components/Cover";
-import { AboutBlurb, BookRow, FeatureCard, Spines } from "../components/Editorial";
+import { BookRow, Spines } from "../components/Editorial";
 import { JournalCard } from "../components/JournalCard";
-import { ReviewCard } from "../components/ReviewCard";
+import { Paper, PAPER_TONES, Sticker } from "../components/Papers";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
-import { useBookPalettes, useBookWorld, Wash } from "../components/Wash";
-import { ALLTIME_AVOID, BANDS, companionWorld, spreadMotifs, spreadWorlds, worldVars } from "../lib/color";
-import { byline, favouritesOfYear, allTimeFavourites, formatDate, formatRating, hasReview, isArrival, isBookArrival, isPlaceholderReview, automaticLead, homeReviews, pickLead, pluralise, reviewPath, shelfStats, starterQuestions, type LeadPick } from "../lib/books";
+import { allTimeFavourites, byline, homeReviews, isArrival, isBookArrival, pickLead, reviewsInProgress, shelfStats, shownRating, starterQuestions } from "../lib/books";
+import { prefersReducedMotion } from "../lib/motion";
 import { cameoRequest } from "../mini/gate";
 import { forgo, reserve } from "../mini/presence";
-import { useReviewDesign } from "../reviews";
-import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
+import { bookLabel, TableCover } from "../table/BookTable";
+import { layTable, tableBooks, type TableLayout } from "../table/layout";
+import { frontTable, frontYears, layPile, type PileSpot } from "../table/pile";
+import { chance } from "../table/pack";
 import { HOME_SECTION_IDS, type HomeSectionId } from "@shared/publicTypes";
 import type { PublicBook, PublicSite, PublicUpNext } from "../types";
 
-function leadEyebrow(pick: LeadPick, arrival: boolean): string {
-  switch (pick.reason) {
-    case "chosen":
-      if (pick.book.status === "reading") return "Reading now · featured";
-      return arrival ? "Just finished · featured" : "Featured";
-    case "best":
-      return pick.year === new Date().getFullYear() ? `My best book of ${pick.year} so far` : `My best book of ${pick.year}`;
-    case "reviewed":
-      if (isPlaceholderReview(pick.book)) return pick.book.status === "reading" ? "Reading now · review to come" : "Review to come";
-      if (pick.book.status === "reading") return "Reading now · latest review";
-      return arrival ? "New review" : "Latest review";
-    case "favorite":
-      return arrival ? "Just finished · a favourite" : "A favourite";
-    case "top":
-      return arrival ? "Just finished · rated highly" : "Rated highly";
-    case "finished":
-      return arrival ? "Just finished" : "Most recently finished";
-    case "reading":
-      return "Reading now";
-  }
-}
-
 /**
- * A full-bleed band of colour that sets one part of the page apart. The ground and its motif are
- * decoration on a layer of their own; the content sits in the usual column on top.
+ * The top of the page: the year's favourites dealt onto the table, the best of them largest.
+ * Another year sweeps these off and deals its own. The book he features in the desk is always
+ * dealt first, and largest, on the opening year.
  */
-function Tint({ tone, labelledBy, children }: { tone: "reviews" | "year" | "alltime"; labelledBy: string; children: ReactNode }) {
-  const band = BANDS[tone];
+function FrontTable({ site, now }: { site: PublicSite; now: number }) {
+  const lead = useMemo(() => pickLead(site, now), [site, now]);
+  const years = useMemo(() => frontYears(site), [site]);
+  const [picked, setPicked] = useState<number | null>(null);
+  const opening = lead?.book.finished_year && years.includes(lead.book.finished_year) ? lead.book.finished_year : (years[0] ?? null);
+  const year = picked !== null && years.includes(picked) ? picked : opening;
+  const books = useMemo(() => frontTable(site, year, year === opening ? lead : null), [site, year, opening, lead]);
+  const count = year === null ? 0 : site.finished.filter((b) => b.finished_year === year).length;
+
+  const pile = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = pile.current;
+    if (!el) return;
+    const read = () => setSize((s) => (s && s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight }));
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const spots = useMemo<PileSpot[] | null>(() => (size && size.w > 0 ? layPile(books, size.w, size.h, lead?.book.slug) : null), [books, size, lead]);
+
+  // Dealt in from the side the new year comes from, after the old year has been swept off.
+  const deal = useRef(0);
+  useLayoutEffect(() => {
+    const dir = deal.current;
+    deal.current = 0;
+    if (!dir || !pile.current || prefersReducedMotion()) return;
+    const from = dir > 0 ? pile.current.clientWidth + 200 : -500;
+    pile.current.querySelectorAll<HTMLElement>(".ft-dealt").forEach((el, i) => {
+      el.animate([{ transform: `translate(${from}px, ${pile.current!.clientHeight * 0.3 + i * 40}px) rotate(${dir * 50}deg)` }, { transform: el.style.transform }], { duration: 620, delay: i * 65, easing: "cubic-bezier(.12,.8,.2,1)", fill: "backwards" });
+    });
+  }, [year]);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const choose = (next: number) => {
+    if (next === year) return;
+    window.clearTimeout(timer.current);
+    const dir = year !== null && next < year ? 1 : -1;
+    const old = pile.current?.querySelectorAll<HTMLElement>(".ft-dealt");
+    if (!old?.length || prefersReducedMotion()) {
+      setPicked(next);
+      return;
+    }
+    old.forEach((el, i) => el.animate([{ transform: el.style.transform }, { transform: `translate(${dir > 0 ? -600 : window.innerWidth + 200}px, 120px) rotate(${-dir * 40}deg)` }], { duration: 300, delay: i * 22, easing: "cubic-bezier(.6,0,.9,.4)", fill: "forwards" }));
+    timer.current = window.setTimeout(() => {
+      deal.current = dir;
+      setPicked(next);
+    }, 340);
+  };
+
   return (
-    <section className={`nn-tint nn-tint--${tone}${band.ink === "deep" ? " nn-deep" : ""}`} aria-labelledby={labelledBy} style={{ "--t-h": band.h, "--t-s": `${band.s}%`, "--t-l": `${band.l}%` } as CSSProperties}>
-      <span className="nn-tint__bg" aria-hidden="true" />
-      <div className="nn-wrap nn-tint__in">{children}</div>
+    <section className="ft-deal ft-wood" aria-labelledby="nn-lead-title">
+      <div className="ft-deal__left">
+        <div className="nn-mast">
+          <h1 id="nn-lead-title" className="ft-deal__title">
+            {year === null ? (
+              site.profile.name
+            ) : (
+              <>
+                My favorites of <b>{year}</b>
+              </>
+            )}
+          </h1>
+          <span className="nn-mast__rule" aria-hidden="true" />
+        </div>
+        {site.profile.tagline && <p className="ft-deal__tag">{site.profile.tagline}</p>}
+        {years.length > 1 && (
+          <div className="ft-years" role="group" aria-label="Favorites by year">
+            {years.map((y) => (
+              <button key={y} type="button" aria-pressed={y === year} onClick={() => choose(y)}>
+                {y}
+              </button>
+            ))}
+          </div>
+        )}
+        {count > 0 && (
+          <TLink className="ft-go" to={`/books?year=${year}`}>
+            All {count} from {year}
+          </TLink>
+        )}
+      </div>
+      <div className="ft-pile" ref={pile}>
+        {books.map((b, i) => {
+          const s = spots?.[i];
+          return (
+            <TLink
+              key={`${b.slug}-${year}`}
+              to={`/books/${b.slug}`}
+              morph
+              className="ft-dealt"
+              aria-label={bookLabel(b)}
+              style={s ? { width: s.w, transform: `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) rotate(${s.rot.toFixed(2)}deg)` } : { visibility: "hidden" }}
+            >
+              <Cover book={b} size="L" eager decorative tilt={false} />
+              <Sticker book={b} />
+            </TLink>
+          );
+        })}
+      </div>
     </section>
   );
 }
 
-/** Arrivals that have already made their entrance during this page load: once is a delight, twice is a tic. */
-const arrived = new Set<string>();
+/** The books on the home page's papers, and whether any of them is a review he has written. */
+function paperBooks(site: PublicSite): { books: PublicBook[]; written: boolean } {
+  const written = homeReviews(site).books;
+  const coming = reviewsInProgress(site);
+  const shown = new Set([...written, ...coming].map((b) => b.slug));
+  const rated = site.finished.filter((b) => shownRating(b) !== null && b.finished_on && !shown.has(b.slug));
+  return { books: [...written, ...coming, ...rated].slice(0, 5), written: written.length > 0 };
+}
 
-/** The masthead and the lead story: one book, given the room a front page gives its main piece. */
-function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; now: number }) {
-  const book = pick?.book;
-  const arrival = Boolean(book && isBookArrival(book, now));
-  const [arriving] = useState(() => Boolean(arrival && book && !arrived.has(book.slug)));
-  useEffect(() => {
-    if (arrival && book) arrived.add(book.slug);
-  }, [arrival, book]);
-  const finished = book ? formatDate(book.finished_on, "short") : null;
-  const authors = book ? byline(book.authors) : "";
-  const reviewed = book ? hasReview(book) : false;
-  // A book with a bespoke review design may lend the front page its motif. Loaded on the side.
-  const Flourish = useReviewDesign(reviewed ? book?.slug : null).design?.LeadFlourish;
-  const counts = [
-    site.finished.length ? pluralise(site.finished.length, "book") + " finished" : "",
-    site.reading_now.length ? `${site.reading_now.length} in progress` : "",
-    site.up_next.length ? `${site.up_next.length} up next` : "",
-  ].filter(Boolean);
-  // The lead book colours its own band: a ground and a motif taken from its cover.
-  // It is the richest ground on the page: more saturated, and deep enough that its text is darkened to match.
-  const world = useBookWorld(book, { base: 84, world: { ink: "deep", rich: 10 } });
+/**
+ * The newest reviews as papers on the table. His written reviews come first (the one he chose in
+ * the desk leads); then any review he has marked as coming, labelled so; then the books he rated
+ * most recently, with their score and nothing said on his behalf.
+ */
+function ReviewPapers({ site }: { site: PublicSite }) {
+  const { books, written } = useMemo(() => paperBooks(site), [site]);
+  if (!books.length) return null;
+  const [first, ...rest] = books;
+  const tones = [PAPER_TONES[1], PAPER_TONES[0], PAPER_TONES[3], PAPER_TONES[2]];
   return (
-    <section className={`nn-lead${book ? " nn-deep" : ""}`} aria-labelledby="nn-lead-title" style={world.style}>
-      <span className="nn-lead__ground" aria-hidden="true" />
-      {book && <Wash book={book} className="nn-lead__wash" />}
-      <div className="nn-wrap nn-lead__in">
-        <header className="nn-mast">
-          <h1 id="nn-lead-title" className="nn-mast__tagline">
-            {site.profile.tagline || "Books finished, books in progress and books to come."}
-          </h1>
-          {counts.length > 0 && <p className="nn-mast__counts">{counts.join(" · ")}</p>}
-          <span className="nn-mast__rule" aria-hidden="true" />
-        </header>
-        {book && pick && (
-          <div className="nn-lead__story">
-            <div className="nn-lead__book" data-depth="">
-              <div className={`nn-lead__stage${arriving ? "" : " nn-lead__stage--lift"}`}>
-                {Flourish && (
-                  <span className="nn-lead__flourish" aria-hidden="true">
-                    <Flourish book={book} />
-                  </span>
-                )}
-                <Book3D book={book} to={`/books/${book.slug}`} isNew={arrival} arriving={arriving} stamp={finished ? `Finished ${finished}` : null} />
-                <span className="nn-lead__sweep" aria-hidden="true" />
-              </div>
-            </div>
-            <div className="nn-lead__text">
-              <p className="nn-eyebrow nn-eyebrow--accent nn-lead__eyebrow">{leadEyebrow(pick, arrival)}</p>
-              <h2 className="nn-lead__title">
-                <TLink to={`/books/${book.slug}`}>{book.title}</TLink>
-              </h2>
-              {book.subtitle && <p className="nn-lead__subtitle">{book.subtitle}</p>}
-              {authors && <p className="nn-lead__author">by {authors}</p>}
-              {book.review_headline && <p className="nn-lead__headline">{book.review_headline}</p>}
-              {reviewed && isPlaceholderReview(book) && <PlaceholderNotice compact className="nn-lead__placeholder" />}
-              {!reviewed && <AboutBlurb text={book.description} max={280} className="nn-lead__about" />}
-              <div className="nn-lead__row">
-                {book.rating !== null && (
-                  <p className="nn-lead__rating">
-                    <span className="nn-sr">Rated </span>
-                    <span className="nn-lead__rating-num">{formatRating(book.rating)}</span>
-                    <span className="nn-lead__rating-of">
-                      <span className="nn-sr"> </span>out of 10
-                    </span>
-                  </p>
-                )}
-                <TLink to={reviewed ? reviewPath(book.slug) : `/books/${book.slug}`} className="nn-btn">
-                  {/* A placeholder is a page in progress, not a review to read. */}
-                  {reviewed ? (isPlaceholderReview(book) ? "See the review page" : "Read the review") : "Open the book"}
-                  <Arrow />
-                </TLink>
-              </div>
-              <Topics topics={book.topics.slice(0, 4)} />
-            </div>
+    <section className="ft-reviews ft-wood" aria-labelledby="nn-reviews">
+      <div className="ft-head">
+        <h2 id="nn-reviews" className="ft-h2">
+          {written ? "Recent reviews" : "Reviews and ratings"}
+        </h2>
+        <TLink className="ft-go" to="/reviews">
+          All reviews
+        </TLink>
+      </div>
+      <div className="ft-reviews__grid">
+        <Paper book={first} kind="picture" tone={{ bg: "#fff" }} className="ft-paper--lead" lead />
+        {rest.length > 0 && (
+          <div className="ft-reviews__rest">
+            {rest.map((b, i) => (
+              <Paper key={b.slug} book={b} kind={i === 0 || i === 3 ? "picture" : "score"} tone={tones[i]} style={{ "--t": `${[2, -1.6, -2.2, 1.4][i]}deg` } as CSSProperties} />
+            ))}
           </div>
         )}
       </div>
@@ -139,54 +171,77 @@ function Lead({ site, pick, now }: { site: PublicSite; pick: LeadPick | null; no
   );
 }
 
-/**
- * His reviews, set larger than anything else below the lead. Only reviews he has written: a
- * labelled placeholder is never the spotlight, and with no written review the band stays away.
- */
-function ReviewsBand({ books, chosen = false }: { books: PublicBook[]; chosen?: boolean }) {
-  if (!books.length) return null;
-  // His pick leads the band; when it isn't also the newest review, the heading stops saying "latest".
-  const newest = books.reduce((a, b) => (Date.parse(b.review_published_at ?? "") > Date.parse(a.review_published_at ?? "") ? b : a), books[0]);
-  const title = chosen && newest.slug !== books[0].slug ? "Featured review" : books.length === 1 ? "The latest review" : "Latest reviews";
+/** The whole table seen from above: a picture of the Books page that opens it. */
+function TableTeaser({ site }: { site: PublicSite }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [seen, setSeen] = useState<{ layout: TableLayout; z: number } | null>(null);
+  const total = site.finished.length + site.reading_now.length;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const draw = () => setSeen({ layout: layTable(tableBooks(site), { by: "all" }, window.innerWidth > window.innerHeight), z: Math.max(el.clientWidth / 2500, 0.2) });
+    if (typeof IntersectionObserver === "undefined") {
+      draw();
+      return;
+    }
+    // Laid out only when it is nearly in view: it is a good deal of arithmetic for a glance.
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        watch.disconnect();
+        draw();
+      },
+      { rootMargin: "700px" },
+    );
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [site]);
+  if (total < 8) return null;
+  const b = seen?.layout.bounds;
   return (
-    <Tint tone="reviews" labelledBy="nn-reviews">
-      <SectionHead id="nn-reviews" eyebrow="Reviews" title={title} more={{ to: "/reviews", label: "All reviews" }} />
-      <ul className={`nn-revlist${books.length === 1 ? " nn-revlist--one" : ""}`}>
-        {books.slice(0, 3).map((b, i) => (
-          <ReviewCard key={b.slug} book={b} large={i === 0} index={i} />
-        ))}
-      </ul>
-      {/* On a phone the link moves below the cards (CSS shows one or the other), which leaves the
-          room beside the heading free for Mini Nithin. */}
-      <p className="nn-tint__foot">
-        <TLink className="nn-more" to="/reviews">
-          All reviews
-          <Arrow />
-        </TLink>
-      </p>
-    </Tint>
+    <section aria-labelledby="nn-year">
+      <TLink className="ft-top" to="/books">
+        <span className="ft-head">
+          <span id="nn-year" className="ft-h2" role="heading" aria-level={2}>
+            The whole table
+          </span>
+          <span className="ft-go">Push all {total} books around</span>
+        </span>
+        <span className="ft-top__view" ref={ref} aria-hidden="true">
+          {seen && b && (
+            <span className="ft-top__world" style={{ transform: `scale(${seen.z.toFixed(3)}) rotate(-6deg)` }}>
+              <span className="bt-board" style={{ left: b.x0, top: 120, width: b.x1 - b.x0, height: b.y1 - b.y0 }} />
+              {seen.layout.places.map(({ o, x, y }) => (
+                <span key={o.id} className="ft-top__book" style={{ width: o.w, height: o.cover * 1.5, transform: `translate(${(x - o.w / 2).toFixed(0)}px, ${(y - o.h / 2 - b.y0 + 120).toFixed(0)}px) rotate(${o.rot.toFixed(1)}deg)` }}>
+                  <TableCover item={{ ...o, cover: Math.min(o.cover, 200) }} />
+                </span>
+              ))}
+            </span>
+          )}
+        </span>
+      </TLink>
+    </section>
   );
 }
 
-function Nightstand({ books }: { books: PublicBook[] }) {
+/** His favourites of all time, on red. */
+function AllTime({ books }: { books: PublicBook[] }) {
   if (!books.length) return null;
   return (
-    <section className="nn-band__part" aria-labelledby="nn-now">
-      <div className="nn-striphead">
-        <h2 id="nn-now" className="nn-striphead__title">
-          On the nightstand
-        </h2>
-        <p className="nn-striphead__note">{books.length === 1 ? "One book in progress" : `${books.length} books in progress`}</p>
-      </div>
-      <ul className="nn-strip nn-strip--now">
-        {books.map((b, i) => (
-          <li key={b.slug} className="nn-strip__item" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
-            <TLink to={`/books/${b.slug}`} morph className="nn-strip__link">
-              <span className="nn-strip__cover">
-                <span className="nn-ribbon" aria-hidden="true" />
-                <Cover book={b} decorative />
+    <section className="ft-alltime" aria-labelledby="nn-alltime">
+      <h2 id="nn-alltime" className="ft-h2">
+        Favorites of all time
+      </h2>
+      <ul className={`ft-alltime__list ft-alltime__list--${books.length}`}>
+        {books.map((b) => (
+          <li key={b.slug}>
+            <TLink to={`/books/${b.slug}`} morph>
+              <span className="ft-alltime__cover">
+                <Cover book={b} size="L" decorative tilt={false} />
+                <Sticker book={b} />
               </span>
-              <span className="nn-strip__title">{b.title}</span>
+              <b>{b.title}</b>
+              <span className="ft-alltime__by">{[byline(b.authors), b.finished_year].filter(Boolean).join(", ")}</span>
             </TLink>
           </li>
         ))}
@@ -195,84 +250,61 @@ function Nightstand({ books }: { books: PublicBook[] }) {
   );
 }
 
-/** The reading queue in order, numbered, in one row. Shown high on the page and never hidden behind a scroll reveal. */
-function NextTen({ books, now }: { books: PublicUpNext[]; now: number }) {
+function ReadingNow({ books }: { books: PublicBook[] }) {
   if (!books.length) return null;
-  const count = books.length;
   return (
-    <section className="nn-band__part" aria-labelledby="nn-next">
-      <div className="nn-striphead">
-        <h2 id="nn-next" className="nn-striphead__title">
-          {count === 10 ? "The next ten" : "Up next"}
-        </h2>
-        <p className="nn-striphead__note">In the order they are planned to be read</p>
-        <TLink className="nn-more nn-striphead__more" to="/up-next">
-          See the list
-          <Arrow />
-        </TLink>
-      </div>
-      <ol className="nn-strip nn-strip--next">
-        {books.map((b, i) => {
-          const fresh = isArrival(b.added_at, now);
-          return (
-            <li key={b.slug} className={`nn-strip__item${fresh ? " is-arrival" : ""}`} style={{ "--i": Math.min(i, 12) } as CSSProperties}>
-              <TLink to={`/up-next/${b.slug}`} morph className="nn-strip__link">
-                <span className="nn-strip__cover">
-                  <span className="nn-strip__rank" aria-hidden="true">
-                    {b.rank}
-                  </span>
-                  <Cover book={b} decorative />
-                </span>
-                <span className="nn-strip__title">
-                  <span className="nn-sr">Number {b.rank}: </span>
-                  {b.title}
-                </span>
-                {fresh && <span className="nn-strip__fresh">New on the list</span>}
-              </TLink>
-            </li>
-          );
-        })}
-      </ol>
+    <section className="ft-now ft-wood" aria-labelledby="nn-now">
+      <h2 id="nn-now" className="ft-h2">
+        Reading now
+      </h2>
+      <ul>
+        {books.map((b) => (
+          <li key={b.slug}>
+            <TLink to={`/books/${b.slug}`} morph aria-label={bookLabel(b)} style={{ transform: `rotate(${((chance(b.slug) - 0.5) * 7).toFixed(1)}deg)` }}>
+              <span className="bt-ribbon" />
+              <Cover book={b} decorative tilt={false} />
+            </TLink>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
-/** The emphasised pieces: one large, the rest smaller and slightly askew. */
-function Features({ id, tone, eyebrow, title, books, now, more, worlds = false }: { id: string; tone: "year" | "alltime"; eyebrow: string; title: string; books: PublicBook[]; now: number; more?: { to: string; label: string }; worlds?: boolean }) {
-  // With worlds on, the cards are coloured together: each from its own cover, kept out of the
-  // band's hue family and the one above, and clearly apart from one another. The first book gets
-  // the feature panel, on a deeper two-tone ground of its own.
-  const palettes = useBookPalettes(books, worlds);
-  const dressed = useMemo(() => {
-    if (!worlds) return null;
-    const found = spreadWorlds(
-      books.map((b, i) => ({ palette: palettes[i], seed: b.slug, base: i === 0 ? 82 : 90, opts: i === 0 ? { ink: "deep" as const, rich: 10 } : {} })),
-      ALLTIME_AVOID,
-    );
-    const motifs = spreadMotifs(books.map((b) => b.slug));
-    return found.map((w, i) => {
-      const style: Record<string, string> = worldVars(w, books[i].slug);
-      if (i === 0) {
-        const second = companionWorld(w, ALLTIME_AVOID, w.l, "deep");
-        style["--w2-h"] = String(second.h);
-        style["--w2-l"] = `${second.l}%`;
-      }
-      return { style: style as CSSProperties, motif: motifs[i] };
-    });
-    // The palettes are compared by value: the array is new on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [worlds, books, palettes.map((p) => `${p.h}.${p.s}`).join(",")]);
+/** The next three books, in order; the rest are a press away. */
+function UpNext({ books, now }: { books: PublicUpNext[]; now: number }) {
   if (!books.length) return null;
-  const leans = [0, -1.1, 0.8, -0.6, 1];
   return (
-    <Tint tone={tone} labelledBy={id}>
-      <SectionHead id={id} eyebrow={eyebrow} title={title} more={more} />
-      <ul className={`nn-features nn-features--${Math.min(books.length, 5)}${worlds ? " nn-features--panel" : ""}`}>
-        {books.map((b, i) => (
-          <FeatureCard key={b.slug} book={b} large={i === 0} panel={worlds && i === 0} arrival={isBookArrival(b, now)} lean={leans[i % leans.length]} world={dressed?.[i]} />
+    <section className="ft-next" aria-labelledby="nn-next">
+      <div className="ft-head">
+        <h2 id="nn-next" className="ft-h2">
+          Up next
+        </h2>
+        <TLink className="ft-go" to="/up-next">
+          {books.length === 10 ? "All ten" : books.length > 3 ? `All ${books.length}` : "The list"}
+        </TLink>
+      </div>
+      <ol>
+        {books.slice(0, 3).map((b) => (
+          <li key={b.slug}>
+            <TLink to={`/up-next/${b.slug}`} morph>
+              <span className="ft-next__num">
+                <span className="nn-sr">Number </span>
+                {b.rank}
+              </span>
+              <span className="ft-next__cover">
+                <Cover book={b} decorative tilt={false} />
+              </span>
+              <span>
+                <b>{b.title}</b>
+                {byline(b.authors)}
+                {isArrival(b.added_at, now, 14) && <span className="ft-next__new">New on the list</span>}
+              </span>
+            </TLink>
+          </li>
         ))}
-      </ul>
-    </Tint>
+      </ol>
+    </section>
   );
 }
 
@@ -444,36 +476,26 @@ const loadShelf = () => import("../mini/ShelfSpot");
 export default function Home({ site }: { site: PublicSite }) {
   const { now } = useSiteState();
   useTitle(null);
-  const pick = useMemo(() => pickLead(site, now), [site, now]);
-  const leadSlug = pick?.book.slug;
-  const { books: reviews, chosen: reviewChosen } = useMemo(() => homeReviews(site), [site]);
-  // The year's favourites follow the automatic pick's year, so a chosen older lead doesn't move them.
-  const autoYear = useMemo(() => automaticLead(site, now)?.book.finished_year, [site, now]);
-  const year = autoYear ?? pick?.book.finished_year ?? new Date(now).getFullYear();
-  const { yearFavs, allTime } = useMemo(() => {
-    const shown = new Set<string>([leadSlug ?? "", ...reviews.slice(0, 3).map((b) => b.slug)]);
-    const yearFavs = favouritesOfYear(site.finished, year, shown);
-    for (const b of yearFavs) shown.add(b.slug);
-    return { yearFavs, allTime: allTimeFavourites(site.finished, shown) };
-  }, [site, year, leadSlug, reviews]);
+  const allTime = useMemo(() => allTimeFavourites(site.finished), [site]);
   const { recent, rest } = useMemo(() => {
-    const shown = new Set([leadSlug, ...yearFavs.map((b) => b.slug), ...allTime.map((b) => b.slug), ...reviews.slice(0, 3).map((b) => b.slug)]);
-    // Everything not shown above runs on quietly.
+    // Everything not already shown above runs on quietly.
+    const lead = pickLead(site, now);
+    const front = frontTable(site, lead?.book.finished_year ?? frontYears(site)[0] ?? null, lead);
+    const shown = new Set([...front, ...paperBooks(site).books, ...allTime].map((b) => b.slug));
     const quiet = site.finished.filter((b) => !shown.has(b.slug));
     return { recent: quiet.slice(0, 8), rest: quiet.slice(8, 30) };
-  }, [site, yearFavs, allTime, leadSlug, reviews]);
-  // The sections below the lead, in the order he set in the desk (every one, by default).
+  }, [site, now, allTime]);
+  // The sections below the front table, in the order he set in the desk (every one, by default).
   const order = site.home?.sections ?? HOME_SECTION_IDS;
   const parts: Record<HomeSectionId, ReactNode> = {
-    reviews: <ReviewsBand books={reviews} chosen={reviewChosen} />,
-    year: <Features id="nn-year" tone="year" eyebrow={String(year)} title={`More favourites of ${year}`} books={yearFavs} now={now} />,
-    alltime: <Features id="nn-alltime" tone="alltime" worlds eyebrow="All time" title="Favourites of all time" books={allTime} now={now} more={{ to: "/books?rating=9", label: "Highest rated" }} />,
+    reviews: <ReviewPapers site={site} />,
+    // The year's favourites are the front table itself, so this place shows the whole table.
+    year: <TableTeaser site={site} />,
+    alltime: <AllTime books={allTime} />,
     nightstand: (site.reading_now.length > 0 || site.up_next.length > 0) && (
-      <div className="nn-band nn-band--quiet" id="nn-nightstand">
-        <div className="nn-wrap nn-band__in">
-          <Nightstand books={site.reading_now} />
-          <NextTen books={site.up_next} now={now} />
-        </div>
+      <div id="nn-nightstand">
+        <ReadingNow books={site.reading_now} />
+        <UpNext books={site.up_next} now={now} />
       </div>
     ),
     recent: <Recent books={recent} rest={rest} total={site.finished.length} now={now} />,
@@ -484,15 +506,17 @@ export default function Home({ site }: { site: PublicSite }) {
   const empty = !site.finished.length && !site.reading_now.length && !site.up_next.length && !site.journal.length;
 
   return (
-    <>
-      <Lead site={site} pick={pick} now={now} />
+    <div className="ft-home">
+      <FrontTable site={site} now={now} />
       {empty && (
         <div className="nn-wrap nn-state">
           <p className="nn-state__text">The shelves are still being set up. Books will appear here as they are finished.</p>
         </div>
       )}
-      {order.map((id) => <Fragment key={id}>{parts[id]}</Fragment>)}
+      {order.map((id) => (
+        <Fragment key={id}>{parts[id]}</Fragment>
+      ))}
       <LazyMini load={loadCameo} rank={0} />
-    </>
+    </div>
   );
 }

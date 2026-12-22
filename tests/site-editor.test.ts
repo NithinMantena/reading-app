@@ -133,8 +133,8 @@ describe("site editor page", () => {
     expect(html).toContain("Edit the public site");
     for (const part of ["Top of the home page", "Home page order", "Favourites (1)", "The next ten", "Reading now", "Reviews", "Hidden books (1)", "Site name, tagline and Ask", "Journal"]) expect(html).toContain(part);
     // His order comes first, the hidden part says so.
-    expect(html.indexOf("From the journal")).toBeLessThan(html.indexOf("Latest reviews"));
-    expect(html).toMatch(/Latest reviews<\/button><span class="small muted"> · hidden/);
+    expect(html.indexOf("From the journal")).toBeLessThan(html.indexOf("Reviews and ratings"));
+    expect(html).toMatch(/Reviews and ratings<\/button><span class="small muted"> · hidden/);
     // Focus is marked "review coming"; the hidden book is listed with a Show button.
     expect(html).toContain("Marked “review coming”");
     expect(html).toContain("Secret Book");

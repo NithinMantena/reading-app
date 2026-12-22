@@ -54,6 +54,14 @@ export function formatDate(iso: string | null | undefined, style: DateStyle = "l
 }
 
 /** Ratings are 0–10 with one decimal; whole numbers read better without ".0". */
+/**
+ * The rating a visitor may see. The server already withholds anything under 8; this keeps the
+ * rule even if a lower number ever reached the page.
+ */
+export function shownRating(book: { rating: number | null }): number | null {
+  return book.rating !== null && book.rating >= 8 ? book.rating : null;
+}
+
 export function formatRating(rating: number): string {
   const r = Math.round(rating * 10) / 10;
   return Number.isInteger(r) ? String(r) : r.toFixed(1);

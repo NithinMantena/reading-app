@@ -205,17 +205,15 @@ describe("links into the review page", () => {
     expect(render("/books/the-coming-wave")).not.toContain("/books/the-coming-wave/review");
   });
 
-  it("links the home page's lead and cards, and the shelf's tiles, to review pages", () => {
+  it("links the home page's papers, and the list's tiles, to review pages", () => {
     const home = render("/");
-    const lead = home.slice(home.indexOf('class="nn-lead'), home.indexOf("</section>", home.indexOf('class="nn-lead')));
-    // The lead is his best-rated book of the year; the fixture's has a review.
-    expect(lead).toContain('href="/books/thinking-fast-and-slow/review"');
-    expect(lead).toContain("Read the review");
+    const papers = home.slice(home.indexOf('id="nn-reviews"'), home.indexOf("</section>", home.indexOf('id="nn-reviews"')));
     const reviewed = FIXTURE.finished.filter(hasReview);
     expect(reviewed.length).toBeGreaterThan(1);
-    const shelf = render("/books");
+    expect(papers).toContain("Read the review");
+    const shelf = render("/books?view=list");
     for (const b of reviewed) {
-      expect(home).toContain(`href="${reviewPath(b.slug)}"`);
+      expect(papers).toContain(`href="${reviewPath(b.slug)}"`);
       expect(shelf).toContain(`href="${reviewPath(b.slug)}"`);
     }
     const unreviewed = FIXTURE.finished.find((b) => !hasReview(b)) as PublicBook;
@@ -240,19 +238,12 @@ describe("the home page's lead story", () => {
     expect(pickLead(written)?.book.slug).toBe("chip-war");
   });
 
-  it("gives every lead the animated stage, and lends Chip War's motif when Chip War leads", () => {
-    const plain = render("/");
-    expect(plain).toContain("nn-lead__stage");
-    expect(plain).toContain("nn-lead__sweep");
-    expect(plain).not.toContain("cw-lead");
+  it("always deals the lead onto the opening table, without a score when it has none", () => {
     const html = render("/", onlyPlaceholder);
-    const lead = html.slice(html.indexOf('class="nn-lead'), html.indexOf("</section>", html.indexOf('class="nn-lead')));
-    expect(lead).toContain("Chip War");
-    expect(lead).toContain("Reading now · review to come");
-    expect(lead).toContain(LABEL_HTML);
-    expect(lead).toContain('href="/books/chip-war/review"');
-    expect(lead).toMatch(/<span class="nn-lead__flourish" aria-hidden="true"><span class="cw-lead"/);
+    const lead = html.slice(html.indexOf('class="ft-deal'), html.indexOf("</section>"));
+    expect(lead).toContain('href="/books/chip-war"');
     expect(lead).not.toContain("out of 10");
+    expect(html).not.toContain("cw-lead");
   });
 });
 
@@ -277,18 +268,26 @@ describe("placeholder reviews are not presented as reviews", () => {
     expect(newest.slug).not.toBe("chip-war");
     const spot = band(render("/", finishedPlaceholder));
     expect(spot).toContain(newest.title);
-    expect(spot).not.toContain("Chip War");
-    expect(spot).not.toContain(LABEL_HTML);
+    expect(spot).toContain("Recent reviews");
+    // The coming review may follow, but only after the written ones and only under its label.
+    const coming = spot.indexOf("Chip War");
+    expect(coming).toBeGreaterThan(spot.indexOf(newest.title));
+    expect(spot.indexOf("Read the review")).toBeLessThan(coming);
+    expect(spot.slice(coming, spot.indexOf("</a>", coming))).toContain(LABEL_HTML);
+    expect(spot.slice(coming, spot.indexOf("</a>", coming))).not.toContain("Read the review");
   });
 
-  it("leaves the review spotlight out when no written review exists", () => {
+  it("never claims to have a review when none is written", () => {
     const html = render("/", onlyPlaceholder);
-    expect(html).not.toContain('id="nn-reviews"');
-    expect(html).not.toMatch(/The latest review|Latest reviews/);
-    expect(html).not.toContain("nn-revlist");
-    // Chip War is still on the page, as a rated book that opens its own page, not its review.
-    expect(html).toContain('href="/books/chip-war"');
-    expect(html).not.toContain(`href="${reviewPath("chip-war")}"`);
+    const spot = band(html);
+    expect(html).not.toMatch(/The latest review|Latest reviews|Recent reviews/);
+    expect(spot).toContain("Reviews and ratings");
+    expect(html).not.toContain("Read the review");
+    // The coming review is labelled; every other paper opens its book, with a score and no promise.
+    expect(spot).toContain(LABEL_HTML);
+    expect(spot.match(new RegExp(LABEL_HTML, "g"))).toHaveLength(1);
+    expect(spot.match(/class="ft-lines"/g)).toHaveLength(1);
+    expect(spot.match(/href="\/books\/[^"]+\/review"/g)).toEqual([`href="${reviewPath("chip-war")}"`]);
   });
 
   it("gives a finished book's placeholder one quiet way to its review page, and no review button", () => {

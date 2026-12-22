@@ -22,7 +22,7 @@ One Vite app, one Cloudflare Pages deploy, two route trees:
 | Path | What |
 | --- | --- |
 | `/` | Public home |
-| `/books` | Every published finished book (the shelf), filter by year, topic, rating |
+| `/books` | Every published book on one big table (drag, zoom), arranged by all, year or topic; `?view=list` is the searchable list with filters |
 | `/books/:slug` | One book: cover, rating, review, key ideas, dates |
 | `/journal` and `/journal/:slug` | Journal notes |
 | `/ask` | Ask my library (AI chat) |
