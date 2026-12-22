@@ -6,4 +6,4 @@
 Contact: https://github.com/NithinMantena/reading-app/issues
 Expires: 2027-12-14T00:00:00.000Z
 Preferred-Languages: en
-Canonical: https://nithinmantena.github.io/reading-app/.well-known/security.txt
+Canonical: https://nithins-nightstand.pages.dev/.well-known/security.txt

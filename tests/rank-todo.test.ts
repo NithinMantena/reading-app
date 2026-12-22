@@ -244,7 +244,7 @@ describe("GET /v1/book-ranking/waiting", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       started: true, ranked: 1, finished: 2,
-      waiting: [{ id: B, title: "New Book", authors: [], cover_url: null, finished_on: "2026-12-12", finished_precision: "day", rank_link: `https://nithinmantena.github.io/reading-app/desk/rank?book=${B}` }],
+      waiting: [{ id: B, title: "New Book", authors: [], cover_url: null, finished_on: "2026-12-12", finished_precision: "day", rank_link: `https://nithins-nightstand.pages.dev/desk/rank?book=${B}` }],
     });
     expect(calls.find((c) => c.table === "book_rankings")?.select).toBe("ranked:state->ranked");
   });

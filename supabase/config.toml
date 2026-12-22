@@ -13,7 +13,7 @@ major_version = 15
 
 [auth]
 site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173", "https://nithinmantena.github.io/reading-app", "https://nithinmantena.github.io/reading-app/"]
+additional_redirect_urls = ["http://localhost:5173", "https://nithins-nightstand.pages.dev", "https://nithins-nightstand.pages.dev/"]
 jwt_expiry = 3600
 # Only the owner signs in, with GitHub. No new accounts, no email or anonymous sign-in.
 enable_signup = false

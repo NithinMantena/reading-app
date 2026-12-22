@@ -17,16 +17,16 @@ assets, branding or text with it.
 
 ## Addresses
 
-One Vite app, one GitHub Pages deploy, two route trees:
+One Vite app, one Cloudflare Pages deploy, two route trees:
 
 | Path | What |
 | --- | --- |
-| `/reading-app/` | Public home |
-| `/reading-app/books` | Every published finished book (the shelf), filter by year, topic, rating |
-| `/reading-app/books/:slug` | One book: cover, rating, review, key ideas, dates |
-| `/reading-app/journal` and `/journal/:slug` | Journal notes |
-| `/reading-app/ask` | Ask my library (AI chat) |
-| `/reading-app/desk/...` | The owner desk (the former app). Old links such as `/library/:id`, `/queue`, `/discover`, `/preferences` redirect into `/desk/...` so bot and MCP links keep working |
+| `/` | Public home |
+| `/books` | Every published finished book (the shelf), filter by year, topic, rating |
+| `/books/:slug` | One book: cover, rating, review, key ideas, dates |
+| `/journal` and `/journal/:slug` | Journal notes |
+| `/ask` | Ask my library (AI chat) |
+| `/desk/...` | The owner desk (the former app). Old links such as `/library/:id`, `/queue`, `/discover`, `/preferences` redirect into `/desk/...` so bot and MCP links keep working |
 
 The public tree must not load Supabase auth. The desk is code-split (`React.lazy`) so the
 public bundle stays small and fast on a phone. GitHub sign-in still returns to the site root

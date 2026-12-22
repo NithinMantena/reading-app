@@ -1,6 +1,6 @@
 # Reading
 
-**App: https://nithinmantena.github.io/reading-app/**
+**App: https://nithins-nightstand.pages.dev/**
 
 A personal reading home: a log of books read, a wishlist, a queue of saved articles and papers,
 and five discovery shelves that recommend worthwhile readings published in the immediately
@@ -14,7 +14,7 @@ only the configured GitHub account can sign in and read or change anything.
 
 | Layer | Choice |
 | --- | --- |
-| Frontend | TypeScript + React (Vite), static build on GitHub Pages |
+| Frontend | TypeScript + React (Vite), static build on Cloudflare Pages |
 | Backend | Supabase: Postgres with row-level security, GitHub sign-in, one Edge Function serving the versioned `/v1` API, scheduled jobs (Phase 2) |
 | Bot | `bot/reading.mjs` CLI + OpenClaw skill, authenticated with revocable scoped tokens |
 | MCP | 32 tools for Claude/Codex, running in a shared Docker MCP profile or local Node process |
