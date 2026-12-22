@@ -35,6 +35,7 @@ export interface ReviewDesignModule {
 /** slug → lazy module, so one book's animation code never weighs on the rest of the site. */
 const DESIGNS: Record<string, () => Promise<ReviewDesignModule>> = {
   "chip-war": () => import("./chip-war"),
+  focus: () => import("./focus"),
 };
 
 const loaded = new Map<string, ReviewDesignModule | null>();

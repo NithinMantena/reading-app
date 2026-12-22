@@ -130,6 +130,22 @@ describe("review page", () => {
     expect(render("/books/the-farmer-from-merna")).not.toContain(LABEL_HTML);
   });
 
+  it("opens Focus on its factory, with the cover in the middle and the scene kept out of the way of a screen reader", () => {
+    const focus = withBook((b) => (b.slug === "chip-war" ? { ...b, slug: "focus", title: "Focus", subtitle: null, authors: ["Marc Hijink"] } : b));
+    const html = render("/books/focus/review", focus);
+    expect(html).toContain('data-design="focus"');
+    expect(html).not.toContain('data-design="generic"');
+    expect(html).toMatch(/<h1[^>]*>Focus<\/h1>/);
+    expect(html).toContain('alt="Cover of Focus by Marc Hijink"');
+    expect(html).toMatch(/<div class="fo-scene__picture" aria-hidden="true">/);
+    // The still is in the page from the start; the film only joins it in a browser that wants motion.
+    expect(html).toContain("fo-scene__still");
+    expect(html).not.toContain("<video");
+    // The review itself is untouched.
+    expect(html).toContain(LABEL_HTML);
+    expect(html).toContain('href="/books/focus"');
+  });
+
   it("gives a book without a bespoke design the generic page", () => {
     const html = render("/books/the-farmer-from-merna/review");
     expect(html).toContain('data-design="generic"');

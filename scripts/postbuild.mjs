@@ -18,7 +18,7 @@ if (blocking.length) throw new Error(`dist/index.html has ${blocking.length} par
 // public/preload.js, which skips desk paths.
 const sitePreload = /\s*<link\b[^>]*\bdata-nn-site\b[^>]*>/i;
 writeFileSync("dist/404.html", html.replace(sitePreload, ""));
-for (const dir of ["books", "reviews", "up-next", "journal", "ask", "books/chip-war/review"]) {
+for (const dir of ["books", "reviews", "up-next", "journal", "ask", "books/chip-war/review", "books/focus/review"]) {
   mkdirSync(`dist/${dir}`, { recursive: true });
   copyFileSync("dist/index.html", `dist/${dir}/index.html`);
 }

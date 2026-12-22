@@ -25,6 +25,7 @@ export function contentSecurityPolicy(supabaseUrl: string | undefined): string {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
+    "media-src 'self'",
     `connect-src ${connect.join(" ")}`,
     "manifest-src 'self'",
     "base-uri 'self'",

@@ -1,0 +1,144 @@
+/* Focus: the factory across the top, the book in the middle of it. The drawing is 3600 by 1080
+   and keeps 700 of its middle clear; --book stays inside that at every width. The drawing keeps
+   its own colours. Everything that softens it is in .fo-scene__wash. */
+
+.fo {
+  --scene: max(30vw, min(400px, 180px + 31vw));
+  --book: clamp(146px, 8.6vw + 112px, 280px);
+}
+.fo-hero {
+  position: relative;
+  padding-bottom: clamp(12px, 2vw, 24px);
+}
+
+.fo-scene {
+  position: relative;
+  height: var(--scene);
+  overflow: hidden;
+  overflow: clip;
+  background: #fcf6e8;
+}
+.fo-scene__picture {
+  position: absolute;
+  inset: 0;
+}
+.fo-scene__still,
+.fo-scene__film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.fo-scene__film {
+  opacity: 0;
+}
+.fo-scene__film.is-running {
+  opacity: 1;
+}
+/* The whitewash: thin all over, thickest behind the book, and gone into the page at the foot. */
+.fo-scene__wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, var(--paper) 0, transparent 7%),
+    radial-gradient(calc(var(--book) * 1.5) calc(var(--book) * 1.45) at 50% 92%, color-mix(in srgb, var(--paper) 88%, transparent) 30%, transparent),
+    color-mix(in srgb, var(--paper) 34%, transparent);
+}
+.fo-scene__hold {
+  position: absolute;
+  right: max(6px, env(safe-area-inset-right));
+  top: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-3);
+  opacity: 0.75;
+  cursor: pointer;
+}
+.fo-scene__hold:hover,
+.fo-scene__hold:focus-visible {
+  opacity: 1;
+}
+
+.fo-hero__crumbs {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0 18px;
+  pointer-events: none;
+}
+.fo-hero__crumbs > * {
+  pointer-events: auto;
+}
+.fo-hero__crumbs .nn-crumb {
+  color: var(--ink-2);
+}
+
+.fo-hero__book {
+  position: relative;
+  width: var(--book);
+  margin: calc(var(--book) * -0.68) auto 0;
+  filter: drop-shadow(0 18px 26px rgb(58 51 43 / 0.24));
+}
+.fo-hero__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: clamp(24px, 3vw, 36px);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The factory is seen first, for a moment. Then the wash comes down and the book rises into its place. */
+  .fo-scene__wash {
+    animation: fo-wash 1.5s ease 0.35s both;
+  }
+  .fo-hero__book {
+    animation: fo-rise 1.15s var(--ease-out) 0.1s both;
+  }
+  .fo-hero__text > * {
+    animation: nn-rise-in 0.85s var(--ease-out) 0.45s both;
+  }
+  /* Scrolling: the factory stays behind while the book and the page come up over it. */
+  @supports (animation-timeline: scroll()) {
+    .fo-scene__picture {
+      animation: fo-behind linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 560px;
+    }
+  }
+}
+@keyframes fo-wash {
+  from {
+    opacity: 0.25;
+  }
+}
+@keyframes fo-rise {
+  from {
+    transform: translateY(calc(var(--book) * 0.3));
+  }
+}
+@keyframes fo-behind {
+  to {
+    transform: translateY(90px);
+  }
+}
+
+@media print {
+  .fo-scene {
+    display: none;
+  }
+  .fo-hero__book {
+    margin-top: 0;
+  }
+}
