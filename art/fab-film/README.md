@@ -1,0 +1,29 @@
+# Fab film
+
+A 32-second looping film of a toy-style chip factory, modelled and rendered in code with Blender
+(the `bpy` package from PyPI, Cycles on the CPU). It is not wired into the site.
+
+```
+python3 -m venv venv && venv/bin/pip install bpy pillow
+venv/bin/python film.py check                 # distances between people, foot sliding, the loop's join
+venv/bin/python film.py still out 2 19.7      # single moments, in seconds
+venv/bin/python film.py frames out            # all 768 frames; resumes where it stopped
+venv/bin/python post.py out film.mp4 20       # camera shake and encoding
+```
+
+About 13 seconds a frame on four cores.
+
+| File | What is in it |
+| --- | --- |
+| `people.py` | The figures: proportions, suits, faces, and how they are posed |
+| `factory.py` | The hall, tools, big machine, gallery, palette (`C`) and lights |
+| `choreo.py` | Who does what and when, the robots, the quake (`QUAKE`, in seconds) |
+| `film.py` | Camera, picture size, and `GRADE` |
+| `post.py` | Camera shake, encoding, and an optional grading LUT |
+
+**Grading.** The film is rendered neutral. `GRADE` in `film.py` sets exposure and gamma before
+rendering. To grade finished frames without rendering again, run `LUT=look.cube python post.py …`.
+
+**Hidden in it.** An older man with white hair, glasses and a red tie watches from the balcony on the
+right with his tea. The engineer with blue glasses, black curls and mustard armbands is behind the
+inspection table.
