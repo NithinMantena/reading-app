@@ -33,3 +33,7 @@ inspection table.
 `stills.py OUT a|b|c [width] [samples]` renders one frame of the same moment in one of three
 simpler styles: `a` soft clay, `b` flat cut-out, `c` thin line. Colours, fog and blur for each
 are in `STYLES` at the top; the shared camera is `CAM`.
+
+`soft.py OUT 1|2|3 [width] [samples]` is the next round: rounded, pale, with faces that show
+emotion. `LOOKS` holds the colours, the eye type and whether hoods are up; `person()` takes the
+pose, build, hair and mood; `face()` draws the eyes, brows and mouth.
