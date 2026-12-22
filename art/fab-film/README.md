@@ -41,3 +41,7 @@ pose, build, hair and mood; `face()` draws the eyes, brows and mouth.
 `flat.py OUT paper|ink|print [scale]` is the flat, drawn round: one wide scene in three unrelated
 styles. The scene lists at the top say who and what is where; each class is one way of drawing it.
 Needs `skia-python` (not Blender).
+
+`wide.py OUT [scale]` is the chosen look, ink and wash, as a wide scene (2.39 to 1): sharp people
+in front, a blurred background of outlines, and two tints of one drawing. `TINTS`, `BLUR` and
+`FADE` at the top are the places to grade it.
