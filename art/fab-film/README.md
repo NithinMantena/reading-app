@@ -27,3 +27,9 @@ rendering. To grade finished frames without rendering again, run `LUT=look.cube 
 **Hidden in it.** An older man with white hair, glasses and a red tie watches from the balcony on the
 right with his tea. The engineer with blue glasses, black curls and mustard armbands is behind the
 inspection table.
+
+## Style stills
+
+`stills.py OUT a|b|c [width] [samples]` renders one frame of the same moment in one of three
+simpler styles: `a` soft clay, `b` flat cut-out, `c` thin line. Colours, fog and blur for each
+are in `STYLES` at the top; the shared camera is `CAM`.
