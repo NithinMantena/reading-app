@@ -6,6 +6,13 @@
   --scene: max(30vw, min(400px, 180px + 31vw));
   --book: clamp(146px, 8.6vw + 112px, 280px);
 }
+/* A phone on its side: a shallower picture, so the book still shows. */
+@media (max-height: 500px) {
+  .fo {
+    --scene: max(30vw, 230px);
+    --book: clamp(140px, 17.5vw, 180px);
+  }
+}
 .fo-hero {
   position: relative;
   padding-bottom: clamp(12px, 2vw, 24px);
