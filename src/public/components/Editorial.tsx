@@ -12,7 +12,7 @@ import { TLink } from "./TLink";
 
 const TIER_LABEL: Record<Exclude<FeatureTier, null>, string> = {
   reviewed: "Review",
-  favorite: "Favourite",
+  favorite: "Favorite",
   top: "Rated highly",
 };
 

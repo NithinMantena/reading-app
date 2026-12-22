@@ -4,6 +4,8 @@ import { BookTile } from "../components/BookTile";
 import { BookRow } from "../components/Editorial";
 import { filterBooks, groupByYear, hasWrittenReview, isBookArrival, isFiltered, NO_FILTER, parseShelfFilter, pluralise, shelfFilterQuery, splitFeatured, topicsInUse, type ShelfFilter } from "../lib/books";
 import { useSiteState, useTitle } from "../site";
+import { BookTable } from "../table/BookTable";
+import type { Arrangement } from "../table/layout";
 import type { PublicSite } from "../types";
 
 const RATING_STEPS = [9, 8] as const;
@@ -15,10 +17,49 @@ function tone(topic: string): string {
   return TOPIC_TONES[n % TOPIC_TONES.length];
 }
 
+/** What the address asks the table to show. A search, a rating or "reviewed only" needs the list. */
+export function wantsList(params: URLSearchParams): boolean {
+  return params.get("view") === "list" || Boolean(params.get("q")?.trim()) || params.has("rating") || params.get("reviewed") === "1";
+}
+
+export function readArrangement(params: URLSearchParams): Arrangement {
+  const topic = params.get("topic")?.trim() || null;
+  if (topic || params.get("by") === "topics") return { by: "topics", topic };
+  const year = params.get("year");
+  if (year || params.get("by") === "years") return { by: "years", year: year === "earlier" ? "Earlier" : year === "now" ? "Reading now" : year };
+  return { by: "all" };
+}
+
+export function arrangementQuery(how: Arrangement): string {
+  if (how.by === "all") return "";
+  if (how.by === "topics") return how.topic ? new URLSearchParams({ topic: how.topic }).toString() : "by=topics";
+  return how.year ? new URLSearchParams({ year: how.year === "Earlier" ? "earlier" : how.year === "Reading now" ? "now" : how.year }).toString() : "by=years";
+}
+
+/** /books: every book on one big table, or the same books as a list that can be searched. */
 export default function Shelf({ site }: { site: PublicSite }) {
-  const { now } = useSiteState();
   const [params, setParams] = useSearchParams();
   useTitle("Books");
+  const list = wantsList(params) || site.finished.length + site.reading_now.length === 0;
+  const how = useMemo(() => readArrangement(params), [params]);
+  const go = (query: string) => setParams(new URLSearchParams(query), { replace: true, preventScrollReset: true });
+  if (list) return <ShelfList site={site} onTable={() => go("")} />;
+  return (
+    <div className="bt">
+      <h1 className="nn-sr">Books</h1>
+      <div className="bt-bar">
+        <button type="button" className="bt-tab bt-tolist" onClick={() => go("view=list")}>
+          Search
+        </button>
+      </div>
+      <BookTable site={site} how={how} onArrange={(next) => go(arrangementQuery(next))} />
+    </div>
+  );
+}
+
+function ShelfList({ site, onTable }: { site: PublicSite; onTable: () => void }) {
+  const { now } = useSiteState();
+  const [params, setParams] = useSearchParams();
 
   const filter = useMemo(() => parseShelfFilter(params), [params]);
   const topics = useMemo(() => topicsInUse(site.finished), [site]);
@@ -28,7 +69,13 @@ export default function Shelf({ site }: { site: PublicSite }) {
   const shown = useMemo(() => filterBooks(site.finished, filter), [site, filter]);
   const groups = useMemo(() => groupByYear(shown), [shown]);
 
-  const apply = (next: ShelfFilter) => setParams(new URLSearchParams(shelfFilterQuery(next).slice(1)), { replace: true, preventScrollReset: true });
+  // The list stays the list, whatever the filter.
+  const queryFor = (next: ShelfFilter) => {
+    const p = new URLSearchParams(shelfFilterQuery(next).slice(1));
+    p.set("view", "list");
+    return p;
+  };
+  const apply = (next: ShelfFilter) => setParams(queryFor(next), { replace: true, preventScrollReset: true });
   const total = site.finished.length;
   const filtered = isFiltered(filter);
   // The raw value keeps a trailing space while typing; the parsed filter is trimmed.
@@ -37,11 +84,15 @@ export default function Shelf({ site }: { site: PublicSite }) {
   return (
     <div className="nn-wrap nn-shelf">
       <header className="nn-pagehead">
-        <p className="nn-eyebrow">The shelf</p>
         <h1 className="nn-h1">Books</h1>
         <p className="nn-pagehead__lede">
           {total > 0 ? `${pluralise(total, "book")} finished${site.stats.first_year ? ` since ${site.stats.first_year}` : ""}, newest first. Pick a topic to find something to read.` : "Nothing finished yet. The first book will appear here."}
         </p>
+        {total > 0 && (
+          <button type="button" className="nn-btn ft-totable" onClick={onTable}>
+            Back to the big table
+          </button>
+        )}
       </header>
 
       {total > 0 && (
@@ -64,7 +115,7 @@ export default function Shelf({ site }: { site: PublicSite }) {
               placeholder="Search by title, author or topic"
               value={typed}
               onChange={(e) => {
-                const p = new URLSearchParams(shelfFilterQuery({ ...filter, q: "" }).slice(1));
+                const p = queryFor({ ...filter, q: "" });
                 if (e.target.value.trim()) p.set("q", e.target.value.slice(0, 80));
                 setParams(p, { replace: true, preventScrollReset: true });
               }}

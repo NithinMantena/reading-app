@@ -50,7 +50,7 @@
   height: 6px;
   border: 1.25px solid #26211d;
   border-radius: 2px;
-  background: #faf6ef;
+  background: #ffffff;
   transform-origin: 100% 50%;
 }
 .nn-cameo__flap::after {
@@ -72,10 +72,9 @@
   background: #fffdf8;
   box-shadow: 0 6px 14px -10px rgba(38, 33, 29, 0.6);
   color: #26211d;
-  font-family: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-family: "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
   font-size: 0.95rem;
-  font-style: italic;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   transform-origin: calc(50% + var(--tail, 0px)) 100%;

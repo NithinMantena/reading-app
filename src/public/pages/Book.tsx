@@ -5,11 +5,10 @@ import { Arrow, NewMark, Topics } from "../components/Bits";
 import { Cover } from "../components/Cover";
 import { BookRow, TierFlag } from "../components/Editorial";
 import { OwnerLink } from "../components/OwnerLink";
-import { Rating } from "../components/Rating";
 import { Reveal } from "../components/Reveal";
+import { BookPicture, hasScene } from "../components/Scene";
 import { TLink } from "../components/TLink";
-import { Wash } from "../components/Wash";
-import { byline, clip, findBook, formatDate, hasReview, hasWrittenReview, isBookArrival, isFeatured, isPlaceholderReview, neighbours, paragraphs, readingMinutes, reviewPath } from "../lib/books";
+import { byline, clip, findBook, formatDate, formatRating, hasReview, shownRating, hasWrittenReview, isBookArrival, isFeatured, isPlaceholderReview, neighbours, paragraphs, readingMinutes, reviewPath } from "../lib/books";
 import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
 import type { PublicBook, PublicSite } from "../types";
@@ -220,45 +219,55 @@ export default function BookPage({ site }: { site: PublicSite }) {
   const about = paragraphs(book.description);
   const arrival = isBookArrival(book, now);
   const reading = book.status === "reading";
+  const scene = hasScene(book.slug);
+  const rating = shownRating(book);
 
   return (
-    <article className={`nn-book${reviewed ? " nn-book--reviewed" : ""}`} aria-labelledby="nn-book-title">
-      <header className="nn-bookhero">
-        <Wash book={book} className="nn-bookhero__wash" />
-        <div className="nn-wrap nn-bookhero__in">
-          <div className={`nn-bookhero__cover${arrival ? " is-arrival" : ""}`} data-depth="">
-            <Cover key={book.slug} book={book} size="L" eager hero />
-            {arrival && <NewMark className="nn-bookhero__new" />}
+    <article className={`nn-book ft-book${reviewed ? " nn-book--reviewed" : ""}`} aria-labelledby="nn-book-title">
+      {/* The book's scene fills one side; a book without one shows its cover there instead. */}
+      <div className="ft-book__art">
+        <BookPicture key={book.slug} book={book} hero={!scene} />
+      </div>
+      <div className="ft-book__leaf">
+      <header className={`ft-book__head${scene ? " ft-book__head--scene" : ""}`}>
+        <p className="nn-crumb">
+          <BackCrumb site={site} fallback={{ to: "/books", label: "The shelf" }} />
+          <OwnerLink target={{ kind: "books", slug: book.slug }} />
+        </p>
+        {scene && (
+          <div className="ft-book__cover">
+            <Cover key={book.slug} book={book} size="L" eager hero tilt={false} />
           </div>
-          <div className="nn-bookhero__text">
-            <p className="nn-crumb">
-              <BackCrumb site={site} fallback={{ to: "/books", label: "The shelf" }} />
-              <OwnerLink target={{ kind: "books", slug: book.slug }} />
-            </p>
-            <p className="nn-bookhero__flags">
-              {reading ? <span className="nn-flag nn-flag--reading">Reading now</span> : <TierFlag book={book} />}
-              {book.favorite && reviewed && <span className="nn-flag nn-flag--favorite">Favourite</span>}
-            </p>
-            <h1 id="nn-book-title" className="nn-bookhero__title">
-              {book.title}
-            </h1>
-            {book.subtitle && <p className="nn-bookhero__subtitle">{book.subtitle}</p>}
-            {authors && <p className="nn-bookhero__author">by {authors}</p>}
-            {book.rating !== null && <Rating key={book.slug} value={book.rating} />}
-            <Dates book={book} />
-            <Topics topics={book.topics} />
-            {/* The review below has its own way in when it is a teaser; only his written review earns a button up here. */}
-            {hasWrittenReview(book) && !reading && (
-              <TLink to={reviewPath(book.slug)} className="nn-btn nn-bookhero__review">
-                Read the review
-                <Arrow />
-              </TLink>
-            )}
-          </div>
-        </div>
+        )}
+        <p className="nn-bookhero__flags">
+          {reading ? <span className="nn-flag nn-flag--reading">Reading now</span> : <TierFlag book={book} />}
+          {book.favorite && reviewed && <span className="nn-flag nn-flag--favorite">Favorite</span>}
+          {arrival && <NewMark />}
+        </p>
+        <h1 id="nn-book-title" className="ft-book__title">
+          {book.title}
+        </h1>
+        {book.subtitle && <p className="ft-book__subtitle">{book.subtitle}</p>}
+        {authors && <p className="ft-book__author">by {authors}</p>}
+        {rating !== null && (
+          <p className="ft-book__rating">
+            <span className="nn-sr">Rated </span>
+            <b>{formatRating(rating)}</b>
+            <span> out of 10</span>
+          </p>
+        )}
+        <Dates book={book} />
+        <Topics topics={book.topics} />
+        {/* The review below has its own way in when it is a teaser; only his written review earns a button up here. */}
+        {hasWrittenReview(book) && !reading && (
+          <TLink to={reviewPath(book.slug)} className="nn-btn nn-bookhero__review">
+            Read the review
+            <Arrow />
+          </TLink>
+        )}
       </header>
 
-      <div className="nn-wrap nn-book__body">
+      <div className="nn-book__body">
         {/* A finished book carries its review here too; a book still being read, or a stand-in review, points to the review page. */}
         {reviewed && (reading || isPlaceholderReview(book) ? <ReviewTeaser book={book} /> : <Essay book={book} />)}
 
@@ -323,6 +332,7 @@ export default function BookPage({ site }: { site: PublicSite }) {
             </ul>
           </section>
         )}
+      </div>
       </div>
 
       <Pager prev={prev} next={next} reading={reading} />

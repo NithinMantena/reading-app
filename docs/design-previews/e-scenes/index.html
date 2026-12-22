@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Nithin's Nightstand</title>
+<meta name="description" content="Books I've read, what I thought of them, and what I'm reading next.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../shared/mark-small.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#101322;--soft:#565b6d;--blue:#1747d1;--pad:18px;--top:56px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font:400 17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+:focus-visible{outline:3px solid #0b46c9;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:0;background:#fff;padding:12px 16px;z-index:99}.skip:focus{left:8px;top:8px}
+header{position:sticky;top:0;z-index:50;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 14px;height:var(--top);flex:none}
+.logo{display:flex;align-items:center;height:48px}.logo img{display:block;width:132px;height:auto}
+nav{display:flex}nav a{display:flex;align-items:center;height:48px;padding:0 8px;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+nav a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
+@media(max-width:379px){.logo img{width:118px}nav a{font-size:14px;padding:0 6px}}
+@media(min-width:760px){:root{--pad:40px;--top:64px}header{padding:0 28px}.logo img{width:190px}nav a{padding:0 14px;font-size:16px}}
+main{flex:1;display:flex;flex-direction:column;position:relative}
+[hidden]{display:none!important}
+h2{font-weight:800;font-stretch:75%;font-size:clamp(44px,7vw,104px);line-height:.88;letter-spacing:-.025em;text-wrap:balance}
+.go{display:inline-flex;align-items:center;min-height:48px;font-weight:700;text-underline-offset:5px;text-decoration-thickness:2px}
+.hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 30px}
+.cv{background:#ddd;border-radius:2px 4px 4px 2px}
+.big3{font-weight:850;line-height:.86;letter-spacing:-.03em;text-wrap:balance;overflow-wrap:break-word}
+/* latest reviews: one at a time, each in its own place */
+.hero{display:grid;background:var(--bg)}
+.hero .scn{position:relative;aspect-ratio:4/3;order:-1;display:block}
+.hero .txt{background:var(--ac);color:var(--ai);padding:24px var(--pad) 30px;display:flex;flex-direction:column;align-items:flex-start;container-type:inline-size}
+.hero .k{font-weight:600}.hero h1{margin:14px 0 14px;font-size:var(--fs)}
+.hero .btn{margin-top:22px;min-height:50px;display:inline-flex;align-items:center;padding:0 22px;background:var(--ai);color:var(--ac);font-weight:700;text-decoration:none}
+.hero .cv{width:92px;margin-top:22px;box-shadow:0 10px 22px rgba(0,0,0,.28)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr)}
+.tabs button{background:var(--bg);color:var(--ik);padding:10px;min-height:92px;display:flex;align-items:flex-end;gap:14px;position:relative}
+.tabs .cv{width:44px;flex:none;transition:transform .25s ease-out;transform-origin:50% 100%}.tabs span.t{display:none}
+.tabs [aria-pressed=true] .cv{transform:scale(1.22)}.tabs [aria-pressed=true]::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:currentColor}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,38fr) minmax(0,62fr);height:max(520px,calc(100svh - var(--top) - 124px - 45px))}.hero .scn{order:1;aspect-ratio:auto}.hero .txt{padding:34px var(--pad) 36px}.hero h1{margin:auto 0 16px}.hero .cv{width:clamp(92px,15vh,132px);margin:18px 0 0}.hero .btn{margin-top:26px}
+.tabs button{height:124px;padding:18px 20px;align-items:flex-end}.tabs .cv{width:56px}.tabs span.t{display:block;font-weight:700;font-stretch:88%;line-height:1.1;font-size:17px}}
+/* favourites of the year, standing on a ledge */
+.led{padding:54px 0 0}.led .hd{padding:0 var(--pad)}
+.yrs{display:flex;flex-wrap:wrap;gap:0 .32em;font-weight:850;font-size:clamp(46px,10vw,150px);line-height:.95;letter-spacing:-.035em;margin:8px 0 0;padding:0 var(--pad)}
+.yrs button{font-stretch:62%;color:#8a8fa0;line-height:1;min-height:48px;transition:font-stretch .35s,color .2s}.yrs [aria-pressed=true]{font-stretch:112%;color:var(--ink)}
+.shelf{display:flex;align-items:flex-end;gap:18px;padding:34px var(--pad) 0;overflow-x:auto;scrollbar-width:none;position:relative;background:linear-gradient(#fff,#fff) 0 0/100% calc(100% - 118px) no-repeat,var(--fl);transition:background-color .4s;color:var(--fi)}
+.shelf::-webkit-scrollbar{display:none}
+.shelf li{flex:none;width:calc(var(--w)*.62px)}.shelf a{display:block;text-decoration:none}.shelf .cv{box-shadow:10px 0 16px -6px rgba(16,19,34,.4)}
+.shelf .b{height:118px;padding-top:12px;display:block;line-height:1.12;font-size:14px;overflow:hidden}.shelf .b b{display:block;font-size:34px;line-height:1;font-weight:850;letter-spacing:-.04em;margin-bottom:4px}
+.shelf .mn{width:88px;margin-left:auto;padding-bottom:114px;flex:none;display:none}
+@media(hover:hover){.shelf a .cv{transition:transform .2s ease-out;transform-origin:50% 100%}.shelf a:hover .cv{transform:rotate(-2.5deg) translateY(-6px)}}
+@media(min-width:900px){.led{padding-top:90px}.shelf{gap:clamp(18px,2.4vw,40px);padding-top:56px}.shelf{overflow:hidden}.shelf li{width:min(19vw,calc((100vw - 2*var(--pad) - 130px - (var(--n) + 1)*clamp(18px,2.4vw,40px))*var(--s)))}.shelf li.mn{width:112px}.shelf .b{font-size:16px}.shelf .b b{font-size:46px}.shelf .mn{display:block;width:112px}}
+@media(prefers-reduced-motion:no-preference){.shelf.in li a{animation:up .55s cubic-bezier(.15,.9,.25,1.12) backwards;animation-delay:calc(var(--i)*55ms)}@keyframes up{from{transform:translateY(130%)}}}
+/* the tens */
+.tens h2{padding:84px var(--pad) 28px}
+.tens ul{display:grid;grid-template-columns:1fr 1fr}
+.tile{display:flex;flex-direction:column;position:relative;text-decoration:none;background:var(--bg);color:var(--ik);overflow:hidden;container-type:size}
+.tile .scn{position:relative;flex:1;min-height:0;display:block}
+.tile .tx{display:block;padding:clamp(12px,5cqw,30px);padding-top:clamp(8px,2cqw,14px)}
+.tile .by{display:block;font-size:15px;line-height:1.25;margin-top:.5em}
+.tile h3{font-size:var(--fs)}
+.tens .tile{height:112vw;max-height:520px}
+@media(min-width:900px){.tens h2{padding-top:120px;padding-bottom:44px}.tens ul{display:flex}.tens li{flex:1 1 0;min-width:0;transition:flex-grow .45s cubic-bezier(.3,0,.1,1)}.tens .tile{height:min(76vh,680px);max-height:none}}
+@media(min-width:900px) and (hover:hover){.tens li:hover{flex-grow:1.35}}
+/* every book */
+.all{display:block;text-decoration:none;background:var(--blue);color:#fff;padding-top:64px;overflow:hidden}
+.all .hd{padding:0 var(--pad)}.view{position:relative;display:block;height:400px;margin-top:30px;overflow:hidden}
+.view .w{position:absolute;left:50%;top:0;width:0;height:0;transform-origin:0 0}.view .t{position:absolute;overflow:hidden;box-shadow:0 14px 26px rgba(4,14,60,.45)}.view .t img{width:100%;height:100%;object-fit:cover;display:block}
+@media(min-width:900px){.all{padding-top:96px}.view{height:min(70vh,660px);margin-top:48px}}
+/* now and next */
+.two{display:grid}.two>section{padding:60px var(--pad) 68px}.two .now{background:#ffb8cb}.two .now ul{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 14px;margin-top:32px;align-items:end}.two .now a{display:block}.two .now .cv{box-shadow:0 8px 16px rgba(90,10,40,.3)}
+.two ol{margin-top:22px}.two ol a{display:flex;align-items:center;gap:18px;text-decoration:none;padding:10px 0;min-height:76px;border-top:2px solid var(--ink)}.two ol .n{font-weight:850;font-stretch:62%;font-size:56px;line-height:1;width:48px}.two ol .cv{width:44px;flex:none}.two ol b{display:block;font-size:19px;line-height:1.15}
+@media(min-width:900px){.two{grid-template-columns:1fr 1fr}.two>section{padding-block:96px 100px}.two .now ul{gap:28px 24px;margin-top:48px}.two h2{font-size:clamp(44px,5vw,80px)}}
+/* reviews: a wall of moving scenes, no two the same size */
+.rv{background:var(--ink);flex:1}
+.rv .hd{background:#fff;padding:26px var(--pad) 26px;align-items:center}
+.rv h1,.nx h1{font-weight:850;font-stretch:112%;font-size:clamp(50px,11vw,150px);line-height:.88;letter-spacing:-.045em}
+.rv .hd p{max-width:36ch;line-height:1.35;font-size:16px;color:var(--soft)}
+.btn2{min-height:50px;padding:0 22px;background:var(--ink);color:#fff;font-weight:700}
+.row{display:flex;height:var(--h)}.col{flex:var(--g) 1 0;min-width:0;display:flex;flex-direction:column}
+.col .tile{flex:var(--v,1) 1 0;min-height:0}
+.tile.side{flex-direction:row}.tile.side .scn{flex:1.25}.tile.side .tx{flex:1;align-self:flex-end;min-width:0}
+.tile.type{background:var(--ac);color:var(--ai);justify-content:space-between}.tile.type .sc2{display:block;font-weight:900;font-stretch:62%;line-height:.78;letter-spacing:-.04em;font-size:min(62cqw,46cqh);padding:clamp(14px,6cqw,30px) clamp(12px,5cqw,30px) 0}
+.tile .r{font-weight:850;font-size:1.5em;line-height:1;margin-right:.35em;letter-spacing:-.03em}
+.tile:focus-visible{outline-offset:-6px;box-shadow:none;z-index:2}
+@media(hover:hover){.tile h3{transition:font-stretch .35s}}
+/* up next */
+.nx{flex:1;padding:26px 0 0}.nx h1{padding:0 var(--pad)}.nx ol{margin-top:30px}
+.nx li a{display:grid;grid-template-columns:52px 74px minmax(0,1fr);gap:14px;padding:18px var(--pad);align-items:center;text-decoration:none;background:var(--bg);color:var(--ik)}
+.nx .n{font-weight:900;font-stretch:62%;font-size:74px;line-height:.8;letter-spacing:-.03em}.nx b{display:block;font-weight:850;font-size:clamp(22px,4vw,54px);line-height:.98;letter-spacing:-.02em;text-wrap:balance}.nx .a{display:block;margin-top:6px;line-height:1.3}.nx .d{display:none}
+@media(min-width:900px){.nx li a{grid-template-columns:150px 120px minmax(0,1fr) minmax(0,32ch);gap:32px;padding-block:28px}.nx .n{font-size:150px}.nx .d{display:block;font-size:16px;line-height:1.4}}
+/* book page: the scene stays put and the words travel over it */
+.bp{position:relative;flex:1;padding-bottom:12vh}
+.bp .bgx{position:fixed;left:0;right:0;top:var(--top);bottom:0;z-index:0}
+.bp .back{position:fixed;left:12px;top:calc(var(--top) + 12px);width:48px;height:48px;background:#fff;display:grid;place-items:center;z-index:4}.bp .back svg{width:24px}
+.sheet{position:relative;z-index:2;margin:calc(68svh - var(--top)) 14px 0;background:#fff;padding:0 20px 44px;max-width:860px}
+.sheet .cv.big{width:34%;max-width:210px;margin-bottom:22px;transform:translateY(-22%);margin-bottom:-4%;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+.sheet h1{font-size:var(--fs);container-type:normal}.sheet .in{container-type:inline-size}
+.sheet .st1{font-size:20px;line-height:1.3;margin-top:14px}.sheet .by{margin-top:10px;color:var(--soft)}
+.rate{display:flex;align-items:baseline;gap:9px;margin-top:20px}.rate b{font-weight:900;font-stretch:62%;font-size:92px;line-height:.8;letter-spacing:-.03em}.rate span{color:var(--soft)}
+.words{margin-top:38px}.words h2{font-size:clamp(32px,4.4vw,54px)}.words p{margin-top:8px;color:var(--soft)}
+.lines{display:grid;gap:14px;margin-top:22px}.lines i{display:block;height:11px;background:#d6d8e0}
+.about{margin-top:44px;max-width:62ch}.about h2{font-size:24px;letter-spacing:-.01em;line-height:1.1}.about p{margin-top:8px}
+.facts{margin-top:22px;color:var(--soft)}.facts a{display:inline-flex;align-items:center;min-height:46px;min-width:44px;margin-right:16px;color:var(--ink);text-underline-offset:4px}
+.near{margin-top:34px}.near h2{font-size:30px}.near ul{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin-top:18px}.near a{display:block}
+@media(min-width:900px){.sheet{margin:calc(66svh - var(--top)) auto 0;padding:0 72px 72px}.sheet .top2{display:grid;grid-template-columns:220px 1fr;gap:36px;align-items:end}.sheet .cv.big{width:220px;max-width:none;margin:-70px 0 0;transform:none}.sheet .top2 h1{font-size:min(var(--fs),88px)}}
+/* the table */
+#books{flex:1;display:flex;flex-direction:column;min-height:0}
+#stage{position:relative;flex:1;min-height:320px;overflow:hidden;background:var(--blue);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;contain:strict}
+#stage.drag{cursor:grabbing}
+#world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}#world.mv{will-change:transform}
+#board{position:absolute}.rug{position:absolute}
+.bk{position:absolute;left:0;top:0;display:block;text-decoration:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.bk .in{position:absolute;inset:0;display:block;transition:transform .18s ease-out}
+.bk .fc{position:absolute;inset:0;display:block;overflow:hidden;border-radius:2px 5px 5px 2px;box-shadow:0 14px 26px rgba(4,14,60,.4);background:#ddd}
+.bk img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+.bk:focus-visible{outline:none;box-shadow:none}.bk:focus-visible .fc{outline:9px solid #fff;outline-offset:6px}
+@media(hover:hover){.bk:hover .in{transform:translateY(-6px) scale(1.03)}}
+#stage.anim .bk,#stage.anim .prop{transition:transform .95s cubic-bezier(.5,0,.12,1)}
+.open .fc.f{left:50%;border-radius:0 5px 5px 0}.open .fc.b{right:50%;border-radius:5px 0 0 5px}
+.open .pg{position:absolute;inset:4px -5px;background:#fff;border-radius:4px}
+.bk .rib{position:absolute;left:66%;width:9%;top:60%;bottom:-13%;background:#ffb52e;clip-path:polygon(0 0,100% 0,100% 100%,50% 88%,0 100%)}
+.prop{display:none}
+.lab{position:absolute;left:0;top:0;font-weight:850;font-stretch:80%;line-height:.9;letter-spacing:-.03em;white-space:nowrap;pointer-events:none}
+#bar{flex:none;background:#fff}
+.modes,.sub{display:flex;align-items:center;padding:0 8px;height:52px}
+.modes button,.sub button{flex:none;height:48px;min-width:44px;padding:0 10px;font-weight:600;font-size:16px;white-space:nowrap;text-underline-offset:7px;text-align:center}
+.modes [aria-pressed=true],.sub [aria-pressed=true]{text-decoration:underline;text-decoration-thickness:3px}
+.zm{margin-left:auto;display:flex}.zm button{width:46px;font-size:27px!important;line-height:1;padding:0}
+.sub{overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #e1e3ea}.sub::-webkit-scrollbar{display:none}
+@media(min-width:760px){.modes,.sub{padding:0 18px}#bar{display:flex}.modes{flex:none}.zm{margin-left:14px}.sub{border:0;flex:1;min-width:0;border-left:1px solid #d9dce5}}
+#strip{position:relative;z-index:3;flex:none;display:flex;flex-wrap:wrap;align-items:center;column-gap:18px;padding:0 18px max(0px,env(safe-area-inset-bottom));font-size:14px;color:var(--soft);background:#fff}
+#strip a,#strip span{min-height:44px;display:inline-flex;align-items:center}#strip span{margin-right:auto}
+@media(max-width:420px){#strip{font-size:13px;padding-inline:14px;column-gap:10px}}
+::view-transition-group(cover){animation-duration:.52s;animation-timing-function:cubic-bezier(.5,0,.1,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
+@media(prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-skip>Skip to content</a>
+<header><a class="logo" href="#" aria-label="Nithin's Nightstand, home"><img src="../shared/nithins-nightstand-logo.svg" alt="" width="361" height="72"></a>
+<nav aria-label="Main"><a href="#reviews">Reviews</a><a href="#books">Books</a><a href="#next">Up next</a></nav></header>
+<main id="main" tabindex="-1" style="outline:0;box-shadow:none">
+<div id="page"></div>
+<section id="books" aria-label="Every book" hidden>
+<h1 class="sr">Books</h1>
+<div id="bar"><div class="modes" role="group" aria-label="Arrange the books"><button data-m="all" aria-pressed="true">All</button><button data-m="years" aria-pressed="false">Years</button><button data-m="topics" aria-pressed="false">Topics</button><span class="zm"><button data-z="-1" aria-label="Zoom out">&#8722;</button><button data-z="1" aria-label="Zoom in">+</button></span></div><div class="sub" hidden></div></div>
+<div id="stage"><div id="world"><div id="board"></div></div></div>
+</section>
+</main>
+<footer id="strip"><span>Concept E of 5: Scenes</span><a href="../a-the-nightstand/index.html">Next concept</a><a href="../index.html">All concepts</a></footer>
+<script src="../shared/books.js"></script><script src="../shared/scenes.js"></script><script src="../shared/kit.js"></script><script src="../shared/wall.js"></script>
+<script>
+(()=>{
+const {N,by,$,$$,esc,calm,asp,cover,auth,hash,label,when,light,scene,done,reading,next,years,rated,recent,tens,favs,dice,go}=K;
+const page=$('#page'),books=$('#books'),wall=makeWall({plain:true,rugs:['#ffb52e','#ff9dbb','#7fe3c0','#ffffff','#ff8257','#b9dcff'],onmove:(m,a)=>history.replaceState(null,'','#books'+(m=='all'?'':'/'+m+(a?'/'+encodeURIComponent(a):'')))});
+const href=b=>'#book/'+b.slug,score=b=>`<span class="sr">Rated </span>${b.rating}<span class="sr"> out of 10</span>`;
+const inkOn=c=>light(c)?'#101322':'#ffffff',long=c=>c.length==4?'#'+[...c.slice(1)].map(x=>x+x).join(''):c;
+const vars=b=>{const s=scene(b),ac=/^#fff/.test(s.acc)&&s.ink!='#ffffff'&&light(s.bg)?s.ink=='#fff'?s.bg:long(s.ink):long(s.acc);return`--bg:${s.bg};--ik:${s.ink};--ac:${ac};--ai:${inkOn(ac)}`};
+const lines=(n,s)=>`<div class="lines" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i style="width:${i==n-1?46:88+Math.round(hash(s+i)*12)}%"></i>`).join('')}</div>`;
+/* set a title as large as its box allows, at any width of the typeface (62 to 125) */
+const fit=(b,st,boxW=90,boxH=0,cap=40)=>{const t=b.title,wd=.17+st*.005,lw=Math.max(...t.split(/[\s,]+/).map(w=>w.length));const w=Math.min(cap,boxW/(lw*wd),Math.sqrt(boxW*62/(t.length*wd)));return boxH?`min(${w.toFixed(1)}cqw,${(boxH/Math.max(1,Math.ceil(t.length*wd*w/boxW*1.15))/.9).toFixed(1)}cqh)`:w.toFixed(1)+'cqw'};
+const scn=b=>`<span class="scn">${SCENES.html(scene(b))}</span>`;
+let year=years[0],seed=1,cur=0;
+
+/* ---- landing ---- */
+const hero=b=>`<div class="hero" style="${vars(b)};--fs:${fit(b,75,96,0,34)}"><a class="scn" href="${href(b)}" tabindex="-1" aria-hidden="true">${SCENES.html(scene(b))}</a><div class="txt"><p class="k">Latest reviews</p><h1 class="big3" style="font-stretch:75%">${esc(b.title)}</h1><p>${esc(auth(b))}</p><p><b>${b.rating} out of 10.</b> ${when(b)}.</p>${cover(b,0)}<a class="btn" href="${href(b)}">Read the review</a></div></div>`;
+const shelf=()=>{const l=favs(year),c=scene(l[0]);const W={10:300,9.5:272,9:246,8.5:206,8:172};
+ const tot=l.reduce((q,b)=>q+W[b.rating],0);
+ return`<ul class="shelf in" style="--n:${l.length};--fl:${c.bg};--fi:${c.ink}">${l.map((b,i)=>`<li style="--w:${Math.round(W[b.rating]*(l.length>6?6.3/l.length:1))};--s:${(W[b.rating]/tot).toFixed(4)};--i:${i}"><a href="${href(b)}" aria-label="${esc(label(b))}">${cover(b,0)}<span class="b"><b>${b.rating}</b>${esc(b.title)}</span></a></li>`).join('')}<li class="mn" aria-hidden="true"><img src="../shared/mini-cheer.svg" alt="" style="display:block;width:100%"></li></ul>`};
+const ST=[62,100,75,125,88,112];
+const home=()=>`<div id="hero">${hero(recent[cur])}</div><div class="tabs" role="group" aria-label="Latest reviews">${recent.map((b,i)=>`<button data-tab="${i}" aria-pressed="${i==cur}" aria-label="${esc(b.title)}" style="${vars(b)}">${cover(b,0)}<span class="t">${esc(b.title)}</span></button>`).join('')}</div>
+<section class="led"><div class="hd"><h2>My favorites of</h2><a class="go" id="allyr" href="#books/years/${year}">Every book from ${year}</a></div><div class="yrs" role="group" aria-label="Favorites by year">${years.map(y=>`<button data-year="${y}" aria-pressed="${y==year}">${y}</button>`).join('')}</div><div id="shelf">${shelf()}</div></section>
+<section class="tens"><h2>Four books have earned a ten</h2><ul>${tens.map((b,i)=>`<li><a class="tile" href="${href(b)}" style="${vars(b)};--fs:${fit(b,ST[i],88,0,24)}">${scn(b)}<span class="tx"><h3 class="big3" style="font-stretch:${ST[i]}%">${esc(b.title)}</h3><span class="by">${esc(auth(b))}, ${b.finished_year}</span></span></a></li>`).join('')}</ul></section>
+<a class="all" href="#books"><span class="hd"><h2>All ${done.length+reading.length} books, biggest means best</h2><span class="go">Move them around</span></span><span class="view" id="view" aria-hidden="true"></span></a>
+<div class="two"><section class="now"><h2>Reading now</h2><ul>${reading.map(b=>`<li><a href="${href(b)}" aria-label="${esc(label(b))}">${cover(b)}</a></li>`).join('')}</ul></section><section><div class="hd"><h2>Up next</h2><a class="go" href="#next">All ten</a></div><ol>${next.slice(0,4).map(b=>`<li><a href="${href(b)}"><span class="n">${b.rank}</span>${cover(b)}<span><b>${esc(b.title)}</b>${esc(auth(b))}</span></a></li>`).join('')}</ol></section></div>`;
+function teaser(){const v=$('#view');if(!v)return;const L=wall.layout('all'),z=Math.max(v.clientWidth/2300,.2);
+ v.innerHTML=`<span class="w" style="transform:scale(${z.toFixed(3)})">${L.ps.filter(p=>p.o.b).map(p=>{const o=p.o,w=o.pr;return`<span class="t" style="width:${w}px;height:${o.ih.toFixed(0)}px;transform:translate(${(p.x-w/2).toFixed(0)}px,${(p.y-o.ih/2-L.bb.y0-240).toFixed(0)}px) rotate(${o.rot.toFixed(1)}deg)">${K.face(o.b,1)}</span>`}).join('')}</span>`}
+
+/* ---- reviews ---- */
+const SM=()=>innerWidth<760;
+const PL=[[[7],[5,2]],[[3],[5],[4]],[[4,2],[8]],[[6],[3,2],[3]],[[5],[7]],[[3,2],[4],[5]]],PS=[[[1]],[[3],[3]],[[4],[3,2]],[[1]],[[3,2],[4]]];
+function reviews(){const r=dice(seed),sm=SM(),P=sm?PS:PL,l=[...rated];let out='',n=0,last=-1;
+ while(l.length){let k=n?Math.floor(r()*P.length):0;if(k==last)k=(k+1)%P.length;last=k;n++;let p=P[k].map(c=>[...c]);let need=p.reduce((s,c)=>s+(c[1]||1),0);while(need>l.length){const c=p.at(-1);if(c[1])c.pop();else p.pop();need--}
+  /* the best-rated book of the handful gets the biggest space, except that the newest always leads */
+  const bs=l.splice(0,need),slots=[];p.forEach((c,ci)=>{for(let i=0;i<(c[1]||1);i++)slots.push({ci,a:c[0]/(c[1]||1)})});
+  const ord=slots.map((s,i)=>i).sort((a,b)=>slots[b].a-slots[a].a),rk=n==1?bs:[...bs].sort((a,b)=>b.rating-a.rating);ord.forEach((si,i)=>slots[si].b=rk[i]);
+  const h=Math.round(sm?(p.length==1?400:330)+r()*110:430+r()*230);
+  out+=`<div class="row" style="--h:${h}px">${p.map((c,ci)=>`<div class="col" style="--g:${c[0]}">${slots.filter(s=>s.ci==ci).map(s=>tile(s.b,c[1]?h/2:h,c[0],p.reduce((q,x)=>q+x[0],0),r)).join('')}</div>`).join('')}</div>`}
+ return`<section class="rv"><div class="hd"><h1>Reviews</h1><p>Every review gets its own scene. The words are still to come.</p><button class="btn2" id="shuf">Shuffle</button></div>${out}</section>`}
+function tile(b,h,g,tot,r){const w=innerWidth*g/tot,ar=w/h,st=ST[Math.floor(r()*ST.length)],wt=[650,800,900][Math.floor(r()*3)];
+ const k=ar>1.75?'side':ar<1.25&&!/^#fff/.test(scene(b).acc)&&r()<.34?'type':'over',v=(1+r()*.6).toFixed(2);
+ const f=k=='side'?fit(b,st,34,52,13):k=='type'?fit(b,st,86,h<240?30:42,24):fit(b,st,88,ar>1?30:36,ar>1.3?14:22);
+ const tx=`<span class="tx"><h3 class="big3" style="font-stretch:${st}%;font-weight:${wt}">${esc(b.title)}</h3><span class="by">${k=='type'?'':`<span class="r">${score(b)}</span>`}${k=='type'&&h<260?'':esc(auth(b))}</span></span>`;
+ return`<a class="tile ${k}" href="${href(b)}" style="${vars(b)};--fs:${f};--v:${v}">${k=='type'?`<span class="sc2">${score(b)}</span>`:scn(b)}${tx}</a>`}
+
+const upnext=()=>`<section class="nx"><h1>Up next</h1><ol>${next.map((b,i)=>{const s=scene(b);return`<li><a href="${href(b)}" style="--bg:${s.bg};--ik:${s.ink}"><span class="n">${b.rank}</span>${cover(b)}<span><b style="font-stretch:${ST[i%6]}%">${esc(b.title)}</b><span class="a">${esc(auth(b))}</span></span><span class="d">${esc(b.description||'')}</span></a></li>`}).join('')}</ol></section>`;
+function book(b){const sib=b.shelf=='next'?next.filter(x=>x!=b).slice(0,5):[...done,...reading].filter(x=>x!=b&&x.topics.some(t=>b.topics.includes(t))).sort((p,q)=>(q.rating||0)-(p.rating||0)).slice(0,5);
+ return`<article class="bp" style="${vars(b)}"><div class="bgx">${SCENES.html(scene(b),innerWidth<900?'xMidYMin slice':'xMidYMid slice')}</div><a class="back" href="#" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></a>
+<div class="sheet"><div class="in"><div class="top2">${cover(b,0,'big')}<div><h1 class="big3" style="font-stretch:75%;--fs:${fit(b,75,100,0,24)}">${esc(b.title)}</h1>${b.subtitle?`<p class="st1">${esc(b.subtitle)}</p>`:''}<p class="by">${esc(auth(b))}</p>${b.rating?`<p class="rate"><b>${b.rating}</b><span>out of 10</span></p>`:''}</div></div>
+<section class="words">${b.shelf=='finished'?`<h2>Review to come</h2>${b.rating?`<p>The words go here, and the scene keeps running behind them.</p>${lines(7,b.slug)}${lines(6,b.slug+'b')}${lines(4,b.slug+'c')}`:''}`:`<h2>${b.shelf=='reading'?'Reading now':'Number '+b.rank+' up next'}</h2>`}</section>
+${b.description?`<section class="about"><h2>About the book</h2><p>${esc(b.description)}</p></section>`:''}
+<div class="facts">${when(b)?`<p>${when(b)}</p>`:''}<p>${b.topics.map(t=>`<a href="#books/topics/${encodeURIComponent(t)}">${t}</a>`).join('')}</p></div>
+${sib.length?`<section class="near"><h2>${b.shelf=='next'?'Also up next':'Read alongside'}</h2><ul>${sib.map(x=>`<li><a href="${href(x)}" aria-label="${esc(label(x))}" style="width:${x.rating==10?132:x.rating>=9?112:88}px">${cover(x)}</a></li>`).join('')}</ul></section>`:''}</div></div></article>`}
+
+/* ---- routing ---- */
+let at=null,trail=0,clicked=null;const pos={};
+const parse=()=>{const h=location.hash.slice(1),[v,a,b]=h.split('/').map(decodeURIComponent);return{h,v:v=='book'&&by[a]?'book':['books','reviews','next'].includes(v)?v:'home',a,b}};
+function paint(n,back){const isB=n.v=='books';books.hidden=!isB;page.hidden=isB;page.style.display=isB?'':'contents';
+ if(isB){page.innerHTML='';scrollTo(0,0);wall.open(n.a||'all',n.b||'')}
+ else{page.innerHTML=n.v=='book'?book(by[n.a]):n.v=='reviews'?reviews():n.v=='next'?upnext():home();if(n.v=='home')teaser();SCENES.watch(page);scrollTo(0,back&&pos[n.h]||0)}
+ $$('nav a').forEach(a=>a.getAttribute('href')=='#'+n.v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ document.title=({book:n.v=='book'&&by[n.a].title+', ',books:'Books, ',reviews:'Reviews, ',next:'Up next, '}[n.v]||'')+"Nithin's Nightstand"}
+function route(){const n=parse(),p=at;if(p&&p.h==n.h)return;at=n;const src=clicked;clicked=null;const back=!src;
+ if(!p)return paint(n);trail++;
+ go(()=>{paint(n,back);if(src&&p.v!=n.v)$('#main').focus({preventScroll:true})},()=>n.v=='book'?src&&$('.cv,.fc.f,.fc',src):p.v=='book'&&$('.cv.big'),()=>n.v=='book'?$('.cv.big'):p.v=='book'&&($$(`a[href="#book/${p.a}"]`,n.v=='books'?books:page).map(e=>$('.cv,.fc.f,.fc',e)).find(e=>{if(!e)return;const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight})))}
+addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;if(a.hasAttribute('data-skip')){e.preventDefault();$('#main').focus();return}if(a.hasAttribute('data-back')&&trail){e.preventDefault();history.back();return}
+ if((a.getAttribute('href')||'')[0]=='#'&&at){pos[at.h]=scrollY;if(!e.defaultPrevented)clicked=a}});
+page.addEventListener('click',e=>{const y=e.target.closest('[data-year]'),t=e.target.closest('[data-tab]');
+ if(y&&+y.dataset.year!=year){year=+y.dataset.year;$$('[data-year]').forEach(b=>b.setAttribute('aria-pressed',b==y));$('#shelf').innerHTML=shelf();$('#allyr').href='#books/years/'+year;$('#allyr').textContent='Every book from '+year}
+ if(t&&+t.dataset.tab!=cur){cur=+t.dataset.tab;$$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b==t));go(()=>{$('#hero').innerHTML=hero(recent[cur]);SCENES.watch($('#hero'))})}
+ if(e.target.closest('#shuf')){seed++;go(()=>{page.innerHTML=reviews();SCENES.watch(page);$('#shuf').focus({preventScroll:true})})}});
+addEventListener('hashchange',route);if('scrollRestoration'in history)history.scrollRestoration='manual';
+let iw=innerWidth;addEventListener('resize',()=>{if(innerWidth==iw||!at)return;const s=iw<760!=SM();iw=innerWidth;if(at.v=='home')teaser();if(at.v=='reviews'&&s)paint(at)});
+const rs=history.replaceState.bind(history);history.replaceState=(...a)=>{rs(...a);if(at)at=parse()};
+route();
+})();
+</script>
+<!-- review:start (concept viewer only, remove at launch) -->
+<script>
+if(window.name==='concept-viewer'){
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');
+if(/^\.\.\/index\.html$/.test(h)){e.preventDefault();parent.postMessage('concept:all','*')}
+else if(/^\.\.\/[a-z-]+\/index\.html$/.test(h)){e.preventDefault();parent.postMessage('concept:next','*')}});
+}
+</script>
+<!-- review:end -->
+</body>
+</html>

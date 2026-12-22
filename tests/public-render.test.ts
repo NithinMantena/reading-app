@@ -21,11 +21,11 @@ function render(path: string, site: PublicSite | null = FIXTURE): string {
 describe("public site pages", () => {
   it("renders the home page with every section", () => {
     const html = render("/");
-    expect(html).toContain("On the nightstand");
+    expect(html).toContain("Reading now");
     expect(html).toContain("Recently finished");
-    expect(html).toMatch(/The latest review|Latest reviews/);
+    expect(html).toContain("Recent reviews");
     expect(html).toContain('href="/reviews"');
-    expect(html).toContain("My best book of");
+    expect(html).toMatch(/My favorites of(<!-- -->)? <b>2026<\/b>/);
     expect(html).toContain("From the journal");
     expect(html).toContain("Ask my library");
     expect(html).toContain("The Farmer from Merna");
@@ -42,14 +42,18 @@ describe("public site pages", () => {
     // The queue is not inside a scroll reveal: it can never be left hidden.
     const strip = html.slice(next, html.indexOf('</section>', next));
     expect(strip).not.toContain("nn-reveal");
-    for (const b of FIXTURE.up_next) expect(strip).toContain(`href="/up-next/${b.slug}"`);
+    // The next three are shown, and the whole list is one press away.
+    for (const b of FIXTURE.up_next.slice(0, 3)) expect(strip).toContain(`href="/up-next/${b.slug}"`);
+    expect(strip).toContain('href="/up-next"');
   });
 
   it("leads with his best-rated book of the year and keeps unreviewed books quiet", () => {
     const html = render("/");
-    const lead = html.slice(html.indexOf('class="nn-lead'), html.indexOf("</section>", html.indexOf('class="nn-lead')));
+    const lead = html.slice(html.indexOf('class="ft-deal'), html.indexOf("</section>"));
     expect(lead).toContain("Thinking, Fast and Slow");
-    expect(lead).toContain("My best book of 2026");
+    expect(lead).toMatch(/My favorites of(<!-- -->)? <b>2026<\/b>/);
+    // A book without a public rating never lies among the favourites.
+    expect(lead).not.toContain("Zero to One");
     // A book with no review, favourite mark or high rating is a row, not a card.
     const features = html.slice(html.indexOf('id="nn-reviews"'), html.indexOf('id="nn-recent"'));
     expect(features).not.toContain("Zero to One");
@@ -70,7 +74,7 @@ describe("public site pages", () => {
     const ten: PublicSite = { ...FIXTURE, up_next: Array.from({ length: 10 }, (_, i) => ({ ...FIXTURE.up_next[0], slug: `queued-${i + 1}`, title: `Queued ${i + 1}`, rank: i + 1 })) };
     const full = render("/up-next", ten);
     expect(full).toContain("The next ten");
-    expect(full.match(/class="nn-queue__item/g)).toHaveLength(10);
+    expect(full.match(/class="ft-queue__item/g)).toHaveLength(10);
     expect(render("/up-next", { ...FIXTURE, up_next: [] })).toContain("Nothing is queued up right now");
   });
 
@@ -81,8 +85,15 @@ describe("public site pages", () => {
     expect(render("/ask", { ...FIXTURE, ai_enabled: false })).toContain("Questions are closed for now");
   });
 
-  it("renders the shelf grouped by year", () => {
+  it("opens /books on the big table, with every book on it and the list a press away", () => {
     const html = render("/books");
+    for (const b of [...FIXTURE.finished, ...FIXTURE.reading_now]) expect(html).toContain(`href="/books/${b.slug}"`);
+    for (const name of ["All", "Years", "Topics", "Search"]) expect(html).toMatch(new RegExp(`<button[^>]*>${name}</button>`));
+    expect(render("/books?by=years")).toContain(">2025</button>");
+  });
+
+  it("renders the list grouped by year", () => {
+    const html = render("/books?view=list");
     expect(html).toContain(">2026<");
     expect(html).toContain(">2025<");
     expect(html).toContain("Reviewed only");
@@ -90,14 +101,14 @@ describe("public site pages", () => {
   });
 
   it("applies shelf filters from the address", () => {
-    const html = render("/books?topic=Psychology");
+    const html = render("/books?view=list&topic=Psychology");
     expect(html).toContain("Noise");
     expect(html).not.toContain("Zero to One");
   });
 
   it("renders a reviewed book with its rating, review and key ideas", () => {
     const html = render("/books/the-farmer-from-merna");
-    expect(html).toContain("Rated 9 out of 10");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Rated 9 out of 10");
     expect(html).toContain("Placeholder headline");
     expect(html).toContain("Key ideas");
     expect(html).toContain("From the journal");
@@ -149,12 +160,12 @@ describe("public site pages", () => {
   });
 
   it("separates featured books from quiet ones on the shelf, with topic, year and search filters", () => {
-    const html = render("/books");
+    const html = render("/books?view=list");
     expect(html).toContain("nn-grid--featured");
     expect(html).toContain("nn-rows");
     expect(html).toContain('aria-label="Year finished"');
     expect(html).toContain('id="nn-shelf-q"');
-    const y2025 = render("/books?year=2025");
+    const y2025 = render("/books?view=list&year=2025");
     expect(y2025).not.toContain(">2026</h2>");
     expect(y2025).toContain(">2025</h2>");
     const found = render("/books?q=thiel");
@@ -214,34 +225,12 @@ describe("reviews are easy to find", () => {
     const reviews = html.indexOf('id="nn-reviews"');
     const year = html.indexOf('id="nn-year"');
     const allTime = html.indexOf('id="nn-alltime"');
-    const band = html.indexOf('class="nn-band nn-band--quiet"');
-    expect(reviews).toBeGreaterThan(0);
+    const nightstand = html.indexOf('id="nn-nightstand"');
+    expect(reviews).toBeGreaterThan(html.indexOf('id="nn-lead-title"'));
     expect(year).toBeGreaterThan(reviews);
     expect(allTime).toBeGreaterThan(year);
-    expect(band).toBeGreaterThan(allTime);
-    // Each of the three sits in its own full-bleed band of colour, and the all-time favourites
-    // each wear a colour world of their own; the decoration is hidden from assistive tech.
-    for (const tone of ["reviews", "year"]) expect(html).toMatch(new RegExp(`class="nn-tint nn-tint--${tone}" aria-labelledby="[^"]+" style="--t-h:\\d+;--t-s:[\\d.]+%;--t-l:[\\d.]+%"`));
-    expect(html).toMatch(/class="nn-tint nn-tint--alltime nn-deep" aria-labelledby="nn-alltime" style="--t-h:\d+;/);
-    expect(html).toContain('<span class="nn-tint__bg" aria-hidden="true"></span>');
-    const favourites = html.slice(allTime, band);
-    expect(favourites).toMatch(/nn-feature--world nn-world--m\d[^>]*style="[^"]*--w-h:/);
-    expect(html.slice(year, allTime)).not.toContain("nn-feature--world");
-    // The best of them is the one feature panel, with a second ground of its own; rank is shown
-    // by size and colour, so the panel adds no words the other cards do not have.
-    expect(favourites.match(/nn-feature--panel/g)?.length).toBe(1);
-    expect(favourites).toMatch(/<li class="[^"]*nn-feature--large[^"]*nn-feature--panel nn-deep[^"]*" style="[^"]*--w2-h:\d+;--w2-l:[\d.]+%/);
-    // No card on the band is tinted in the sage band's greens or the band's own blue, and
-    // neighbours differ clearly.
-    const hues = [...favourites.matchAll(/nn-feature--world[^>]*style="[^"]*--w-h:(\d+)/g)].map((m) => Number(m[1]));
-    expect(hues.length).toBeGreaterThan(1);
-    const apart = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
-    hues.forEach((h, i) => {
-      expect(apart(h, 100)).toBeGreaterThanOrEqual(58);
-      expect(apart(h, 222)).toBeGreaterThanOrEqual(30);
-      if (i > 0) expect(apart(h, hues[i - 1])).toBeGreaterThanOrEqual(32);
-    });
-    expect(html).toMatch(/class="nn-lead nn-deep" aria-labelledby="nn-lead-title" style="[^"]*--w-h:/);
+    expect(nightstand).toBeGreaterThan(allTime);
+    for (const title of ["Lying", "The Selfish Gene"]) expect(html.slice(allTime, nightstand)).toContain(title);
   });
 
   it("highlights Reviews, not Books, on a review page", () => {
