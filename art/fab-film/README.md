@@ -37,3 +37,7 @@ are in `STYLES` at the top; the shared camera is `CAM`.
 `soft.py OUT 1|2|3 [width] [samples]` is the next round: rounded, pale, with faces that show
 emotion. `LOOKS` holds the colours, the eye type and whether hoods are up; `person()` takes the
 pose, build, hair and mood; `face()` draws the eyes, brows and mouth.
+
+`flat.py OUT paper|ink|print [scale]` is the flat, drawn round: one wide scene in three unrelated
+styles. The scene lists at the top say who and what is where; each class is one way of drawing it.
+Needs `skia-python` (not Blender).
