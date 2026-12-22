@@ -39,7 +39,7 @@ def main():
     first = Image.open(f"{src}/f0000.png")
     w, h = first.size
     width = int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] != "0" else w
-    vf = f"scale={width}:-2:flags=lanczos"
+    vf = f"scale={width}:-2:flags=lanczos:out_color_matrix=bt709:out_range=tv"
     if LUT:
         vf = f"lut3d={LUT}," + vf
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", f"{FPS / step}", "-i", "-", "-vf", vf + ",format=yuv420p",
