@@ -45,3 +45,7 @@ Needs `skia-python` (not Blender).
 `wide.py OUT [scale]` is the chosen look, ink and wash, as a wide scene (2.39 to 1): sharp people
 in front, a blurred background of outlines, and two tints of one drawing. `TINTS`, `BLUR` and
 `FADE` at the top are the places to grade it.
+
+## Style guide
+
+The chosen style, its guide and the drawing kit now live in the private repository `mantena-research`, in `animation-style/`. Start new scenes there, not from the scripts in this folder.
