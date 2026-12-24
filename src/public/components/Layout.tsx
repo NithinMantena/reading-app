@@ -70,7 +70,7 @@ function returningLoad(): boolean {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { site } = useSiteState();
+  const { site, status } = useSiteState();
   const location = useLocation();
   const { pathname } = location;
   const navType = useNavigationType();
@@ -89,7 +89,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const mainRef = useRef<HTMLElement | null>(null);
   const first = useRef(true);
   const name = site?.profile.name || "Nithin's Nightstand";
-  const ask = site?.ai_enabled ?? false;
+  // Both this and the journal hold their place in the menu until the library says otherwise, so it doesn't jump.
+  const ask = site?.ai_enabled ?? true;
   // The journal is linked (header and footer alike) once it has something in it, and while it is open.
   const journal = !site || site.journal.length > 0 || pathname.startsWith("/journal");
 
@@ -162,7 +163,7 @@ export function Layout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="nn" ref={rootRef}>
+    <div className={`nn${!site && status === "loading" ? " is-loading" : ""}`} ref={rootRef}>
       <a className="nn-skip" href="#nn-main">
         Skip to content
       </a>

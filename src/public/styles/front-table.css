@@ -1145,6 +1145,7 @@ body:has(.nn) {
 .nn:has(.bt) .nn-footer__nav {
   flex-wrap: nowrap;
   gap: 0 18px;
+  white-space: nowrap;
 }
 @media (min-width: 760px) {
   .bt {
@@ -1160,6 +1161,23 @@ body:has(.nn) {
   }
   .bt-zoom {
     padding-right: 18px;
+  }
+}
+
+/* The smallest phones: the whole toolbar fits, zoom buttons included. */
+@media (max-width: 359px) {
+  .bt-modes {
+    padding-left: 4px;
+  }
+  .bt-zoom {
+    padding-right: 0;
+  }
+  .bt-tab {
+    padding: 0 6px !important;
+    font-size: 0.96rem;
+  }
+  .nn:has(.bt) .nn-footer__nav {
+    gap: 0 12px;
   }
 }
 

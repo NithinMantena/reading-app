@@ -61,8 +61,8 @@ automatically. Never put the service role key anywhere in this repository.
 ## 4. Hosting: Cloudflare Pages
 
 The site is the Cloudflare Pages project `nithins-nightstand`, at `https://nithins-nightstand.pages.dev/`.
-It publishes the `cloudflare-site` branch as it is: no build command, previews off. Never edit that
-branch by hand.
+It publishes the `cloudflare-site` branch as it is, with no build command. Never edit that branch by
+hand.
 
 The **Build and deploy site** workflow runs on every push to `main` and once a day. It runs the
 tests, builds with the two `VITE_*` variables, refuses to publish if anything secret-looking appears
@@ -71,6 +71,23 @@ in the bundle, and replaces the `cloudflare-site` branch with the result.
 The site lived at `https://nithinmantena.github.io/reading-app/` until December 2026. GitHub Pages
 (*Settings → Pages → Source: GitHub Actions*) stays on so that `github-pages/forward.html` can send
 old links to the same page at the new address.
+
+### A private preview before going live
+
+Push the draft to the `draft` branch. **Build private preview** tests and builds it and replaces the
+`preview` branch, which appears at `https://preview.nithins-nightstand.pages.dev` behind a sign-in
+(a Cloudflare Access app on `*.nithins-nightstand.pages.dev`; keep it for as long as previews are on).
+The preview shows the live library but can't change it: the desk is closed there and questions on the
+Ask page are not sent. When it is approved, merge the same commit to `main`. Never edit `preview` by hand.
+
+### Pages, addresses and headers
+
+`scripts/postbuild.mjs` writes one HTML file per page, so each book, review and note has its own
+title, description and cover when shared, and draws its menu before the app code arrives. It also
+writes `sitemap.xml`. `public/_redirects` serves the desk's addresses from `app.html`; anything else
+unknown gets `404.html`. A book added since the last build still opens, with a 404 status until the
+daily rebuild. `public/_headers` sets the response headers and how long files are cached. To try the
+page files without a backend, build with `NN_SITE_JSON=<a saved public payload>`.
 
 ### Book covers on the site
 

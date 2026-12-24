@@ -1,11 +1,13 @@
-// Finishes the build: a file for every page (scripts/pages.mjs), the sitemap, app.html for the desk
+// Finishes the build: a file for every page (scripts/pages.mjs) holding its
+// opening frame (src/public/shell.tsx), the sitemap, app.html for the desk
 // (public/_redirects shows it at every desk address) and 404.html for anything unknown. The app
 // also runs in 404.html, so a book added since this build still opens, only with a 404 status.
 // Cloudflare Pages serves books.html at /books and books/focus.html at /books/focus.
 // Every copy carries the Content-Security-Policy <meta> that vite.config.ts puts in index.html.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { loadEnv } from "vite";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { build, loadEnv } from "vite";
 import { pageHtml, pagesFor, sitemap } from "./pages.mjs";
 
 // The policy forbids inline scripts, so the build must not contain any.
@@ -41,10 +43,25 @@ async function publicSite() {
 
 const site = await publicSite();
 const pages = pagesFor(site, (file) => existsSync(`dist/${file}`));
+const ROOT = '<div id="root"></div>';
+if (!html.includes(ROOT)) throw new Error("dist/index.html has no empty #root");
+const shellDir = "node_modules/.nn-shell";
+await build({
+  configFile: false,
+  logLevel: "error",
+  resolve: { alias: { "@shared": fileURLToPath(new URL("../supabase/functions/_shared", import.meta.url)) } },
+  ssr: { noExternal: true },
+  build: { ssr: "src/public/shell.tsx", outDir: shellDir, emptyOutDir: true, copyPublicDir: false, rollupOptions: { output: { entryFileNames: "shell.mjs" } } },
+});
+const { shellHtml } = await import(pathToFileURL(`${shellDir}/shell.mjs`).href);
+// React notes that layout effects don't run outside a browser, which is the point here.
+const { error } = console;
+console.error = (...a) => (String(a[0]).includes("useLayoutEffect does nothing on the server") ? undefined : error(...a));
 for (const page of pages) {
   const file = `dist/${page.path || "index"}.html`;
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, pageHtml(html, page));
+  writeFileSync(file, pageHtml(html, page).replace(ROOT, () => `<div id="root">${shellHtml(page.path)}</div>`));
 }
+console.error = error;
 writeFileSync("dist/sitemap.xml", sitemap(pages));
 console.log(`pages: ${pages.length} written`);

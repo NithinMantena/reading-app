@@ -648,7 +648,12 @@ a.nn-tag::after {
   margin-top: 0;
 }
 
+/* While the library loads the footer waits out of sight, so it doesn't jump when the page fills in. */
+.nn.is-loading .nn-footer {
+  visibility: hidden;
+}
 .nn-skeleton {
+  min-height: 100vh;
   padding-block: clamp(28px, 6vw, 64px);
 }
 .nn-sk {
