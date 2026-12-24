@@ -56,6 +56,10 @@ export function planStage(m: Measured): { stage: Stage; landAt: number } {
   }
   let spawnX = Math.max(m.brand.right + 38 * unit, 26 * unit);
   trapX = clamp(trapX, Math.min(spawnX + reach + 70, hi), hi);
+  // Where the menu reaches over the place he would walk, he stays out of the header altogether, and
+  // hangs from the far end of the rule, where the tagline leaves him room (front-table.css).
+  const dropIn = width(m.nav) > 0 && m.nav!.left < trapX + half;
+  if (dropIn) trapX = hi;
   // Always leave him a few steps to walk.
   if (trapX - reach - spawnX < 60) spawnX = Math.max(26 * unit, trapX - reach - 60);
 
@@ -108,6 +112,7 @@ export function planStage(m: Measured): { stage: Stage; landAt: number } {
       aimSide,
       aimDrop: (Math.atan2(dy, dx) * 180) / Math.PI,
       fallFrom: null,
+      dropIn,
     },
     landAt: cardWidth > 0 ? (landX - card.left) / cardWidth : 0.6,
   };

@@ -12,3 +12,5 @@ Disallow: /phpmyadmin/
 Disallow: /.env
 Disallow: /config
 Disallow: /dashboard
+
+Sitemap: https://nithins-nightstand.pages.dev/sitemap.xml

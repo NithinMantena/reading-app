@@ -517,6 +517,26 @@ export function favouritesOfYear(books: readonly PublicBook[], year: number, exc
     .slice(0, max);
 }
 
+/**
+ * "Pick one for me": a finished book worth suggesting (reviewed, a favourite, or rated 8 and up),
+ * at random, never the same one twice running. Null when there is nothing to suggest.
+ */
+export function pickOne(books: readonly PublicBook[], last: string | null = null, random: () => number = Math.random): PublicBook | null {
+  const good = books.filter((b) => b.status === "finished" && (isFeatured(b) || shownRating(b) !== null));
+  const fresh = good.length > 1 ? good.filter((b) => b.slug !== last) : good;
+  return fresh[Math.min(fresh.length - 1, Math.floor(random() * fresh.length))] ?? null;
+}
+
+/**
+ * Where to borrow a book: WorldCat, the libraries' shared catalogue. Not a store, and nothing is
+ * earned from it. By ISBN when there is a real one, otherwise by title and first author.
+ */
+export function libraryUrl(book: { title: string; authors: readonly string[]; isbn?: string | null }): string {
+  const isbn = (book.isbn ?? "").replace(/[\s-]/g, "");
+  const q = /^(?:\d{13}|\d{9}[\dXx])$/.test(isbn) ? `bn:${isbn}` : [book.title, book.authors[0]].filter(Boolean).join(" ");
+  return `https://search.worldcat.org/search?q=${encodeURIComponent(q)}`;
+}
+
 /** All-time favourites: books marked as favourites or rated 9 and up, highest first. */
 export function allTimeFavourites(books: readonly PublicBook[], exclude: ReadonlySet<string> = new Set(), max = 5): PublicBook[] {
   return books

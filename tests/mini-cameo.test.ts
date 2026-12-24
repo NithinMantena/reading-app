@@ -5,7 +5,7 @@ import { cameoRequest, CAMEO_PUBLIC } from "../src/public/mini/gate";
 import { planStage, type Measured } from "../src/public/mini/layout";
 import { MiniNithin } from "../src/public/mini/MiniNithin";
 import { handAt, mix, pose, POSE_KEYS, solve, STAND, type Pose } from "../src/public/mini/rig";
-import { advance, BEATS, frameAt, frameReturn, frameStill, HANG_WAIT, newRun, TRAP_HALF, type Frame, type Stage } from "../src/public/mini/timeline";
+import { advance, BEATS, frameAt, frameReturn, frameStill, HANG_WAIT, inHeader, newRun, TRAP_HALF, type Frame, type Stage } from "../src/public/mini/timeline";
 
 const stage = (patch: Partial<Stage> = {}): Stage => ({ unit: 0.56, unitCard: 0.86, floorY: 61, spawnX: 285, trapX: 520, ruleY: 158, landX: 840, landY: 1131, aimSide: -1, aimDrop: 44, fallFrom: null, ...patch });
 const phone = (): Stage => stage({ unitCard: 0.68, spawnX: 125, trapX: 223, ruleY: 190, landX: 175, landY: 1420, aimSide: 1, aimDrop: 50 });
@@ -279,6 +279,23 @@ describe("Mini Nithin: where it happens on the page", () => {
     const moved = planStage({ ...narrow, scrollY: 400, header: b(0, 0, 360, 96), rule: b(20, -173, 340, -170), card: b(20, 1100, 340, 1400), mast: b(20, -280, 340, -170) }).stage;
     expect(moved.ruleY).toBeCloseTo(s.ruleY, 5); // document coordinates do not move with the scroll
     expect(moved.landY).toBeCloseTo(s.landY, 5);
+  });
+
+  it("keeps out of a menu that fills the header: he drops out from under it, at the far end of the rule", () => {
+    const { stage: s } = planStage(narrow);
+    expect(s.dropIn).toBe(true);
+    // Clear of the tagline, which stops 54px short of the masthead's edge.
+    expect(s.trapX - 25 * s.unit).toBeGreaterThan(narrow.mast.right - 54);
+    const run = newRun();
+    const seen = { hangSeen: true, cardReady: false, aboveView: 0 };
+    advance(run, 1 / 60, s, seen);
+    expect(run.t).toBe(BEATS.stomp);
+    for (let t = 0; t < BEATS.idle; t += 0.1) expect(inHeader(t, s)).toBe(false);
+    // With room to walk, nothing changes.
+    const wide = planStage(desktop).stage;
+    expect(wide.dropIn).toBe(false);
+    expect(inHeader(BEATS.walk, wide)).toBe(true);
+    expect(inHeader(BEATS.hang, wide)).toBe(false);
   });
 
   it("copes without a lead book or anything to point at", () => {

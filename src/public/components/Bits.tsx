@@ -1,5 +1,6 @@
 // Small shared pieces: tags, the hand-drawn "New" mark, section headings, skeletons, states.
 import type { ReactNode } from "react";
+import { libraryUrl } from "../lib/books";
 import { TLink } from "./TLink";
 
 const TAG_TONES = ["sage", "sky", "clay"] as const;
@@ -27,6 +28,18 @@ export function Topics({ topics, link = true }: { topics: readonly string[]; lin
         </li>
       ))}
     </ul>
+  );
+}
+
+/** A quiet way to borrow the book, on a site of its own. */
+export function LibraryLink({ book }: { book: { title: string; authors: readonly string[]; isbn?: string | null } }) {
+  return (
+    <p className="nn-borrow">
+      <a href={libraryUrl(book)} target="_blank" rel="noopener noreferrer">
+        Find it in a library
+        <span className="nn-sr"> (opens WorldCat in a new tab)</span>
+      </a>
+    </p>
   );
 }
 

@@ -7,6 +7,9 @@ const PUBLIC_BASE = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/api/v1/public` 
 /** Without a backend (local design work) the site renders the bundled fixture. */
 export const usingFixture = !PUBLIC_BASE || import.meta.env.VITE_PUBLIC_FIXTURE === "1";
 
+/** A private preview build (.github/workflows/preview.yml): it reads the live library but never sends anything to it. */
+export const sitePreview = import.meta.env.VITE_SITE_PREVIEW === "1";
+
 const CACHE_KEY = "nn.site.v1";
 
 export class PublicApiError extends Error {
@@ -76,6 +79,7 @@ export async function askLibrary(req: PublicAskRequest, signal?: AbortSignal): P
     await new Promise((r) => setTimeout(r, 900));
     return { answer: "This is a sample answer shown while designing without a backend. The live site answers from Nithin's published library.", books: ["thinking-fast-and-slow"] };
   }
+  if (sitePreview) return { answer: "This is a private preview, so your question was not sent. On the live site the answer appears here.", books: [] };
   const res = await fetch(`${PUBLIC_BASE}/ask`, {
     method: "POST",
     signal,

@@ -1,6 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { RETURN_KEY } from "../auth/returnTo";
+import { sitePreview } from "../public/api";
 import { Logo } from "../public/components/Logo";
 
 export function SignIn() {
@@ -21,7 +22,8 @@ export function SignIn() {
         <Logo size={72} style={{ color: "var(--ink)" }} />
         <h1>Nithin's desk</h1>
         <p className="muted">The private side of Nithin's Nightstand: the full wishlist, notes, reviews in progress and daily readings. Only the owner can sign in.</p>
-        {status === "unconfigured" && (
+        {status === "unconfigured" && sitePreview && <div className="notice">The desk is closed in this private preview, so nothing here can change the real library.</div>}
+        {status === "unconfigured" && !sitePreview && (
           <div className="notice" style={{ textAlign: "left" }}>
             <b>Not configured yet.</b> Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (repository variables for the Pages build, or a local <code>.env</code>), then rebuild. See <code>docs/DEPLOY.md</code>.
           </div>

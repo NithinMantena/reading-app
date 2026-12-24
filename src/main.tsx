@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "
 import PublicApp from "./public/PublicApp";
 import Decoy, { DECOY_PATHS } from "./public/pages/Decoy";
 import { watchForStaleDeploy } from "./lib/staleDeploy";
+import "./fonts.css";
 
 watchForStaleDeploy();
 

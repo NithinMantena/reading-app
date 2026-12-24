@@ -812,6 +812,11 @@
   color: var(--ink-2);
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.3s var(--spring);
 }
+@media (pointer: coarse) {
+  .nn-chip {
+    min-height: 44px;
+  }
+}
 .nn-chip:hover {
   transform: translateY(-1px);
   color: var(--ink);

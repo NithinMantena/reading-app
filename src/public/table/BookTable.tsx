@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react";
+import { Arrow } from "../components/Bits";
 import { Cover } from "../components/Cover";
 import { TLink } from "../components/TLink";
-import { byline, formatRating, shownRating } from "../lib/books";
+import { byline, formatRating, pickOne, shownRating } from "../lib/books";
 import { paletteFromSeed } from "../lib/color";
 import { prefersReducedMotion } from "../lib/motion";
 import type { PublicBook, PublicSite } from "../types";
@@ -142,6 +143,19 @@ export function BookTable({ site, how, onArrange }: { site: PublicSite; how: Arr
 
   const spot = useMemo(() => new Map(layout?.places.map((p) => [p.o.id, p]) ?? []), [layout]);
 
+  // "Pick one for me": the table slides to a book at random from the ones showing.
+  const [picked, setPicked] = useState<PublicBook | null>(null);
+  const pickable = useMemo(() => items.filter((i) => spot.has(i.id)), [items, spot]);
+  const suggests = useMemo(() => pickOne(pickable.map((i) => i.book)) !== null, [pickable]);
+  useEffect(() => setPicked(null), [key]);
+  const suggest = () => {
+    const book = pickOne(pickable.map((i) => i.book), picked?.slug ?? null);
+    const p = book && spot.get(pickable.find((i) => i.book === book)?.id ?? "");
+    if (!book || !p) return;
+    setPicked(book);
+    camera.current?.fly({ x: p.x, y: p.y, z: Math.min(1.1, Math.max(0.55, 170 / p.o.cover)) }, 900);
+  };
+
   // Tabbing to a book brings it to the middle; the arrow keys walk to the nearest one that way.
   const onFocus = (e: FocusEvent) => {
     const p = spot.get((e.target as HTMLElement).dataset.book ?? "");
@@ -251,6 +265,22 @@ export function BookTable({ site, how, onArrange }: { site: PublicSite; how: Arr
           })}
         </div>
       </div>
+      {suggests && (
+        <div className="bt-pick">
+          {picked && (
+            <TLink to={`/books/${picked.slug}`} aria-label={`Open ${bookLabel(picked)}`}>
+              <span>{picked.title}</span>
+              <Arrow />
+            </TLink>
+          )}
+          <button type="button" onClick={suggest}>
+            {picked ? "Another" : "Pick one for me"}
+          </button>
+          <span className="nn-sr" role="status">
+            {picked ? bookLabel(picked) : ""}
+          </span>
+        </div>
+      )}
     </>
   );
 }

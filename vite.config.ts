@@ -22,8 +22,8 @@ export function contentSecurityPolicy(supabaseUrl: string | undefined): string {
   return [
     "default-src 'none'",
     "script-src 'self'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: blob: https:",
     "media-src 'self'",
     `connect-src ${connect.join(" ")}`,
@@ -61,11 +61,14 @@ function securityMeta(supabaseUrl: string | undefined): Plugin {
     apply: "build",
     transformIndexHtml: {
       order: "post",
-      handler: () => [
+      handler: (_html, ctx) => [
         { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: contentSecurityPolicy(supabaseUrl) }, injectTo: "head-prepend" },
         { tag: "meta", attrs: { name: "referrer", content: "strict-origin-when-cross-origin" }, injectTo: "head-prepend" },
         // scripts/postbuild.mjs takes this out of 404.html, which also serves the desk.
         ...(preload ? [{ tag: "link", attrs: { rel: "preload", as: "fetch", crossorigin: "anonymous", href: preload, "data-nn-site": "" }, injectTo: "head-prepend" as const }] : []),
+        // The typeface nearly every word is set in, asked for up front rather than once the styles are read.
+        ...Object.keys(ctx.bundle ?? {}).filter((f) => /familjen-grotesk-latin-wght-normal[^/]*\.woff2$/.test(f))
+          .map((f) => ({ tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", crossorigin: "anonymous", href: `/${f}` }, injectTo: "head-prepend" as const })),
       ],
     },
   };

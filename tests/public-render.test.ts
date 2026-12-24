@@ -219,7 +219,7 @@ describe("reviews are easy to find", () => {
     const older = ["Lying", "The Selfish Gene", "The Most Important Thing", "How to Win Friends and Influence People"].map((title, i) => ({ ...FIXTURE.finished[0], slug: title.toLowerCase().replace(/ /g, "-"), title, rating: 9.4 - i / 10, favorite: true, finished_year: 2019 + i, finished_on: null, review: null, review_headline: null }));
     const site: PublicSite = { ...FIXTURE, finished: [...FIXTURE.finished.map((b) => (b.title === "Noise" ? { ...b, rating: 9.5 } : b)), ...older] };
     const html = render("/", site);
-    expect(html).toMatch(/<nav class="nn-nav"[^>]*><a class="nn-nav__link[^"]*" href="\/reviews">Reviews<\/a>/);
+    expect(html).toMatch(/<nav class="nn-nav"[^>]*><a class="nn-nav__link[^"]*" href="\/reviews"[^>]*>Reviews<\/a>/);
     expect(html).not.toContain('class="nn-guide"');
     expect(html).not.toContain("How the ratings work");
     const reviews = html.indexOf('id="nn-reviews"');

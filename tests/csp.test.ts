@@ -10,6 +10,9 @@ describe("content security policy", () => {
     expect(csp).not.toMatch(/script-src[^;]*unsafe/);
     // Only this site may be framed (the desk's live preview of the public site).
     expect(csp).toContain("frame-src 'self'");
+    // The typeface is the site's own file.
+    expect(csp).toContain("font-src 'self'");
+    expect(csp).not.toMatch(/googleapis|gstatic/);
     // Review pages play their own silent loops, and nobody else's.
     expect(csp).toContain("media-src 'self';");
   });

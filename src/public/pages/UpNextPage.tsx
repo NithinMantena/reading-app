@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom";
 import { BackCrumb } from "../components/BackCrumb";
-import { Arrow, Topics } from "../components/Bits";
+import { Arrow, LibraryLink, Topics } from "../components/Bits";
 import { Cover } from "../components/Cover";
 import { OwnerLink } from "../components/OwnerLink";
 import { TLink } from "../components/TLink";
@@ -79,6 +79,7 @@ export default function UpNextPage({ site }: { site: PublicSite }) {
               </dl>
             )}
             <Topics topics={book.topics} link={false} />
+            <LibraryLink book={book} />
           </div>
         </div>
       </header>

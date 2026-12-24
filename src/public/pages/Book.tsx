@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { BackCrumb } from "../components/BackCrumb";
-import { Arrow, NewMark, Topics } from "../components/Bits";
+import { Arrow, LibraryLink, NewMark, Topics } from "../components/Bits";
 import { Cover } from "../components/Cover";
 import { BookRow, TierFlag } from "../components/Editorial";
 import { OwnerLink } from "../components/OwnerLink";
@@ -258,6 +258,7 @@ export default function BookPage({ site }: { site: PublicSite }) {
         )}
         <Dates book={book} />
         <Topics topics={book.topics} />
+        <LibraryLink book={book} />
         {/* The review below has its own way in when it is a teaser; only his written review earns a button up here. */}
         {hasWrittenReview(book) && !reading && (
           <TLink to={reviewPath(book.slug)} className="nn-btn nn-bookhero__review">

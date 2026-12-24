@@ -72,6 +72,8 @@ export interface Stage {
   aimDrop: number;
   /** Where the fall starts, when it does not start from the rule (he drops in from off screen). */
   fallFrom?: { x: number; y: number } | null;
+  /** The menu fills the header (a phone), so he has no floor to walk on: he starts by dropping out from under it. */
+  dropIn?: boolean;
 }
 
 export interface Frame {
@@ -371,6 +373,11 @@ function onCard(s: Stage, p: Pose, bubble = 0): Frame {
   return { x: s.landX, y: s.landY, unit: s.unitCard, opacity: 1, pose: p, trap: { x: s.trapX, y: s.floorY, open: 0, alpha: 0 }, bubble };
 }
 
+/** Whether he may be drawn over the header: only while he walks along it. Otherwise it passes in front of him. */
+export function inHeader(t: number, s: Stage): boolean {
+  return !s.dropIn && t < BEATS.catch;
+}
+
 /** The whole sequence. Times past BEATS.idle run the idle loop. */
 export function frameAt(t: number, s: Stage): Frame {
   const B = BEATS;
@@ -663,6 +670,8 @@ export const newRun = (): Run => ({ t: 0, released: false, waited: 0 });
 export function advance(run: Run, dt: number, s: Stage, sight: Sight): { caught: boolean; landed: boolean } {
   const before = run.t;
   run.t += dt;
+  // The trapdoor swings open in the header's bottom edge and out he falls; the walk is skipped.
+  if (s.dropIn && run.t < BEATS.stomp) run.t = BEATS.stomp;
   if (run.t < BEATS.catch && s.ruleY - s.floorY < 30 * s.unit) run.t = BEATS.hang;
   if (!run.released && run.t >= BEATS.hang) {
     run.waited += dt;

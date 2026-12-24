@@ -16,8 +16,10 @@ import {
   isArrival,
   isBookArrival,
   lastTurns,
+  libraryUrl,
   matchesQuery,
   pickLead,
+  pickOne,
   readingMinutes,
   splitFeatured,
   neighbours,
@@ -382,5 +384,25 @@ describe("the home page's numbers", () => {
       { value: "1", label: "book in progress" },
     ]);
     expect(shelfStats(site({ stats: { ...stats, finished_count: 0, finished_this_year: 0 }, finished: [], reading_now: [] }))).toEqual([]);
+  });
+});
+
+describe("pick one for me", () => {
+  const good = [book({ slug: "a", rating: 9 }), book({ slug: "b", rating: 8 }), book({ slug: "c", rating: null, favorite: true })];
+  it("suggests only finished books he rates, reviewed or marked, and not the same one twice running", () => {
+    const shelf = [...good, book({ slug: "unrated", rating: null, favorite: false, review: null, review_headline: null }), book({ slug: "reading", status: "reading", rating: 10 })];
+    const got = new Set(Array.from({ length: 50 }, (_, i) => pickOne(shelf, null, () => i / 50)!.slug));
+    expect([...got].sort()).toEqual(["a", "b", "c"]);
+    for (let i = 0; i < 10; i++) expect(pickOne(shelf, "a", () => i / 10)!.slug).not.toBe("a");
+    expect(pickOne([good[0]], "a", () => 0.99)!.slug).toBe("a");
+    expect(pickOne([], null)).toBeNull();
+  });
+});
+
+describe("find it in a library", () => {
+  it("looks up a real ISBN, or the title and first author", () => {
+    expect(libraryUrl({ title: "Noise", authors: ["Daniel Kahneman"], isbn: "978-0-316-45140-6" })).toBe("https://search.worldcat.org/search?q=bn%3A9780316451406");
+    expect(libraryUrl({ title: "Q&A", authors: ["A B", "C D"], isbn: "none" })).toBe("https://search.worldcat.org/search?q=Q%26A%20A%20B");
+    expect(libraryUrl({ title: "Lying", authors: [] })).toBe("https://search.worldcat.org/search?q=Lying");
   });
 });

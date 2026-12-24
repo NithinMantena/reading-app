@@ -403,7 +403,8 @@ body:has(.nn) {
 .nn-footer__nav a {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-width: 24px;
+  min-height: 44px;
 }
 .nn .nn-footer__nav a:hover {
   color: var(--accent-deep);
@@ -546,6 +547,14 @@ body:has(.nn) {
   min-height: 32px;
 }
 
+.nn-borrow a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* ---------- Tags ---------- */
 
 .nn-tags {
@@ -562,6 +571,15 @@ body:has(.nn) {
   font-size: 0.8rem;
   font-weight: 500;
   transition: transform 0.3s var(--spring);
+}
+/* A tag stays small to look at; the area that takes a tap is a thumb high. */
+a.nn-tag {
+  position: relative;
+}
+a.nn-tag::after {
+  content: "";
+  position: absolute;
+  inset: -7px -4px;
 }
 .nn-tag--sage {
   background: var(--sage);

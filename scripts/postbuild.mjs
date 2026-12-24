@@ -1,9 +1,12 @@
-// Cloudflare Pages serves 404.html for unknown paths; copying index.html there lets
-// the BrowserRouter handle deep links such as /library/<id>.
-// The main public sections also get a real index.html, so a shared link to them
-// loads with a 200 status (search engines and link previews skip 404 pages).
+// Finishes the build: a file for every page (scripts/pages.mjs), the sitemap, app.html for the desk
+// (public/_redirects shows it at every desk address) and 404.html for anything unknown. The app
+// also runs in 404.html, so a book added since this build still opens, only with a 404 status.
+// Cloudflare Pages serves books.html at /books and books/focus.html at /books/focus.
 // Every copy carries the Content-Security-Policy <meta> that vite.config.ts puts in index.html.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { loadEnv } from "vite";
+import { pageHtml, pagesFor, sitemap } from "./pages.mjs";
 
 // The policy forbids inline scripts, so the build must not contain any.
 const html = readFileSync("dist/index.html", "utf8");
@@ -14,11 +17,34 @@ if (inline.length) throw new Error(`dist/index.html has ${inline.length} inline 
 // every request after it (app code, styles, the payload) until it had downloaded and run.
 const blocking = [...html.matchAll(/<script\b([^>]*)>/gi)].filter((m) => !/\b(async|defer)\b|type=["']?module/i.test(m[1]));
 if (blocking.length) throw new Error(`dist/index.html has ${blocking.length} parser-blocking <script> tag(s); make them async, defer or modules`);
-// 404.html also serves the desk, which doesn't use the public payload: it leaves the preload to
-// public/preload.js, which skips desk paths.
+// The desk and 404.html (which can be anything) don't always use the public payload: they leave the
+// preload to public/preload.js, which skips desk paths. Neither belongs in a search engine.
 const sitePreload = /\s*<link\b[^>]*\bdata-nn-site\b[^>]*>/i;
-writeFileSync("dist/404.html", html.replace(sitePreload, ""));
-for (const dir of ["books", "reviews", "up-next", "journal", "ask", "books/chip-war/review", "books/focus/review"]) {
-  mkdirSync(`dist/${dir}`, { recursive: true });
-  copyFileSync("dist/index.html", `dist/${dir}/index.html`);
+const bare = html.replace(sitePreload, "").replace("</head>", '  <meta name="robots" content="noindex" />\n  </head>');
+writeFileSync("dist/404.html", bare);
+writeFileSync("dist/app.html", bare);
+
+/** The public payload, from NN_SITE_JSON (a file, for trying this out) or the live library. Null when it can't be read. */
+async function publicSite() {
+  const env = { ...loadEnv("production", process.cwd(), "VITE_"), ...process.env };
+  try {
+    if (env.NN_SITE_JSON) return JSON.parse(readFileSync(env.NN_SITE_JSON, "utf8"));
+    if (!/^https?:\/\//.test(env.VITE_SUPABASE_URL ?? "") || env.VITE_PUBLIC_FIXTURE === "1") return null;
+    const res = await fetch(`${env.VITE_SUPABASE_URL.replace(/\/$/, "")}/functions/v1/api/v1/public/site`, { signal: AbortSignal.timeout(20_000), headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (e) {
+    console.warn(`pages: only the main sections, the library could not be read (${e instanceof Error ? e.message : e})`);
+    return null;
+  }
 }
+
+const site = await publicSite();
+const pages = pagesFor(site, (file) => existsSync(`dist/${file}`));
+for (const page of pages) {
+  const file = `dist/${page.path || "index"}.html`;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, pageHtml(html, page));
+}
+writeFileSync("dist/sitemap.xml", sitemap(pages));
+console.log(`pages: ${pages.length} written`);

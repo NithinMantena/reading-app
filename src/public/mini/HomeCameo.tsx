@@ -5,7 +5,7 @@ import { cameoRequest } from "./gate";
 import { MINI_VIEW, MiniNithin, type MiniHandle } from "./MiniNithin";
 import { planStage } from "./layout";
 import { join } from "./presence";
-import { BEATS, TRAP_HALF, advance, frameAt, frameReturn, frameStill, newRun, type Frame, type Stage } from "./timeline";
+import { BEATS, TRAP_HALF, advance, frameAt, frameReturn, frameStill, inHeader, newRun, type Frame, type Stage } from "./timeline";
 import "./mini.css";
 
 /**
@@ -87,6 +87,7 @@ export default function HomeCameo() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const actorRef = useRef<HTMLDivElement | null>(null);
   const trapRef = useRef<HTMLDivElement | null>(null);
+  const belowRef = useRef<HTMLDivElement | null>(null);
   const slotRef = useRef<HTMLSpanElement | null>(null);
   const flapRef = useRef<HTMLSpanElement | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
@@ -97,11 +98,12 @@ export default function HomeCameo() {
     const root = rootRef.current;
     const actor = actorRef.current;
     const trap = trapRef.current;
+    const below = belowRef.current;
     const slot = slotRef.current;
     const flap = flapRef.current;
     const bubble = bubbleRef.current;
     const mini = miniRef.current;
-    if (!request || !root || !actor || !trap || !slot || !flap || !bubble || !mini) return;
+    if (!request || !root || !actor || !below || !trap || !slot || !flap || !bubble || !mini) return;
 
     let seenBefore = false;
     try {
@@ -223,6 +225,13 @@ export default function HomeCameo() {
       s.landY = window.scrollY + cr.top + 1.5;
     };
 
+    /** Keeps him behind the header, so he never covers the menu; free to walk along it when there is room. */
+    let clipped = "";
+    const clip = (s: Stage, free: boolean) => {
+      const next = free ? "none" : `inset(${Math.max(0, Math.round(s.floorY))}px 0 0 0)`;
+      if (next !== clipped) below.style.clipPath = clipped = next;
+    };
+
     const paint = (frame: Frame, s: Stage, opacity: number) => {
       actor.style.opacity = opacity.toFixed(3);
       shown = { x: frame.x, y: frame.y, unit: frame.unit, opacity };
@@ -325,6 +334,7 @@ export default function HomeCameo() {
         if (run.t >= BEATS.catch && run.t < BEATS.slip2 && !hangSeen && ruleInView < headerBottom) opacity = 0;
         if (run.t >= BEATS.land) onCardAlpha = cardAlpha(e);
       }
+      clip(s, mode === "sequence" ? inHeader(run.t, s) : mode === "seek" && inHeader(t, s));
       paint(frame, s, frame.opacity * opacity * onCardAlpha);
 
       if (mode === "seek" && !scrolledForSeek) {
@@ -440,10 +450,12 @@ export default function HomeCameo() {
         <span className="nn-cameo__slot" ref={slotRef} />
         <span className="nn-cameo__flap" ref={flapRef} />
       </div>
-      <div className="nn-cameo__actor" ref={actorRef}>
-        <MiniNithin ref={miniRef} size={100} />
+      <div className="nn-cameo__below" ref={belowRef}>
+        <div className="nn-cameo__actor" ref={actorRef}>
+          <MiniNithin ref={miniRef} size={100} />
+        </div>
+        <div className="nn-cameo__bubble" ref={bubbleRef} />
       </div>
-      <div className="nn-cameo__bubble" ref={bubbleRef} />
     </div>,
     document.body,
   );
