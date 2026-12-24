@@ -1,13 +1,16 @@
 // Authentication for the /v1 API.
 //
-// Two principals are accepted:
+// Two principals are accepted, and the owner has two ways to be the first:
 //   1. Browser sessions: a Supabase JWT issued after GitHub sign-in. The GitHub login
 //      must be app_owner.user_id (pinned at the owner's first sign-in from their GitHub
 //      identity, never from editable user_metadata); anyone else gets 403.
 //   2. Integration tokens: "rap_..." bearer tokens created from the website for the
 //      OpenClaw bot. Only the SHA-256 hash is stored. Tokens carry scopes.
+//   3. The owner in his own CMS: "cms_" and the note Cloudflare Access signed for his
+//      request there (see cmsAccess.ts). It counts as his signed-in session.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { ApiError, sha256Hex } from "./http.ts";
+import { CMS_PREFIX, isOwnersCmsNote } from "./cmsAccess.ts";
 import { HONEYTOKEN_PREFIX, honeytokenError } from "./traps.ts";
 
 export type Scope = "read" | "library:write" | "feedback:write" | "preferences:write" | "generation" | "admin";
@@ -84,6 +87,12 @@ function jwtExpiryMs(token: string): number | null {
   }
 }
 
+function remember(hash: string, ownerId: string, expiresAt: number | null): void {
+  if (sessionCache.size >= SESSION_CACHE_MAX) sessionCache.delete(sessionCache.keys().next().value as string);
+  const soon = Date.now() + SESSION_TTL_MS;
+  sessionCache.set(hash, { ownerId, until: Math.min(expiresAt ?? soon, soon) });
+}
+
 export async function authenticate(req: Request, requestId: string): Promise<Ctx> {
   const header = req.headers.get("authorization") ?? "";
   const m = /^Bearer\s+(.+)$/i.exec(header);
@@ -140,6 +149,14 @@ export async function authenticate(req: Request, requestId: string): Promise<Ctx
   if (cached && cached.until > Date.now()) return sessionCtx(cached.ownerId);
   sessionCache.delete(hash);
 
+  if (token.startsWith(CMS_PREFIX)) {
+    const [fits, owner] = await Promise.all([isOwnersCmsNote(token.slice(CMS_PREFIX.length)), ownerRecord(db)]);
+    // Fail closed: until the owner is pinned, the CMS can't open the library either.
+    if (!fits || !owner.userId) throw new ApiError(401, "invalid_session", "Session is invalid or expired");
+    remember(hash, owner.userId, jwtExpiryMs(token));
+    return sessionCtx(owner.userId);
+  }
+
   const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -155,9 +172,7 @@ export async function authenticate(req: Request, requestId: string): Promise<Ctx
     ownerCache = null;
   }
 
-  const exp = jwtExpiryMs(token) ?? Date.now() + SESSION_TTL_MS;
-  if (sessionCache.size >= SESSION_CACHE_MAX) sessionCache.delete(sessionCache.keys().next().value as string);
-  sessionCache.set(hash, { ownerId: user.id, until: Math.min(exp, Date.now() + SESSION_TTL_MS) });
+  remember(hash, user.id, jwtExpiryMs(token));
   return sessionCtx(user.id);
 }
 

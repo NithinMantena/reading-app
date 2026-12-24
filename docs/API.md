@@ -10,6 +10,7 @@ one place (`supabase/functions/api`).
 | Principal | Header | Notes |
 | --- | --- | --- |
 | Website session | `Authorization: Bearer <Supabase JWT>` | GitHub login must equal `app_owner.github_login`; otherwise `403 not_owner`. Full scopes. |
+| The owner in his CMS | `Authorization: Bearer cms_<Cloudflare Access JWT>` | Signature, audience, dates and owner checked in `_shared/cmsAccess.ts`. Same as a website session. |
 | Integration token | `Authorization: Bearer rap_…` | Created in Preferences. Only the SHA-256 hash is stored. Carries scopes. |
 
 Scopes: `read`, `library:write`, `feedback:write`, `preferences:write`, `generation`, `admin`.
