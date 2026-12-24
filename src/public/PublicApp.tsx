@@ -17,6 +17,7 @@ import Shelf from "./pages/Shelf";
 import UpNextList from "./pages/UpNextList";
 import UpNextPage from "./pages/UpNextPage";
 import { SiteProvider, useSiteState } from "./site";
+import { countVisit } from "./visits";
 import type { PublicSite } from "./types";
 import "./styles/base.css";
 import "./styles/components.css";
@@ -39,7 +40,7 @@ function Page({ skeleton, render }: { skeleton: Skeleton; render: (site: PublicS
   return <PageSkeleton variant={skeleton} />;
 }
 
-/** In the desk's live preview: go where the desk asks, and tell it which page is showing. */
+/** In the desk's live preview: go where the desk asks, and tell it which page is showing. On the live site: count the page. */
 function LiveBridge() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -63,6 +64,7 @@ function LiveBridge() {
     return () => window.removeEventListener("message", onMessage);
   }, [navigate]);
   useEffect(() => tellDesk({ type: "nn-live-at", path: pathname + search }), [pathname, search]);
+  useEffect(() => countVisit(pathname), [pathname]);
   return null;
 }
 
