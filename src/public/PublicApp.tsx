@@ -40,7 +40,7 @@ function Page({ skeleton, render }: { skeleton: Skeleton; render: (site: PublicS
   return <PageSkeleton variant={skeleton} />;
 }
 
-/** In the desk's live preview: go where the desk asks, and tell it which page is showing. On the live site: count the page. */
+/** In the desk's live preview: go where the desk asks, and tell it which page is showing. */
 function LiveBridge() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -64,6 +64,12 @@ function LiveBridge() {
     return () => window.removeEventListener("message", onMessage);
   }, [navigate]);
   useEffect(() => tellDesk({ type: "nn-live-at", path: pathname + search }), [pathname, search]);
+  return null;
+}
+
+/** On the live site: count each page as it opens. */
+function VisitCounter() {
+  const { pathname } = useLocation();
   useEffect(() => countVisit(pathname), [pathname]);
   return null;
 }
@@ -71,7 +77,7 @@ function LiveBridge() {
 function PublicRoutes() {
   return (
     <Layout>
-      {isLivePreview && <LiveBridge />}
+      {isLivePreview ? <LiveBridge /> : <VisitCounter />}
       <Routes>
         <Route index element={<Page skeleton="home" render={(site) => <Home site={site} />} />} />
         <Route path="books" element={<Page skeleton="shelf" render={(site) => <Shelf site={site} />} />} />
