@@ -15,7 +15,7 @@ export const PREVIEWED: Record<string, SceneArt> = {
   // Apples that turn out to be oranges
   "freakonomics": {
     bg: "#ff7a1a",
-    art: R(9,i=>{const x=90+(i%3)*310+(Math.floor(i/3)%2?-70:0),y=-160;return`<g class="a-go" style="--y0:-10px;--y:900px;--d:11s;--w:${-(i*1.22)}s"><g transform="translate(${x} ${y})"><g class="a-swing" style="--a:-26deg;--b:26deg;--d:${1.6+rnd(i)}s">${i%2?`<path d="M0-58c40-28 92 0 84 62-8 54-46 84-84 66-38 18-76-12-84-66-8-62 44-90 84-62z" fill="#3fa336"/><path d="M0-58q4-28 24-38" stroke="#2a1200" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M10-66q30-34 60-14-22 28-60 14z" fill="#2a1200"/>`:`<circle r="82" fill="#fff1dc"/><circle r="70" fill="#ffb04a"/>${R(8,k=>`<path d="M0-8L-20-58Q0-72 20-58z" fill="#ff7a1a" transform="rotate(${k*45})"/>`)}<path d="M-82 0A82 82 0 0 0 82 0" fill="none" stroke="#3fa336" stroke-width="15"/>`}</g></g></g>`}),
+    art: R(9,i=>{const x=90+(i%3)*310+(Math.floor(i/3)%2?-70:0),y=-160;return`<g class="a-go" style="--y0:-10px;--y:900px;--d:11s;--w:${-(i*1.22)}s;transform:translateY(${(i*101-10).toFixed(0)}px)"><g transform="translate(${x} ${y})"><g class="a-swing" style="--a:-26deg;--b:26deg;--d:${1.6+rnd(i)}s">${i%2?`<path d="M0-58c40-28 92 0 84 62-8 54-46 84-84 66-38 18-76-12-84-66-8-62 44-90 84-62z" fill="#3fa336"/><path d="M0-58q4-28 24-38" stroke="#2a1200" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M10-66q30-34 60-14-22 28-60 14z" fill="#2a1200"/>`:`<circle r="82" fill="#fff1dc"/><circle r="70" fill="#ffb04a"/>${R(8,k=>`<path d="M0-8L-20-58Q0-72 20-58z" fill="#ff7a1a" transform="rotate(${k*45})"/>`)}<path d="M-82 0A82 82 0 0 0 82 0" fill="none" stroke="#3fa336" stroke-width="15"/>`}</g></g></g>`}),
   },
   // A play drawn on the field
   "the-blind-side": {
@@ -32,7 +32,7 @@ ${R(4,i=>`<g class="a-go" style="--x0:${i%2?-160:0}px;--x:${i%2?0:-160}px;--d:${
   // Keys of every kind on one ring
   "range": {
     bg: "#7fe3c0",
-    art: `${R(8,i=>`<g class="a-swing" style="${o(400,170)};--a:${-78+i*20}deg;--b:${-62+i*18}deg;--d:${1.8+rnd(i)}s"><path d="M388 220h24v236l24 0v18h-24v16h34v18h-46l-12-16z" fill="${i%2?'#0d2b22':'#e9a93a'}"/><circle cx="400" cy="222" r="${40}" fill="${i%2?'#0d2b22':'#e9a93a'}"/><circle cx="400" cy="208" r="13" fill="#7fe3c0"/></g>`)}<circle cx="400" cy="152" r="66" fill="none" stroke="#fff" stroke-width="13"/>`,
+    art: `${R(8,i=>`<g class="a-swing" style="${o(400,170)};--a:${-78+i*20}deg;--b:${-62+i*18}deg;transform:rotate(${-70+i*19}deg);--d:${1.8+rnd(i)}s"><path d="M388 220h24v236l24 0v18h-24v16h34v18h-46l-12-16z" fill="${i%2?'#0d2b22':'#e9a93a'}"/><circle cx="400" cy="222" r="${40}" fill="${i%2?'#0d2b22':'#e9a93a'}"/><circle cx="400" cy="208" r="13" fill="#7fe3c0"/></g>`)}<circle cx="400" cy="152" r="66" fill="none" stroke="#fff" stroke-width="13"/>`,
   },
   // Three of them
   "damn-right": {
@@ -48,7 +48,7 @@ ${R(4,i=>`<g class="a-go" style="--x0:${i%2?-160:0}px;--x:${i%2?0:-160}px;--d:${
   // Coins raining out of nowhere
   "going-infinite": {
     bg: "#ffd400",
-    art: R(30,i=>`<g class="a-go" style="--y0:-80px;--y:720px;--d:${4+rnd(i)*5}s;--w:${-rnd(i+9)*9}s"><g transform="translate(${rnd(i+20)*800} 0)"><g class="a-swing" style="--a:-60deg;--b:60deg;--d:${1+rnd(i+2)}s"><ellipse rx="${24+rnd(i)*24}" ry="${14+rnd(i)*12}" fill="${i%4?'#17140a':'#fff'}"/></g></g></g>`),
+    art: R(30,i=>`<g class="a-go" style="--y0:-80px;--y:720px;--d:${4+rnd(i)*5}s;--w:${-rnd(i+9)*9}s;transform:translateY(${(rnd(i+9)*640-20).toFixed(0)}px)"><g transform="translate(${rnd(i+20)*800} 0)"><g class="a-swing" style="--a:-60deg;--b:60deg;--d:${1+rnd(i+2)}s"><ellipse rx="${24+rnd(i)*24}" ry="${14+rnd(i)*12}" fill="${i%4?'#17140a':'#fff'}"/></g></g></g>`),
   },
   // Things that keep growing
   "common-stocks-and-uncommon-profits-and-other-writings": {
@@ -75,7 +75,7 @@ ${R(24,i=>`<circle ${i%3?'':`class="a-pulse" style="--d:${1+rnd(i)*2}s"`} cx="${
   // The line goes one way
   "the-big-short": {
     bg: "#17181c",
-    art: `<g stroke="#2d3037" stroke-width="3">${R(9,i=>`<path d="M0 ${60+i*62}h800M${i*100} 0v600"/>`)}</g>${R(6,i=>`<g class="a-go" style="--y0:-150px;--y:760px;--d:${6+rnd(i)*4}s;--w:${-rnd(i+3)*9}s;--e:cubic-bezier(.5,0,.9,.8)"><g transform="translate(${80+i*130} 0)"><g class="a-spin" style="--d:${5+i}s;--r:${i%2?-360:360}deg"><path d="M-36-8h72v56h-72z" fill="#fff"/><path d="M-50-6L0-52 50-6z" fill="${i%2?'#e8432e':'#5fd34f'}"/><path d="M-9 14h18v34H-9z" fill="#17181c"/></g></g></g>`)}
+    art: `<g stroke="#2d3037" stroke-width="3">${R(9,i=>`<path d="M0 ${60+i*62}h800M${i*100} 0v600"/>`)}</g>${R(6,i=>`<g class="a-go" style="--y0:-150px;--y:760px;--d:${6+rnd(i)*4}s;--w:${-rnd(i+3)*9}s;transform:translateY(${330-i*30}px);--e:cubic-bezier(.5,0,.9,.8)"><g transform="translate(${80+i*130} 0)"><g class="a-spin" style="--d:${5+i}s;--r:${i%2?-360:360}deg"><path d="M-36-8h72v56h-72z" fill="#fff"/><path d="M-50-6L0-52 50-6z" fill="${i%2?'#e8432e':'#5fd34f'}"/><path d="M-9 14h18v34H-9z" fill="#17181c"/></g></g></g>`)}
 <path class="a-draw" pathLength="1" stroke-dasharray="1" style="--d:6s" d="M-10 130L90 90 160 150 250 110 330 210 390 180 460 330 520 300 590 430 660 410 810 590" fill="none" stroke="#5fd34f" stroke-width="17" stroke-linejoin="round"/>`,
   },
   // An eye-bending spiral
