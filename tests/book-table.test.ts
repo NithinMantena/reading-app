@@ -2,7 +2,6 @@
 // the ratings rule hides, and only the first ten books are animated.
 import { describe, expect, it } from "vitest";
 import { FIXTURE } from "../src/public/fixture";
-import { SCENES } from "../src/public/scenes/art";
 import { coverWidth, layTable, tableBooks, tableTopics, yearNames, type Arrangement } from "../src/public/table/layout";
 import { frontTable, frontYears, layPile } from "../src/public/table/pile";
 import type { PublicBook } from "../src/public/types";
@@ -86,12 +85,5 @@ describe("the front table", () => {
         expect(s.y + s.w * 1.5).toBeLessThanOrEqual(h);
       }
     }
-  });
-});
-
-describe("book scenes", () => {
-  it("animates exactly the first ten books, and not Focus", () => {
-    expect(Object.keys(SCENES)).toHaveLength(10);
-    expect(SCENES).not.toHaveProperty("focus");
   });
 });

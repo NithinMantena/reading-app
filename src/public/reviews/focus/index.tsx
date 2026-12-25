@@ -8,9 +8,9 @@ import { OwnerLink } from "../../components/OwnerLink";
 import { useBookPalette } from "../../components/Wash";
 import { byline } from "../../lib/books";
 import { paletteVars } from "../../lib/color";
-import { prefersReducedMotion } from "../../lib/motion";
 import type { ReviewDesignProps } from "../index";
 import { ReviewCrumb, ReviewEssay, ReviewLinks, ReviewStatus } from "../parts";
+import { wantsStill } from "./Loop";
 import narrowLoop from "./factory-narrow.mp4";
 import narrowStill from "./factory-narrow.webp";
 import wideLoop from "./factory-wide.mp4";
@@ -22,8 +22,7 @@ const NARROW = "(max-width: 520px)";
 
 /** The film for this screen, or null when a still picture is kinder: motion turned off, or a data saver on. */
 function pickLoop(): string | null {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function" || prefersReducedMotion()) return null;
-  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return null;
+  if (wantsStill()) return null;
   return window.matchMedia(NARROW).matches ? narrowLoop : wideLoop;
 }
 

@@ -1,4 +1,4 @@
-/* The scenes behind the first ten books (scenes/art.ts). Transforms and opacity only, apart from
+/* The scenes behind the books (scenes/art.ts). Transforms and opacity only, apart from
    the drawn lines. Each piece sets its own timing through custom properties. */
 
 .sc,
@@ -14,16 +14,26 @@
   max-width: none;
 }
 .sc [class^="a-"] {
+  /* Set afresh on every moving piece, so one inside another does not pick up its way of moving. */
+  --e: linear;
+  --w: 0s;
+  --dir: normal;
+  --r: 360deg;
+  --x0: 0px;
+  --y0: 0px;
+  --x: 0px;
+  --y: 0px;
   animation: var(--n) var(--d, 8s) var(--e, linear) var(--w, 0s) infinite var(--dir, normal);
 }
 .sc .a-spin { --n: sc-spin; }
 .sc .a-swing { --n: sc-swing; --e: cubic-bezier(0.45, 0, 0.55, 1); --dir: alternate; }
-.sc .a-bob { --n: sc-bob; --e: ease-in-out; --dir: alternate; }
+.sc .a-bob { --n: sc-bob; --y: 16px; --e: ease-in-out; --dir: alternate; }
 .sc .a-go { --n: sc-go; }
 .sc .a-pulse { --n: sc-pulse; --e: ease-in-out; --dir: alternate; }
 .sc .a-dash { --n: sc-dash; }
 .sc .a-draw { --n: sc-draw; --e: ease-in-out; }
 .sc .a-size { --n: sc-size; }
+.sc .a-grow { --n: sc-grow; --e: cubic-bezier(0.3, 0, 0.2, 1); }
 .sc .a-helix { --n: sc-helix; --e: cubic-bezier(0.36, 0, 0.64, 1); --dir: alternate; }
 
 /* Off screen, everything stands still. */
@@ -39,6 +49,7 @@
 @keyframes sc-dash { to { stroke-dashoffset: var(--o, -200); } }
 @keyframes sc-draw { 0% { stroke-dashoffset: 1; } 55%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
 @keyframes sc-size { from { transform: scale(var(--s0, 0.3)); } to { transform: scale(var(--s1, 1)); } }
+@keyframes sc-grow { 0% { transform: scaleY(0.12); } 45%, 85% { transform: none; } 100% { transform: scaleY(0.12); } }
 @keyframes sc-helix { from { transform: scaleX(1); } to { transform: scaleX(-1); } }
 
 @media (prefers-reduced-motion: reduce) {

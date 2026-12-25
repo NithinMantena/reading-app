@@ -466,6 +466,59 @@ body:has(.nn) {
   transform: translate(-50%, -50%) rotate(-4deg);
 }
 
+/* Focus: the film stands at the foot of the picture. The wash over it is the paper's own colour,
+   thin all over and thickest behind the book, so the cover leads. */
+.ft-still--film {
+  background: #fcf6e8;
+}
+.ft-film {
+  position: absolute;
+  inset: auto 0 0;
+  display: block;
+  height: 100%;
+}
+.ft-film img,
+.ft-film video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.ft-film video {
+  opacity: 0;
+}
+.ft-film video.is-running {
+  opacity: 1;
+}
+.ft-film::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(52% 62% at 50% 52%, rgb(252 246 232 / 0.6) 35%, rgb(252 246 232 / 0)),
+    rgb(252 246 232 / 0.12);
+}
+.ft-still--film .ft-still__cover {
+  width: min(46cqw, 46cqh);
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 12px 18px rgb(58 51 43 / 0.26));
+}
+/* A tall picture: the factory keeps its shape at the foot and fades up into bare paper. */
+@container (max-aspect-ratio: 1 / 1) {
+  .ft-film {
+    height: 70%;
+  }
+  .ft-film::after {
+    background:
+      linear-gradient(to bottom, #fcf6e8, rgb(252 246 232 / 0) 34%),
+      radial-gradient(52% 62% at 50% 30%, rgb(252 246 232 / 0.6) 35%, rgb(252 246 232 / 0)),
+      rgb(252 246 232 / 0.12);
+  }
+}
+
 /* ---------- Home: reviews ---------- */
 
 .ft-reviews {

@@ -1,11 +1,42 @@
-import { useEffect, useRef, type CSSProperties } from "react";
-import { SCENES } from "../scenes/art";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { FactoryLoop } from "../reviews/focus/Loop";
+import { GROUNDS } from "../scenes/grounds";
+import type { SceneArt } from "../scenes/kit";
 import type { PublicBook } from "../types";
 import { Cover } from "./Cover";
 import { useBookPalette } from "./Wash";
 
 export function hasScene(slug: string): boolean {
-  return Object.prototype.hasOwnProperty.call(SCENES, slug);
+  return Object.prototype.hasOwnProperty.call(GROUNDS, slug);
+}
+
+// The drawings are a file of their own, fetched once, the first time a scene is shown.
+let drawings: Record<string, SceneArt> | null = null;
+let fetching: Promise<void> | null = null;
+
+function fetchDrawings(): Promise<void> {
+  fetching ??= import("../scenes/art").then(
+    (mod) => {
+      drawings = mod.SCENES;
+    },
+    () => {
+      fetching = null; // offline, or a stale build: the ground colour stays, and the next scene tries again
+    },
+  );
+  return fetching;
+}
+
+function useDrawing(slug: string): string {
+  const [, arrived] = useState(drawings !== null);
+  useEffect(() => {
+    if (drawings) return;
+    let live = true;
+    void fetchDrawings().then(() => live && arrived(drawings !== null));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return drawings?.[slug]?.art ?? "";
 }
 
 /** A book's animated scene. It only moves while it is on screen. */
@@ -22,10 +53,10 @@ function Scene({ slug }: { slug: string }) {
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  const scene = SCENES[slug];
+  const art = useDrawing(slug);
   return (
-    <span ref={ref} className="sc is-off" data-scene={slug} aria-hidden="true" style={{ background: scene.bg }}>
-      <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" focusable="false" dangerouslySetInnerHTML={{ __html: scene.art }} />
+    <span ref={ref} className="sc is-off" data-scene={slug} aria-hidden="true" style={{ background: GROUNDS[slug] }}>
+      <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" focusable="false" dangerouslySetInnerHTML={{ __html: art }} />
     </span>
   );
 }
@@ -43,7 +74,20 @@ function Still({ book, hero = false }: { book: PublicBook; hero?: boolean }) {
   );
 }
 
+/** Focus has a film in place of a drawing: the chip factory, washed pale, with the book standing in the middle. */
+function Factory({ book, hero = false }: { book: PublicBook; hero?: boolean }) {
+  return (
+    <span className="ft-still ft-still--film">
+      <FactoryLoop />
+      <span className="ft-still__cover">
+        <Cover book={book} size="L" decorative={!hero} eager={hero} hero={hero} tilt={false} />
+      </span>
+    </span>
+  );
+}
+
 /** The picture that stands for a book: its scene when it has one, otherwise its cover at rest. */
 export function BookPicture({ book, hero = false }: { book: PublicBook; hero?: boolean }) {
+  if (book.slug === "focus") return <Factory book={book} hero={hero} />;
   return hasScene(book.slug) ? <Scene slug={book.slug} /> : <Still book={book} hero={hero} />;
 }
