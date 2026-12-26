@@ -1,7 +1,7 @@
 /// <reference path="../supabase/functions/_shared/deno.d.ts" />
 import { describe, expect, it, vi } from "vitest";
 import { profileSettings, PUBLIC_BOOK_COLUMNS, shapePublicSite, slugify, splitTitle, UP_NEXT_LIMIT, type BookRow, type JournalRow } from "../supabase/functions/_shared/publicSite";
-import { estimateUsd, localDay, parseAnswer, parseAsk, publicLibraryText, runAsk, systemPrompt } from "../supabase/functions/_shared/ask";
+import { estimateUsd, parseAnswer, parseAsk, publicLibraryText, runAsk, systemPrompt } from "../supabase/functions/_shared/ask";
 import { throttle } from "../supabase/functions/api/handlers/public";
 
 const SECRET = "SECRET-DO-NOT-LEAK";
@@ -241,8 +241,7 @@ describe("ask my library", () => {
     expect(parseAnswer("plain words", new Set())).toEqual({ answer: "plain words", books: [] });
   });
 
-  it("uses the owner's local day for the cap", () => {
-    expect(localDay("America/Chicago", new Date("2026-12-12T03:00:00Z"))).toBe("2026-12-11");
+  it("estimates a worst-case cost above zero", () => {
     expect(estimateUsd("claude-haiku-4-5", "x".repeat(3000), "q")).toBeGreaterThan(0);
   });
 

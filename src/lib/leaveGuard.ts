@@ -27,10 +27,6 @@ function activeMessage(): string | null {
   return null;
 }
 
-export function hasUnsavedChanges(): boolean {
-  return guards.size > 0;
-}
-
 /** True when there is nothing unsaved, or he agreed to leave anyway. */
 export function confirmLeave(): boolean {
   const m = activeMessage();

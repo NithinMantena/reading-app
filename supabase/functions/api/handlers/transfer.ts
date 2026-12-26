@@ -3,16 +3,17 @@
 import type { Handler } from "../index.ts";
 import type { Ctx } from "../../_shared/auth.ts";
 import { ApiError, CORS_HEADERS } from "../../_shared/http.ts";
-import { fromPgError } from "../../_shared/db.ts";
+import { fromPgError, selectAll } from "../../_shared/db.ts";
 import { canonicalizeUrl } from "../../_shared/urls.ts";
 import { loadSettings } from "./preferences.ts";
 
 const EXPORT_VERSION = 1;
 
-async function all(ctx: Ctx, table: string, order = "created_at") {
-  const res = await ctx.db.from(table).select("*").eq("owner_id", ctx.ownerId).order(order, { ascending: true });
-  if (res.error) throw fromPgError(res.error);
-  return res.data ?? [];
+/** Every row the owner has in a table (a plain select stops at 1,000, which would cut a backup short). */
+// deno-lint-ignore no-explicit-any
+function all(ctx: Ctx, table: string): Promise<any[]> {
+  return selectAll((from, to) =>
+    ctx.db.from(table).select("*").eq("owner_id", ctx.ownerId).order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, to));
 }
 
 export const exportJson: Handler = async (ctx) => {
@@ -41,11 +42,10 @@ function csvCell(v: unknown): string {
 }
 
 export const exportBooksCsv: Handler = async (ctx) => {
-  const res = await ctx.db.from("books_with_latest_session").select("*").eq("owner_id", ctx.ownerId).order("created_at");
-  if (res.error) throw fromPgError(res.error);
+  const books = await all(ctx, "books_with_latest_session");
   const cols = ["id", "title", "authors", "isbn", "edition", "topics", "library_status", "started_on", "finished_on", "rating", "session_notes", "notes", "why_read", "recommended_by", "archived_at", "created_at", "updated_at"];
   const lines = [cols.join(",")];
-  for (const row of res.data ?? []) lines.push(cols.map((c) => csvCell((row as Record<string, unknown>)[c])).join(","));
+  for (const row of books) lines.push(cols.map((c) => csvCell(row[c])).join(","));
   const resp = new Response(lines.join("\r\n"), {
     status: 200,
     headers: { ...CORS_HEADERS, "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="books.csv"' },

@@ -15,14 +15,6 @@ import { parseScoring, rankedOf, scoreNewlyPlaced, type Scoring } from "./rankSc
 export const MAX_STATE_BYTES = 900_000;
 const MAX_BOOKS = 3000;
 
-export interface RankingRow {
-  state: Record<string, unknown>;
-  version: number;
-  started_at: string;
-  completed_at: string | null;
-  updated_at: string;
-}
-
 /** Check a ranking state before saving. Returns the book ids it names. */
 export function checkRankingState(state: unknown): { ids: string[]; startedAt: string | null; completedAt: string | null } {
   if (!state || typeof state !== "object" || Array.isArray(state)) bad("state", "must be an object");

@@ -161,7 +161,14 @@ export function useQuery<T>(key: string | null, fetcher: () => Promise<T>, opts:
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
   const [, force] = useState(0);
-  const [error, setError] = useState<Error | null>(null);
+  // The error is kept with the key it belongs to, so moving to another book never shows the last one's.
+  const [failure, setFailure] = useState<{ key: string; error: Error } | null>(null);
+  const keyRef = useRef(key);
+  keyRef.current = key;
+  const settle = useCallback((forKey: string, e?: unknown) => {
+    if (keyRef.current !== forKey) return;
+    setFailure(e === undefined ? null : { key: forKey, error: e instanceof Error ? e : new Error(String(e)) });
+  }, []);
 
   useEffect(() => {
     if (!key) return;
@@ -171,24 +178,25 @@ export function useQuery<T>(key: string | null, fetcher: () => Promise<T>, opts:
     set.add(rerender);
     fetchers.set(key, fetcherRef.current);
     if (revalidateOnMount || getCached(key) === undefined) {
-      revalidate(key, fetcherRef.current).then(() => setError(null), (e) => setError(e instanceof Error ? e : new Error(String(e))));
+      revalidate(key, fetcherRef.current).then(() => settle(key), (e) => settle(key, e ?? "Request failed"));
     }
     return () => {
       set!.delete(rerender);
       if (set!.size === 0) listeners.delete(key);
     };
-  }, [key, revalidateOnMount]);
+  }, [key, revalidateOnMount, settle]);
 
   const refresh = useCallback(async () => {
     if (!key) return;
     try {
       await revalidate(key, fetcherRef.current);
-      setError(null);
+      settle(key);
     } catch (e) {
-      setError(e instanceof Error ? e : new Error(String(e)));
+      settle(key, e ?? "Request failed");
     }
-  }, [key]);
+  }, [key, settle]);
 
+  const error = failure && failure.key === key ? failure.error : null;
   const data = key ? getCached<T>(key) : undefined;
   return { data, error, loading: data === undefined && !error, refresh };
 }

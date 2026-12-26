@@ -5,7 +5,7 @@ import type { Handler } from "../index.ts";
 import { serviceClient } from "../../_shared/auth.ts";
 import { ApiError, sha256Hex } from "../../_shared/http.ts";
 import { PUBLIC_BOOK_COLUMNS, shapePublicSite, profileSettings, type BookRow, type JournalRow } from "../../_shared/publicSite.ts";
-import { aiAvailable, localDay, parseAsk, publicLibraryText, runAsk } from "../../_shared/ask.ts";
+import { aiAvailable, parseAsk, publicLibraryText, runAsk } from "../../_shared/ask.ts";
 import type { PublicSite } from "../../_shared/publicTypes.ts";
 
 const BOOK_COLUMNS = PUBLIC_BOOK_COLUMNS.join(",");
@@ -38,7 +38,7 @@ export async function loadPublicSite(db: SupabaseClient, info: OwnerInfo): Promi
       .not("published_at", "is", null).is("archived_at", null),
     aiAvailable(db),
   ]);
-  if (books.error || upNext.error) throw new ApiError(500, "database_error", "Could not load the library");
+  if (books.error || upNext.error || sessions.error || journal.error) throw new ApiError(500, "database_error", "Could not load the library");
   const counts = new Map<string, number>();
   for (const s of (sessions.data ?? []) as { book_id: string }[]) counts.set(s.book_id, (counts.get(s.book_id) ?? 0) + 1);
   const rows = ([...(books.data ?? []), ...(upNext.data ?? [])] as unknown as BookRow[]).map((b) => ({ ...b, finished_sessions: counts.get(b.id) ?? (b.library_status === "finished" ? 1 : 0) }));
@@ -137,5 +137,3 @@ export const ask: Handler = async (_ctx, _p, body, _url, req) => {
   });
   return { status: 200, body: answer };
 };
-
-export { localDay };

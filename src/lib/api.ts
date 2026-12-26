@@ -30,22 +30,28 @@ function idempotencyKey(): string {
   return crypto.randomUUID();
 }
 
+/** Reads a JSON answer, turning a failure (even one that isn't JSON, like a gateway's error page) into a readable error. */
+export function readAnswer(res: Pick<Response, "ok" | "status" | "statusText">, text: string, fallbackCode = "request_failed"): unknown {
+  let json: { error?: { code?: string; message?: string; details?: unknown } } | null = null;
+  let readable = true;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    readable = false;
+  }
+  if (res.ok && readable) return json;
+  const e = json?.error ?? {};
+  throw new ApiClientError(res.status, e.code ?? fallbackCode, e.message || (res.ok ? "" : res.statusText) || "The server gave an unexpected answer. Please try again.", e.details);
+}
+
 async function call<T>(method: string, path: string, body?: unknown, opts: { idempotent?: boolean; raw?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { ...(await authHeader()) };
   if (body !== undefined) headers["content-type"] = "application/json";
   if (opts.idempotent) headers["idempotency-key"] = idempotencyKey();
   const res = await fetch(`${API_BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  if (opts.raw) {
-    if (!res.ok) throw new ApiClientError(res.status, "request_failed", await res.text());
-    return (await res.text()) as unknown as T;
-  }
   const text = await res.text();
-  const json = text ? JSON.parse(text) : null;
-  if (!res.ok) {
-    const e = json?.error ?? {};
-    throw new ApiClientError(res.status, e.code ?? "request_failed", e.message ?? res.statusText, e.details);
-  }
-  return json as T;
+  if (opts.raw && res.ok) return text as unknown as T;
+  return readAnswer(res, text) as T;
 }
 
 const qs = (params: Record<string, string | number | boolean | undefined | null>) => {
@@ -155,9 +161,7 @@ export const api = {
     step: async (): Promise<{ processed: { jobId: string; status: string; stage: string; message: string }[] }> => {
       const headers = await authHeader();
       const res = await fetch(`${SUPABASE_URL}/functions/v1/worker?task=step`, { method: "POST", headers });
-      const json = await res.json();
-      if (!res.ok) throw new ApiClientError(res.status, json?.error?.code ?? "worker_failed", json?.error?.message ?? res.statusText);
-      return json;
+      return readAnswer(res, await res.text(), "worker_failed") as { processed: { jobId: string; status: string; stage: string; message: string }[] };
     },
   },
 

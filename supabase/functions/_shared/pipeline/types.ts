@@ -1,7 +1,6 @@
-import type { Horizon, PeriodWindow } from "../periods.ts";
+import type { Horizon } from "../periods.ts";
 
 export type Stage = "queued" | "context" | "retrieve" | "validate" | "assess" | "rank" | "compose" | "publish" | "done";
-export const STAGE_ORDER: Stage[] = ["queued", "context", "retrieve", "validate", "assess", "rank", "compose", "publish", "done"];
 
 export type AccessClass = "free_full_text" | "open_copy" | "nyt_subscription" | "preview_only" | "paywall" | "unknown";
 export type Precision = "day" | "month" | "year" | "unknown";
@@ -175,8 +174,4 @@ export interface RunConfig {
 
 export function emptyLedger(): CostLedger {
   return { estimatedUsd: 0, actualUsd: 0, calls: [], fetches: 0, searches: 0 };
-}
-
-export function windowToCheckpoint(w: PeriodWindow): Checkpoint["window"] {
-  return { start: w.startUtc.toISOString(), end: w.endUtc.toISOString(), label: w.label, timeZone: w.timeZone, periodKey: w.periodKey };
 }

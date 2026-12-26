@@ -2,7 +2,8 @@
 // today's spend against the shared daily cap.
 import type { Handler } from "../index.ts";
 import { ApiError } from "../../_shared/http.ts";
-import { localDay, parseAsk, runAsk } from "../../_shared/ask.ts";
+import { parseAsk, runAsk } from "../../_shared/ask.ts";
+import { capDay } from "../../_shared/pipeline/budget.ts";
 import { profileSettings, slugify } from "../../_shared/publicSite.ts";
 import { isUuid } from "../../_shared/validate.ts";
 import { HOME_SECTION_IDS } from "../../_shared/publicTypes.ts";
@@ -76,7 +77,7 @@ export const ask: Handler = async (ctx, _p, body) => {
 
 export const usage: Handler = async (ctx) => {
   const { timeZone, profile } = await settingsFor(ctx);
-  const day = localDay(timeZone);
+  const day = capDay(timeZone);
   const { data } = await ctx.db.from("ai_usage").select("surface,status,usd,reserved_usd").eq("owner_id", ctx.ownerId).eq("day", day);
   const rows = (data ?? []) as { surface: string; status: string; usd: number; reserved_usd: number }[];
   const spent = rows.reduce((s, r) => s + Number(r.status === "reserved" ? r.reserved_usd : r.usd), 0);

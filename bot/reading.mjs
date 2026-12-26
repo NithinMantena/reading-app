@@ -86,6 +86,16 @@ const qs = (o) => {
 
 const list = (v) => (v === undefined ? undefined : [].concat(v).flatMap((x) => String(x).split(",")).map((s) => s.trim()).filter(Boolean));
 
+/** A number flag. A blank or unreadable one stops here: sent on, it would become null and wipe the saved value. */
+function number(opts, name, { none = false } = {}) {
+  const v = opts[name];
+  if (v === undefined) return undefined;
+  if (none && v === "none") return null;
+  const n = typeof v === "string" && v.trim() ? Number(v) : NaN;
+  if (!Number.isFinite(n)) fail(`--${name} needs a number${none ? ' (or "none" to clear it)' : ""}`);
+  return n;
+}
+
 /** Resolve "today" / "yesterday" / "unknown" / YYYY-MM-DD in the app's configured time zone. */
 async function resolveDate(cfg, v, meCache) {
   if (v === undefined) return undefined;
@@ -144,7 +154,7 @@ async function main() {
           title: opts.title ?? rest[0], authors: list(opts.author ?? opts.authors), author_unknown: opts["author-unknown"] === true,
           library_status: opts.status, topics: list(opts.topics), isbn: opts.isbn, why_read: opts.why, recommended_by: opts["recommended-by"], notes: opts.notes,
           started_on: await resolveDate(cfg, opts.started, meCache), finished_on: await resolveDate(cfg, opts.finished, meCache),
-          rating: opts.rating !== undefined ? Number(opts.rating) : undefined, allow_duplicate: opts["allow-duplicate"] === true,
+          rating: number(opts, "rating", { none: true }), allow_duplicate: opts["allow-duplicate"] === true,
         };
         if (!body.title) fail("books add needs --title");
         return out(await request(cfg, "POST", "/books", body, idem), opts);
@@ -157,7 +167,7 @@ async function main() {
           version: current.version, title: opts.title, authors: list(opts.author ?? opts.authors), library_status: opts.status, topics: list(opts.topics),
           notes: opts.notes, why_read: opts.why, isbn: opts.isbn, archived: opts.archive === true ? true : opts.restore === true ? false : undefined,
           started_on: await resolveDate(cfg, opts.started, meCache), finished_on: await resolveDate(cfg, opts.finished, meCache),
-          rating: opts.rating !== undefined ? (opts.rating === "none" ? null : Number(opts.rating)) : undefined, session_notes: opts["session-notes"],
+          rating: number(opts, "rating", { none: true }), session_notes: opts["session-notes"],
         };
         return out(await request(cfg, "PATCH", `/books/${id}`, body), opts);
       }
@@ -171,8 +181,7 @@ async function main() {
         const id = rest[0];
         const current = await request(cfg, "GET", `/books/${id}`);
         const finished_on = await resolveDate(cfg, opts.on ?? "today", meCache);
-        const body = { version: current.version, library_status: "finished", finished_on, session_notes: opts["session-notes"] };
-        if (opts.rating !== undefined) body.rating = Number(opts.rating);
+        const body = { version: current.version, library_status: "finished", finished_on, session_notes: opts["session-notes"], rating: number(opts, "rating", { none: true }) };
         // The owner ranks finished books in the desk, never in chat: point at the To-do list.
         const book = await request(cfg, "PATCH", `/books/${id}`, body);
         const desk = typeof book.app_link === "string" ? book.app_link.replace(/\/desk\/library\/[^/]+$/, "") : "";
@@ -181,14 +190,14 @@ async function main() {
       case "stop": {
         const id = rest[0];
         const current = await request(cfg, "GET", `/books/${id}`);
-        return out(await request(cfg, "PATCH", `/books/${id}`, { version: current.version, library_status: "stopped", rating: opts.rating !== undefined ? Number(opts.rating) : undefined }), opts);
+        return out(await request(cfg, "PATCH", `/books/${id}`, { version: current.version, library_status: "stopped", rating: number(opts, "rating", { none: true }) }), opts);
       }
       case "reread":
         return out(await request(cfg, "POST", `/books/${rest[0]}/sessions`, { started_on: await resolveDate(cfg, opts.on ?? "today", meCache) }, idem), opts);
       case "session": {
         // books session <sessionId> --started ... --finished ... --rating ... --status ...
         const id = rest[0];
-        const body = { started_on: await resolveDate(cfg, opts.started, meCache), finished_on: await resolveDate(cfg, opts.finished, meCache), status: opts.status, notes: opts.notes, rating: opts.rating !== undefined ? Number(opts.rating) : undefined };
+        const body = { started_on: await resolveDate(cfg, opts.started, meCache), finished_on: await resolveDate(cfg, opts.finished, meCache), status: opts.status, notes: opts.notes, rating: number(opts, "rating", { none: true }) };
         return out(await request(cfg, "PATCH", `/reading-sessions/${id}`, body), opts);
       }
       default:
@@ -233,7 +242,7 @@ async function main() {
         return out(await request(cfg, "GET", `/feedback${qs({ reading_id: opts.reading, book_id: opts.book, limit: opts.limit ?? 50 })}`), opts);
       case "add": {
         if (!opts.action) fail("feedback add needs --action (more_like_this, less_like_this, already_know, too_superficial, too_technical, too_long, wrong_topic, unreliable_source, cannot_access, note, quality_rating)");
-        const body = { action: opts.action, scope: opts.scope, text: opts.text, reading_id: opts.reading, book_id: opts.book, recommendation_entry_id: opts.entry, quality_rating: opts.rating !== undefined ? Number(opts.rating) : undefined, topics: list(opts.topics) };
+        const body = { action: opts.action, scope: opts.scope, text: opts.text, reading_id: opts.reading, book_id: opts.book, recommendation_entry_id: opts.entry, quality_rating: number(opts, "rating"), topics: list(opts.topics) };
         return out(await request(cfg, "POST", "/feedback", body, idem), opts);
       }
       case "remove":
@@ -251,7 +260,7 @@ async function main() {
       if (opts.tz) body.time_zone = opts.tz;
       if (opts.interests) body.interests = list(opts.interests);
       if (opts.exclude) body.exclusions = list(opts.exclude).map((v) => ({ kind: opts["exclude-kind"] ?? "topic", value: v }));
-      if (opts.cap !== undefined) body.budget = { monthly_cap_usd: Number(opts.cap) };
+      if (opts.cap !== undefined) body.budget = { monthly_cap_usd: number(opts, "cap") };
       return out(await request(cfg, "PATCH", "/preferences", body), opts);
     }
     return out(await request(cfg, "GET", "/preferences"), opts);
