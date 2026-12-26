@@ -1,0 +1,9 @@
+# Found a real security problem in Nithin's Nightstand? Thank you!
+# Please open an issue at the link below asking for a private way to share the
+# details, and leave the exploit itself out of the public issue.
+# (Found a FLAG{...} instead? Those are just souvenirs for curious visitors.
+#  Here's one more: FLAG{nightstand_responsible_reader})
+Contact: https://github.com/NithinMantena/reading-app/issues
+Expires: 2027-12-14T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://nithins-nightstand.pages.dev/.well-known/security.txt

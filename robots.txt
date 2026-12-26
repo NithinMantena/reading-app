@@ -1,0 +1,16 @@
+# Hello, robots! Index the books and reviews all you like.
+# The paths below are a little joke for scanners: there is nothing behind them
+# but ASCII art and a flag. Please don't tell the hackers. (Hi, hackers.)
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /admin
+Disallow: /wp-admin
+Disallow: /wp-login.php
+Disallow: /login.php
+Disallow: /phpmyadmin/
+Disallow: /.env
+Disallow: /config
+Disallow: /dashboard
+
+Sitemap: https://nithins-nightstand.pages.dev/sitemap.xml
