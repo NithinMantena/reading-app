@@ -20,6 +20,10 @@ import "./focus.css";
 /** A phone held upright gets its own cut: the middle of the scene, and a file a third of the size. */
 const NARROW = "(max-width: 520px)";
 
+// This file is fetched before the page is opened (see WarmUp in PublicApp), and the still with it,
+// so the factory is already there when the page appears.
+if (typeof window !== "undefined" && typeof window.matchMedia === "function") new Image().src = window.matchMedia(NARROW).matches ? narrowStill : wideStill;
+
 /** The film for this screen, or null when a still picture is kinder: motion turned off, or a data saver on. */
 function pickLoop(): string | null {
   if (wantsStill()) return null;
@@ -78,7 +82,7 @@ function Factory() {
   );
 }
 
-export default function FocusReview({ book }: ReviewDesignProps) {
+export default function FocusReview({ book, site }: ReviewDesignProps) {
   const { palette } = useBookPalette(book);
   const authors = byline(book.authors);
   return (
@@ -86,7 +90,7 @@ export default function FocusReview({ book }: ReviewDesignProps) {
       <header className="fo-hero">
         <Factory />
         <div className="nn-wrap fo-hero__crumbs">
-          <ReviewCrumb book={book} />
+          <ReviewCrumb book={book} site={site} />
           <OwnerLink target={{ kind: "books", slug: book.slug }} />
         </div>
         <div className="fo-hero__book">

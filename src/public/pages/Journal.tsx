@@ -5,7 +5,7 @@ import { OwnerLink } from "../components/OwnerLink";
 import { JournalCard } from "../components/JournalCard";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
-import { byline, findBook, formatDate, neighbours, paragraphs } from "../lib/books";
+import { bookPath, byline, findBook, formatDate, neighbours, paragraphs } from "../lib/books";
 import { useTitle } from "../site";
 import type { PublicSite } from "../types";
 import NotFound from "./NotFound";
@@ -64,7 +64,7 @@ export function JournalEntryPage({ site }: { site: PublicSite }) {
         </div>
         {book && (
           <aside className="nn-sheet__book" aria-label="The book this note is about">
-            <TLink to={`/books/${book.slug}`} morph className="nn-bookchip nn-bookchip--wide">
+            <TLink to={bookPath(book)} morph className="nn-bookchip nn-bookchip--wide">
               <span className="nn-bookchip__cover">
                 <Cover book={book} decorative />
               </span>

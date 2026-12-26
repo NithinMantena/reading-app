@@ -238,6 +238,24 @@ describe("links into the review page", () => {
   });
 });
 
+describe("pressing a book", () => {
+  it("opens the review page when the book has one, otherwise the page about the book", () => {
+    for (const path of ["/", "/books", "/books?view=list", "/books/zero-to-one"]) {
+      const html = render(path);
+      for (const b of [...FIXTURE.finished, ...FIXTURE.reading_now].filter(hasReview)) expect(html).not.toContain(`href="/books/${b.slug}"`);
+    }
+    expect(render("/books")).toContain('href="/books/zero-to-one"');
+  });
+
+  it("keeps the page about the book one press from the review", () => {
+    const html = render("/books/thinking-fast-and-slow/review");
+    const crumb = html.slice(html.indexOf("nn-rcrumb"), html.indexOf("</p>", html.indexOf("nn-rcrumb")));
+    expect(crumb).toContain("The shelf");
+    expect(crumb).toContain('href="/books/thinking-fast-and-slow"');
+    expect(crumb).toContain("About the book");
+  });
+});
+
 describe("the home page's lead story", () => {
   // With nothing rated, the lead falls back to reviews: a written one before a placeholder.
   const unrated: PublicSite = { ...FIXTURE, finished: FIXTURE.finished.map((b) => ({ ...b, rating: null })) };
@@ -257,7 +275,7 @@ describe("the home page's lead story", () => {
   it("always deals the lead onto the opening table, without a score when it has none", () => {
     const html = render("/", onlyPlaceholder);
     const lead = html.slice(html.indexOf('class="ft-deal'), html.indexOf("</section>"));
-    expect(lead).toContain('href="/books/chip-war"');
+    expect(lead).toContain('href="/books/chip-war/review"');
     expect(lead).not.toContain("out of 10");
     expect(html).not.toContain("cw-lead");
   });
@@ -329,10 +347,10 @@ describe("placeholder reviews are not presented as reviews", () => {
     expect(none).toContain(LABEL_HTML);
   });
 
-  it("keeps placeholders out of the shelf's review links and its Reviewed only filter", () => {
-    const shelf = render("/books", finishedPlaceholder);
-    expect(shelf).not.toContain(`href="${reviewPath("chip-war")}"`);
-    expect(render("/books?reviewed=1", finishedPlaceholder)).not.toContain('href="/books/chip-war"');
+  it("opens a book whose review is coming on its review page, but keeps it out of the Reviewed only filter", () => {
+    expect(render("/books", finishedPlaceholder)).toContain(`href="${reviewPath("chip-war")}"`);
+    expect(render("/books?view=list", finishedPlaceholder)).not.toContain('aria-label="Read the review of Chip War"');
+    expect(render("/books?reviewed=1", finishedPlaceholder)).not.toContain('href="/books/chip-war');
     // With no written review at all, the filter is not offered.
     expect(render("/books", onlyPlaceholder)).not.toContain("Reviewed only");
   });

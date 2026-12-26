@@ -1,6 +1,6 @@
 // The editorial pieces: the flag on a book that earns emphasis, and quiet rows and spines for the rest.
 import type { CSSProperties, ReactNode } from "react";
-import { byline, featureTier, formatDate, type FeatureTier } from "../lib/books";
+import { bookPath, byline, featureTier, formatDate, type FeatureTier } from "../lib/books";
 import { hashString, paletteFromSeed } from "../lib/color";
 import type { PublicBook } from "../types";
 import { Cover } from "./Cover";
@@ -26,7 +26,7 @@ export function BookRow({ book, arrival = false, showTopics = false, reveal = tr
   const authors = byline(book.authors);
   const date = formatDate(book.finished_on, "short") ?? (book.finished_year ? String(book.finished_year) : null);
   const inner = (
-    <TLink to={`/books/${book.slug}`} morph className="nn-row__link">
+    <TLink to={bookPath(book)} morph className="nn-row__link">
       <span className="nn-row__cover">
         <Cover book={book} decorative tilt={false} />
       </span>
@@ -77,7 +77,7 @@ export function Spines({ books, label, holder }: { books: readonly PublicBook[];
           } as CSSProperties;
           return (
             <li key={b.slug} className="nn-spine" style={style}>
-              <TLink to={`/books/${b.slug}`} className="nn-spine__link" title={byline(b.authors) ? `${b.title}, by ${byline(b.authors)}` : b.title}>
+              <TLink to={bookPath(b)} className="nn-spine__link" title={byline(b.authors) ? `${b.title}, by ${byline(b.authors)}` : b.title}>
                 <span className="nn-spine__title">{b.title}</span>
                 {b.rating !== null && (
                   <span className="nn-spine__rating">

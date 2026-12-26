@@ -1,12 +1,13 @@
 // Shared pieces of every review page, bespoke or generic: the review's words, the placeholder
 // label, the reading/rating state and the links back. A design supplies the hero, palette and
 // motion around them; scoped CSS custom properties (--accent and friends) recolour these pieces.
+import { BackCrumb } from "../components/BackCrumb";
 import { Arrow, Topics } from "../components/Bits";
 import { Rating } from "../components/Rating";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
 import { formatDate, isPlaceholderReview, paragraphs, PLACEHOLDER_LABEL, readingMinutes } from "../lib/books";
-import type { PublicBook } from "../types";
+import type { PublicBook, PublicSite } from "../types";
 
 /**
  * The calm, always-visible notice that the text on the page is not his review yet.
@@ -140,15 +141,12 @@ export function ReviewLinks({ book }: { book: PublicBook }) {
   );
 }
 
-/** The crumb at the top of a review page: back to the book, and on to the shelf. */
-export function ReviewCrumb({ book }: { book: PublicBook }) {
+/** The crumb at the top of a review page: back to wherever it was opened from, and on to the page about the book. */
+export function ReviewCrumb({ book, site }: { book: PublicBook; site: PublicSite }) {
   return (
     <p className="nn-crumb nn-rcrumb">
-      <TLink to={`/books/${book.slug}`}>
-        <Arrow back />
-        {book.title}
-      </TLink>
-      <TLink to="/books">The shelf</TLink>
+      <BackCrumb site={site} fallback={{ to: "/books", label: "The shelf" }} />
+      <TLink to={`/books/${book.slug}`}>About the book</TLink>
     </p>
   );
 }

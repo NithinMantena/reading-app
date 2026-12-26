@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { Arrow } from "../components/Bits";
 import { Cover } from "../components/Cover";
 import { TLink } from "../components/TLink";
-import { byline, formatRating, pickOne, shownRating } from "../lib/books";
+import { bookPath, byline, formatRating, pickOne, shownRating } from "../lib/books";
 import { paletteFromSeed } from "../lib/color";
 import { prefersReducedMotion } from "../lib/motion";
 import type { PublicBook, PublicSite } from "../types";
@@ -256,7 +256,7 @@ export function BookTable({ site, how, onArrange }: { site: PublicSite; how: Arr
               transitionDelay: moving ? `${(chance(item.id + how.by) * 0.22).toFixed(3)}s` : undefined,
             };
             return (
-              <TLink key={item.id} to={`/books/${item.book.slug}`} morph className="bt-book" data-book={item.id} draggable={false} title={item.book.title} aria-label={bookLabel(item.book)} style={style}>
+              <TLink key={item.id} to={bookPath(item.book)} morph className="bt-book" data-book={item.id} draggable={false} title={item.book.title} aria-label={bookLabel(item.book)} style={style}>
                 <span className="bt-book__in">
                   <TableCover item={item} />
                 </span>
@@ -268,7 +268,7 @@ export function BookTable({ site, how, onArrange }: { site: PublicSite; how: Arr
       {suggests && (
         <div className="bt-pick">
           {picked && (
-            <TLink to={`/books/${picked.slug}`} aria-label={`Open ${bookLabel(picked)}`}>
+            <TLink to={bookPath(picked)} aria-label={`Open ${bookLabel(picked)}`}>
               <span>{picked.title}</span>
               <Arrow />
             </TLink>

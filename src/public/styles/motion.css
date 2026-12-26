@@ -4,19 +4,8 @@
 
 /* ---------- Page change ---------- */
 
-@keyframes nn-page-in {
-  from {
-    opacity: 0;
-  }
-}
-.nn-page {
-  animation: nn-page-in 0.4s ease both;
-}
-/* A page that arrived inside a view transition keeps its fade off for good (see transitionTo). */
-html.nn-vt .nn-page,
-.nn-page[data-entered] {
-  animation: none;
-}
+/* A page has no fade-in of its own: starting from nothing, it showed as a white flash. Browsers
+   with view transitions crossfade below; elsewhere, and on the browser's back button, it is simply there. */
 
 /* Open the book: the pressed cover travels to the hero while the page crossfades beneath it. */
 html.nn-vt::view-transition-old(root),
@@ -190,9 +179,6 @@ html.nn-vt::view-transition-new(nn-header) {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
-  }
-  .nn-page {
-    animation: none;
   }
 }
 

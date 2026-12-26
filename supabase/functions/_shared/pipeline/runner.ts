@@ -110,7 +110,12 @@ export async function runJob(db: SupabaseClient, job: JobRow, cfg: RunConfig): P
         }
         case "validate": {
           const done = await validateBatch(cp, horizon, cfg, deadline - 5000, log);
-          if (!done) { await persist(); return { status: "running", stage, message: `validating ${cp.cursor}/${cp.candidates?.length}` }; }
+          if (!done) {
+            // Out of time part-way: release the lock so the next tick continues. A job left
+            // "running" can't be picked up again until its lock goes stale, ten minutes later.
+            await persist({ status: "queued", locked_at: null });
+            return { status: "queued", stage, message: `validating ${cp.cursor}/${cp.candidates?.length}` };
+          }
           break;
         }
         case "assess": {
@@ -158,9 +163,7 @@ export async function runJob(db: SupabaseClient, job: JobRow, cfg: RunConfig): P
         }
         case "publish": {
           if (job.kind === "model_comparison") { log("comparison job: nothing published"); break; }
-          if (!cp.composed?.slots.length && !(cp.context?.keepEntries?.length)) {
-            // Nothing to publish; still record a partial batch so the shelf explains itself.
-          }
+          // Even with nothing to show, a partial batch is recorded so the shelf explains itself.
           cp.batchId = await publish(db, job, cp, horizon, log);
           break;
         }

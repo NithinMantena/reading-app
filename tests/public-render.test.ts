@@ -5,6 +5,7 @@ import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PublicApp from "../src/public/PublicApp";
+import { bookPath } from "../src/public/lib/books";
 import { FIXTURE } from "../src/public/fixture";
 import type { PublicSite } from "../src/public/types";
 
@@ -87,7 +88,7 @@ describe("public site pages", () => {
 
   it("opens /books on the big table, with every book on it and the list a press away", () => {
     const html = render("/books");
-    for (const b of [...FIXTURE.finished, ...FIXTURE.reading_now]) expect(html).toContain(`href="/books/${b.slug}"`);
+    for (const b of [...FIXTURE.finished, ...FIXTURE.reading_now]) expect(html).toContain(`href="${bookPath(b)}"`);
     for (const name of ["All", "Years", "Topics", "Search"]) expect(html).toMatch(new RegExp(`<button[^>]*>${name}</button>`));
     expect(render("/books?by=years")).toContain(">2025</button>");
   });

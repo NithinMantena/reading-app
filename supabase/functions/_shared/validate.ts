@@ -10,7 +10,7 @@ export function optString(v: unknown, field: string, max = 4000): string | null 
   if (v === null || v === "") return null;
   if (typeof v !== "string") bad(field, "must be a string");
   if (v.length > max) bad(field, `must be at most ${max} characters`);
-  return v.trim();
+  return v.trim() || null;
 }
 
 export function reqString(v: unknown, field: string, max = 4000): string {

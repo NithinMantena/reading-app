@@ -1,4 +1,4 @@
-import { byline, formatDate, hasWrittenReview, reviewPath } from "../lib/books";
+import { bookPath, byline, formatDate, hasWrittenReview, reviewPath } from "../lib/books";
 import type { PublicBook } from "../types";
 import { Arrow, NewMark } from "./Bits";
 import { TierFlag } from "./Editorial";
@@ -25,7 +25,7 @@ export function BookTile({ book, isNew = false, detail = false, flag = false, as
   const finished = detail ? formatDate(book.finished_on, "short") : null;
   return (
     <Reveal as={as} className={`nn-tile${isNew ? " is-arrival" : ""}`}>
-      <TLink to={`/books/${book.slug}`} morph className="nn-tile__link">
+      <TLink to={bookPath(book)} morph className="nn-tile__link">
         <span className="nn-tile__cover">
           <Cover book={book} decorative />
           {isNew && <NewMark className="nn-tile__new" />}

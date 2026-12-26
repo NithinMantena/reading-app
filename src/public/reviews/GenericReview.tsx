@@ -12,7 +12,7 @@ import { ReviewCrumb, ReviewEssay, ReviewLinks, ReviewStatus } from "./parts";
  * from the cover (or derived from the title) colours the wash, the accent, the rule and the
  * bands of the hero, so no two books look quite alike even before a bespoke design exists.
  */
-export default function GenericReview({ book }: ReviewDesignProps) {
+export default function GenericReview({ book, site }: ReviewDesignProps) {
   const { palette, settled } = useBookPalette(book);
   const authors = byline(book.authors);
   return (
@@ -27,7 +27,7 @@ export default function GenericReview({ book }: ReviewDesignProps) {
         <div className="nn-wrap nn-greview__in">
           <div className="nn-greview__text">
             <div className="nn-greview__crumbs">
-              <ReviewCrumb book={book} />
+              <ReviewCrumb book={book} site={site} />
               <OwnerLink target={{ kind: "books", slug: book.slug }} />
             </div>
             <p className="nn-eyebrow nn-eyebrow--accent">A review of</p>

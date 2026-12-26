@@ -12,7 +12,6 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 export const publicHome = `${BASE}/`;
 export const publicBookUrl = (title: string, upNext = false) =>
   `${BASE}/${upNext ? "up-next" : "books"}/${slugify(splitTitle(title).title)}`;
-export const publicJournalUrl = `${BASE}/journal`;
 
 /** A public page by its exact slug, as worked out by publicView (preferred over the title guess). */
 export const publicPlaceUrl = (place: { section: "books" | "up-next"; slug: string }) => `${BASE}/${place.section}/${place.slug}`;

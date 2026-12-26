@@ -1,7 +1,7 @@
 import type { Handler } from "../index.ts";
 import type { Ctx } from "../../_shared/auth.ts";
 import { ApiError } from "../../_shared/http.ts";
-import { appLink, fromPgError, must, pageParams } from "../../_shared/db.ts";
+import { appLink, fromPgError, likeText, must, pageParams } from "../../_shared/db.ts";
 import {
   bad, isUuid, optBool, optDate, optEnum, optInt, optRating, optString, optStringArray, optVersion, reqString,
 } from "../../_shared/validate.ts";
@@ -47,7 +47,7 @@ export const list: Handler = async (ctx, _p, _b, url) => {
   if (topic) query = query.contains("topics", [topic]);
   if (minRating) query = query.gte("rating", Number(minRating));
   if (q) {
-    const safe = q.replace(/[%,()]/g, " ");
+    const safe = likeText(q);
     query = query.or(`title.ilike.%${safe}%,authors_text.ilike.%${safe}%`);
   }
   const sortCol: Record<string, string> = {
@@ -76,6 +76,7 @@ export function normalizeIsbn(v: string | null): string | null {
 function bookFields(body: Record<string, unknown>, creating: boolean): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const title = creating ? reqString(body.title, "title", 500) : optString(body.title, "title", 500);
+  if (title === null) bad("title", "cannot be empty");
   if (title !== undefined) out.title = title;
   const authors = optStringArray(body.authors ?? body.author, "authors");
   if (authors !== undefined) out.authors = authors;

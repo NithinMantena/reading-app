@@ -5,6 +5,8 @@ import { isLivePreview, liveMessage, safeLivePath, tellDesk } from "./live";
 import { clearCachedSite } from "./api";
 import { LoadError, PageSkeleton } from "./components/Bits";
 import { Layout } from "./components/Layout";
+import { fetchDrawings } from "./components/Scene";
+import { hasReview } from "./lib/books";
 import Ask from "./pages/Ask";
 import BookPage from "./pages/Book";
 import Home from "./pages/Home";
@@ -16,6 +18,7 @@ import Reviews from "./pages/Reviews";
 import Shelf from "./pages/Shelf";
 import UpNextList from "./pages/UpNextList";
 import UpNextPage from "./pages/UpNextPage";
+import { loadReviewDesign } from "./reviews";
 import { SiteProvider, useSiteState } from "./site";
 import { countVisit } from "./visits";
 import type { PublicSite } from "./types";
@@ -72,9 +75,28 @@ function VisitCounter() {
   return null;
 }
 
+/**
+ * Once the page on screen has settled, fetches what a book page needs next (the scene drawings and
+ * the review pages designed for one book), so pressing a book doesn't open on a half-empty page.
+ */
+function WarmUp() {
+  const { site } = useSiteState();
+  useEffect(() => {
+    const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (!site || saver) return;
+    const timer = window.setTimeout(() => {
+      void fetchDrawings();
+      for (const book of [...site.finished, ...site.reading_now]) if (hasReview(book)) void loadReviewDesign(book.slug);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [site]);
+  return null;
+}
+
 function PublicRoutes() {
   return (
     <Layout>
+      <WarmUp />
       {isLivePreview ? <LiveBridge /> : <VisitCounter />}
       <Routes>
         <Route index element={<Page skeleton="home" render={(site) => <Home site={site} />} />} />

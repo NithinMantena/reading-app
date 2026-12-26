@@ -39,7 +39,9 @@ function DeskFallback() {
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <BrowserRouter basename={basename}>
+    {/* Page changes are drawn at once, not as React transitions: transitionTo (public/lib/motion.ts)
+        needs the new page on screen before it takes its picture of it. */}
+    <BrowserRouter basename={basename} useTransitions={false}>
       <Routes>
         <Route
           path="/desk/*"

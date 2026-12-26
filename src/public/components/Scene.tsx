@@ -14,7 +14,8 @@ export function hasScene(slug: string): boolean {
 let drawings: Record<string, SceneArt> | null = null;
 let fetching: Promise<void> | null = null;
 
-function fetchDrawings(): Promise<void> {
+/** Fetches the drawings, once. Also called ahead of time, so a book opens with its scene in place. */
+export function fetchDrawings(): Promise<void> {
   fetching ??= import("../scenes/art").then(
     (mod) => {
       drawings = mod.SCENES;
