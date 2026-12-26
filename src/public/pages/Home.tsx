@@ -7,7 +7,7 @@ import { JournalCard } from "../components/JournalCard";
 import { Paper, PAPER_TONES, Sticker } from "../components/Papers";
 import { Reveal } from "../components/Reveal";
 import { TLink } from "../components/TLink";
-import { allTimeFavourites, byline, homeReviews, isArrival, isBookArrival, pickLead, reviewsInProgress, shelfStats, shownRating, starterQuestions } from "../lib/books";
+import { bookPath, allTimeFavourites, byline, homeReviews, isArrival, isBookArrival, pickLead, reviewsInProgress, shelfStats, shownRating, starterQuestions } from "../lib/books";
 import { prefersReducedMotion } from "../lib/motion";
 import { cameoRequest } from "../mini/gate";
 import { forgo, reserve } from "../mini/presence";
@@ -112,7 +112,7 @@ function FrontTable({ site, now }: { site: PublicSite; now: number }) {
           return (
             <TLink
               key={`${b.slug}-${year}`}
-              to={`/books/${b.slug}`}
+              to={bookPath(b)}
               morph
               className="ft-dealt"
               aria-label={bookLabel(b)}
@@ -235,7 +235,7 @@ function AllTime({ books }: { books: PublicBook[] }) {
       <ul className={`ft-alltime__list ft-alltime__list--${books.length}`}>
         {books.map((b) => (
           <li key={b.slug}>
-            <TLink to={`/books/${b.slug}`} morph>
+            <TLink to={bookPath(b)} morph>
               <span className="ft-alltime__cover">
                 <Cover book={b} size="L" decorative tilt={false} />
                 <Sticker book={b} />
@@ -260,7 +260,7 @@ function ReadingNow({ books }: { books: PublicBook[] }) {
       <ul>
         {books.map((b) => (
           <li key={b.slug}>
-            <TLink to={`/books/${b.slug}`} morph aria-label={bookLabel(b)} style={{ transform: `rotate(${((chance(b.slug) - 0.5) * 7).toFixed(1)}deg)` }}>
+            <TLink to={bookPath(b)} morph aria-label={bookLabel(b)} style={{ transform: `rotate(${((chance(b.slug) - 0.5) * 7).toFixed(1)}deg)` }}>
               <span className="bt-ribbon" />
               <Cover book={b} decorative tilt={false} />
             </TLink>

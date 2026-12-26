@@ -8,7 +8,7 @@ import { OwnerLink } from "../components/OwnerLink";
 import { Reveal } from "../components/Reveal";
 import { BookPicture, hasScene } from "../components/Scene";
 import { TLink } from "../components/TLink";
-import { byline, clip, findBook, formatDate, formatRating, hasReview, shownRating, hasWrittenReview, isBookArrival, isFeatured, isPlaceholderReview, neighbours, paragraphs, readingMinutes, reviewPath } from "../lib/books";
+import { bookPath, byline, clip, findBook, formatDate, formatRating, hasReview, shownRating, hasWrittenReview, isBookArrival, isFeatured, isPlaceholderReview, neighbours, paragraphs, readingMinutes, reviewPath } from "../lib/books";
 import { PlaceholderNotice } from "../reviews/parts";
 import { useSiteState, useTitle } from "../site";
 import type { PublicBook, PublicSite } from "../types";
@@ -43,7 +43,7 @@ function Pager({ prev, next, reading }: { prev: PublicBook | null; next: PublicB
   if (!prev && !next) return null;
   const side = (book: PublicBook | null, dir: "newer" | "older") =>
     book ? (
-      <TLink to={`/books/${book.slug}`} morph className={`nn-pager__link nn-pager__link--${dir}`} rel={dir === "newer" ? "prev" : "next"}>
+      <TLink to={bookPath(book)} morph className={`nn-pager__link nn-pager__link--${dir}`} rel={dir === "newer" ? "prev" : "next"}>
         <span className="nn-pager__cover">
           <Cover book={book} decorative tilt={false} />
         </span>

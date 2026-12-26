@@ -78,7 +78,7 @@ function Factory() {
   );
 }
 
-export default function FocusReview({ book }: ReviewDesignProps) {
+export default function FocusReview({ book, site }: ReviewDesignProps) {
   const { palette } = useBookPalette(book);
   const authors = byline(book.authors);
   return (
@@ -86,7 +86,7 @@ export default function FocusReview({ book }: ReviewDesignProps) {
       <header className="fo-hero">
         <Factory />
         <div className="nn-wrap fo-hero__crumbs">
-          <ReviewCrumb book={book} />
+          <ReviewCrumb book={book} site={site} />
           <OwnerLink target={{ kind: "books", slug: book.slug }} />
         </div>
         <div className="fo-hero__book">

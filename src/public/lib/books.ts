@@ -87,6 +87,14 @@ export function reviewPath(slug: string): string {
   return `/books/${slug}/review`;
 }
 
+/**
+ * Where pressing a book leads: its review page when it has one (written, or marked as coming),
+ * otherwise the page about the book. The review page links on to the page about the book.
+ */
+export function bookPath(book: Pick<PublicBook, "slug" | "review" | "review_headline"> & { review_placeholder?: boolean }): string {
+  return hasReview(book) ? reviewPath(book.slug) : `/books/${book.slug}`;
+}
+
 /** The visible label for a book whose "Review coming" switch is on in his desk. */
 export const PLACEHOLDER_LABEL = "Nithin's review is coming.";
 
@@ -431,7 +439,7 @@ export function resolveSlugs(site: Pick<PublicSite, "finished" | "reading_now" |
     seen.add(slug);
     const book = findBook(site, slug);
     if (book) {
-      out.push({ book, href: `/books/${book.slug}` });
+      out.push({ book, href: bookPath(book) });
       continue;
     }
     const next = findUpNext(site, slug);

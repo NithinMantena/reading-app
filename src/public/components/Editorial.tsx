@@ -1,7 +1,7 @@
 // The editorial pieces: loud cards for the books that earn emphasis, quiet rows and spines for
 // the rest, and the "pulled off the shelf" entrance for new arrivals.
 import type { CSSProperties, ReactNode } from "react";
-import { byline, clip, featureTier, formatDate, hasWrittenReview, reviewPath, type FeatureTier } from "../lib/books";
+import { bookPath, byline, clip, featureTier, formatDate, hasWrittenReview, type FeatureTier } from "../lib/books";
 import { hashString, paletteFromSeed } from "../lib/color";
 import type { PublicBook } from "../types";
 import { Arrow, NewMark } from "./Bits";
@@ -80,13 +80,12 @@ interface FeatureCardProps {
 /** An emphasised book: large cover, title, why it is here, rating. The whole card is one link. */
 export function FeatureCard({ book, large = false, arrival = false, lean = 0, world = null, panel = false }: FeatureCardProps) {
   const authors = byline(book.authors);
-  // A placeholder review is not his review yet: such a card opens the book, like any other.
+  // A placeholder review is not his review yet: such a card never promises one to read.
   const reviewed = hasWrittenReview(book);
   const finished = formatDate(book.finished_on, "month") ?? (book.finished_year ? String(book.finished_year) : null);
   return (
     <Reveal as="li" className={`nn-feature${large ? " nn-feature--large" : ""}${arrival ? " is-arrival" : ""}${world ? ` nn-feature--world nn-world--m${world.motif}` : ""}${panel ? " nn-feature--panel nn-deep" : ""}`} style={{ ...world?.style, "--lean": `${lean}deg` } as CSSProperties}>
-      {/* The card's promise is "Read the review", so a reviewed book opens on its review page. */}
-      <TLink to={reviewed ? reviewPath(book.slug) : `/books/${book.slug}`} morph className="nn-feature__link">
+      <TLink to={bookPath(book)} morph className="nn-feature__link">
         <span className="nn-feature__cover" data-depth="">
           {arrival ? (
             <ShelfPull book={book}>
@@ -123,7 +122,7 @@ export function BookRow({ book, arrival = false, showTopics = false, reveal = tr
   const authors = byline(book.authors);
   const date = formatDate(book.finished_on, "short") ?? (book.finished_year ? String(book.finished_year) : null);
   const inner = (
-    <TLink to={`/books/${book.slug}`} morph className="nn-row__link">
+    <TLink to={bookPath(book)} morph className="nn-row__link">
       <span className="nn-row__cover">
         <Cover book={book} decorative tilt={false} />
       </span>
@@ -176,7 +175,7 @@ export function Spines({ books, label, holder }: { books: readonly PublicBook[];
           } as CSSProperties;
           return (
             <li key={b.slug} className="nn-spine" style={style}>
-              <TLink to={`/books/${b.slug}`} className="nn-spine__link" title={byline(b.authors) ? `${b.title}, by ${byline(b.authors)}` : b.title}>
+              <TLink to={bookPath(b)} className="nn-spine__link" title={byline(b.authors) ? `${b.title}, by ${byline(b.authors)}` : b.title}>
                 <span className="nn-spine__title">{b.title}</span>
                 {b.rating !== null && (
                   <span className="nn-spine__rating">

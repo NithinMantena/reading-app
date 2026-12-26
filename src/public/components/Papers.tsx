@@ -1,6 +1,6 @@
 // Reviews and scores as sheets of paper left on the table: every one a different size, colour and tilt.
 import type { CSSProperties } from "react";
-import { byline, formatDate, formatRating, hasReview, isPlaceholderReview, PLACEHOLDER_LABEL, reviewPath, shownRating } from "../lib/books";
+import { bookPath, byline, formatDate, formatRating, hasReview, isPlaceholderReview, PLACEHOLDER_LABEL, shownRating } from "../lib/books";
 import { chance } from "../table/pack";
 import type { PublicBook } from "../types";
 import { Cover } from "./Cover";
@@ -82,7 +82,7 @@ export function Paper({ book, kind, tone, className, style, lead = false }: Pape
   const by = [authors, finished].filter(Boolean).join(", ");
   return (
     <TLink
-      to={hasReview(book) ? reviewPath(book.slug) : `/books/${book.slug}`}
+      to={bookPath(book)}
       morph
       className={`ft-paper ft-paper--${kind}${tone.lines ? ` ft-paper--${tone.lines}` : ""}${className ? ` ${className}` : ""}`}
       style={vars}

@@ -194,7 +194,7 @@ describe("lookups", () => {
   });
   it("resolves answer slugs to links, dropping unknowns and repeats", () => {
     const out = resolveSlugs(FIXTURE, ["thinking-fast-and-slow", "nope", "steve-jobs", "thinking-fast-and-slow"]);
-    expect(out.map((o) => o.href)).toEqual(["/books/thinking-fast-and-slow", "/up-next/steve-jobs"]);
+    expect(out.map((o) => o.href)).toEqual(["/books/thinking-fast-and-slow/review", "/up-next/steve-jobs"]);
     expect(resolveSlugs(FIXTURE, undefined)).toEqual([]);
   });
 });

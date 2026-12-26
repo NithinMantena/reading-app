@@ -139,7 +139,7 @@ function ScaleBand() {
   );
 }
 
-export default function ChipWarReview({ book }: ReviewDesignProps) {
+export default function ChipWarReview({ book, site }: ReviewDesignProps) {
   const ref = useRef<HTMLElement>(null);
   useScrollVars(ref);
   const authors = byline(book.authors);
@@ -152,7 +152,7 @@ export default function ChipWarReview({ book }: ReviewDesignProps) {
         <div className="cw-hero__glow" aria-hidden="true" />
         <div className="nn-wrap cw-hero__in">
           <div className="cw-hero__crumbs">
-            <ReviewCrumb book={book} />
+            <ReviewCrumb book={book} site={site} />
             <OwnerLink target={{ kind: "books", slug: book.slug }} />
           </div>
           <div className="cw-hero__text">
