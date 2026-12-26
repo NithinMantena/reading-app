@@ -84,7 +84,3 @@ export function hostOf(url: string | null): string {
     return "";
   }
 }
-
-export function pluralize(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
-}

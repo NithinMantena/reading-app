@@ -41,7 +41,3 @@ export function isNytUrl(url: string): boolean {
   const h = hostOf(url);
   return h === "nytimes.com" || h.endsWith(".nytimes.com");
 }
-
-export function looksLikeUrl(s: string): boolean {
-  return /^(https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i.test(s.trim());
-}

@@ -26,16 +26,6 @@ export function errorResponse(err: unknown, requestId: string): Response {
   return json({ error: { code: "internal", message: "Internal error" }, requestId }, 500);
 }
 
-export async function readJson<T = Record<string, unknown>>(req: Request): Promise<T> {
-  const text = await req.text();
-  if (!text) return {} as T;
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new ApiError(400, "invalid_json", "Request body must be valid JSON");
-  }
-}
-
 export async function sha256Hex(input: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");

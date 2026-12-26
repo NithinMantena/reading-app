@@ -271,11 +271,6 @@ export function syncPool(state: RankState, pool: string[], now: string, rng: Rng
   return s;
 }
 
-/** Books whose place is settled (the ranked list). */
-export function placedCount(s: RankState): number {
-  return s.ranked.length;
-}
-
 export function totalBooks(s: RankState): number {
   return s.ranked.length + s.pending.length + (s.current ? 1 : 0);
 }

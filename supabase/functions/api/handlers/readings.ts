@@ -1,7 +1,7 @@
 import type { Handler } from "../index.ts";
 import type { Ctx } from "../../_shared/auth.ts";
 import { ApiError } from "../../_shared/http.ts";
-import { appLink, fromPgError, must, pageParams } from "../../_shared/db.ts";
+import { appLink, fromPgError, likeText, must, pageParams } from "../../_shared/db.ts";
 import { canonicalizeUrl, hostOf, isNytUrl } from "../../_shared/urls.ts";
 import { enrichUrl } from "../../_shared/enrich.ts";
 import {
@@ -33,7 +33,7 @@ export const list: Handler = async (ctx, _p, _b, url) => {
   else query = query.in("queue_status", ["saved", "reading", "finished"]);
   if (topic) query = query.contains("topics", [topic]);
   if (q) {
-    const safe = q.replace(/[%,()]/g, " ");
+    const safe = likeText(q);
     query = query.or(`title.ilike.%${safe}%,publisher.ilike.%${safe}%,canonical_url.ilike.%${safe}%`);
   }
   const res = await query.order("created_at", { ascending: false }).order("id", { ascending: true }).range(offset, offset + limit - 1);
@@ -108,9 +108,9 @@ export const create: Handler = async (ctx, _p, body) => {
     owner_id: ctx.ownerId,
     canonical_url: canonical,
     original_url: rawUrl ?? null,
-    title: (fields.title as string | undefined) ?? (canonical ? hostOf(canonical) : "Untitled"),
     enrichment_status: canonical ? "pending" : "manual",
     ...fields,
+    title: fields.title || (canonical ? hostOf(canonical) : "Untitled"),
   };
   if (canonical && isNytUrl(canonical) && !fields.access_class) {
     row.access_class = "nyt_subscription";

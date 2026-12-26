@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "./http.ts";
 import { loadModelSetup, providerReady } from "./pipeline/setup.ts";
 import { makeTextModel, type TextModel } from "./pipeline/llm.ts";
-import { priceCall } from "./pipeline/budget.ts";
+import { capDay, priceCall } from "./pipeline/budget.ts";
 import type { CostLedger } from "./pipeline/types.ts";
 import type { PublicAskTurn, PublicSite } from "./publicTypes.ts";
 
@@ -125,15 +125,6 @@ export function parseAnswer(text: string, knownSlugs: Set<string>): { answer: st
   return { answer: answer.slice(0, 4000) || "I couldn't find an answer to that in the library.", books: [...new Set(books)].slice(0, 6) };
 }
 
-/** Owner's local calendar date, which is the cap's day boundary. */
-export function localDay(timeZone: string, now = new Date()): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-  } catch {
-    return now.toISOString().slice(0, 10);
-  }
-}
-
 /** Worst-case cost of one call, reserved against the cap before it runs. */
 export function estimateUsd(model: string, system: string, user: string): number {
   const inputTokens = Math.ceil((system.length + user.length) / 3) + 50;
@@ -173,7 +164,7 @@ export async function runAsk(deps: AskDeps): Promise<{ answer: string; books: st
   const system = systemPrompt(deps.surface, deps.library);
   const user = userPrompt(deps.input);
   const estimate = estimateUsd(model.model, system, user);
-  const day = localDay(deps.timeZone);
+  const day = capDay(deps.timeZone);
 
   const { data: reservation, error } = await deps.db.rpc("ai_reserve", {
     p_owner: deps.ownerId, p_day: day, p_surface: deps.surface, p_estimate: estimate, p_cap: deps.capUsd,

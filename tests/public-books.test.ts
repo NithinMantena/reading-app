@@ -11,7 +11,6 @@ import {
   hasWrittenReview,
   isNew,
   clip,
-  featuredBooks,
   featureTier,
   isArrival,
   isBookArrival,
@@ -26,14 +25,12 @@ import {
   NO_FILTER,
   paragraphs,
   parseShelfFilter,
-  pickHero,
   resolveSlugs,
   reviewedBooks,
   reviewsInProgress,
   shelfFilterQuery,
   shelfStats,
   starterQuestions,
-  timesReadLabel,
   topicsInUse,
   writtenReviews,
   type ShelfFilter,
@@ -105,9 +102,6 @@ describe("text helpers", () => {
     expect(formatRating(9)).toBe("9");
     expect(formatRating(8.5)).toBe("8.5");
     expect(formatRating(8.649)).toBe("8.6");
-    expect(timesReadLabel(1)).toBeNull();
-    expect(timesReadLabel(2)).toBe("Read twice");
-    expect(timesReadLabel(3)).toBe("Read three times");
   });
 });
 
@@ -199,21 +193,6 @@ describe("lookups", () => {
   });
 });
 
-describe("pickHero", () => {
-  const now = Date.parse("2026-12-11T17:00:00Z");
-  it("leads with the newest arrival", () => {
-    expect(pickHero(FIXTURE, null, now)).toMatchObject({ reason: "new", book: { slug: "the-farmer-from-merna" } });
-  });
-  it("falls back to the latest review, then the latest finish, then what is being read", () => {
-    const later = Date.parse("2027-06-01T00:00:00Z");
-    expect(pickHero(FIXTURE, null, later)?.reason).toBe("reviewed");
-    const unreviewed = { finished: [book({ slug: "x" })], reading_now: [] };
-    expect(pickHero(unreviewed, null, now)).toMatchObject({ reason: "finished", book: { slug: "x" } });
-    expect(pickHero({ finished: [], reading_now: [book({ slug: "r", status: "reading" })] }, null, now)?.reason).toBe("reading");
-    expect(pickHero({ finished: [], reading_now: [] }, null, now)).toBeNull();
-  });
-});
-
 describe("editorial emphasis", () => {
   const reviewedOld = book({ slug: "rev-old", review: "Words", review_published_at: "2026-01-06T12:00:00Z" });
   const reviewedNew = book({ slug: "rev-new", review: "Words", review_published_at: "2026-12-10T15:00:00Z" });
@@ -226,7 +205,6 @@ describe("editorial emphasis", () => {
     expect(featureTier(fav)).toBe("favorite");
     expect(featureTier(top)).toBe("top");
     expect(featureTier(quiet)).toBeNull();
-    expect(featuredBooks([quiet, top, fav, reviewedOld, reviewedNew]).map((b) => b.slug)).toEqual(["rev-new", "rev-old", "fav", "top"]);
     const split = splitFeatured([quiet, top, fav]);
     expect(split.featured.map((b) => b.slug)).toEqual(["top", "fav"]);
     expect(split.quiet.map((b) => b.slug)).toEqual(["quiet"]);

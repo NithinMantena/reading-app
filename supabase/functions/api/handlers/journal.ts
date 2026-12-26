@@ -6,6 +6,7 @@ import { isUuid, optBool, optString, optVersion, reqString } from "../../_shared
 function fields(body: Record<string, unknown>, creating: boolean): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const title = creating ? reqString(body.title, "title", 300) : optString(body.title, "title", 300);
+  if (title === null) throw new ApiError(422, "validation_failed", "title: cannot be empty");
   if (title !== undefined) out.title = title;
   const text = optString(body.body, "body", 40000);
   if (text !== undefined) out.body = text ?? "";

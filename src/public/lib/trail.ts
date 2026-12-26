@@ -106,7 +106,9 @@ export function backLabel(path: string, titleFor: (slug: string) => string | nul
   if (bare === "/journal" || bare.startsWith("/journal/")) return "Journal";
   const book = /^\/(?:books|up-next)\/([^/]+)(\/review)?$/.exec(bare);
   if (book) {
-    const title = titleFor(decodeURIComponent(book[1]));
+    let slug = book[1];
+    try { slug = decodeURIComponent(slug); } catch { /* a malformed address: use it as it is */ }
+    const title = titleFor(slug);
     if (title) return book[2] ? `Review: ${title}` : title;
   }
   return "Back";

@@ -67,13 +67,6 @@ export function formatRating(rating: number): string {
   return Number.isInteger(r) ? String(r) : r.toFixed(1);
 }
 
-export function timesReadLabel(times: number): string | null {
-  if (!Number.isFinite(times) || times < 2) return null;
-  if (times === 2) return "Read twice";
-  const words = ["three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-  return `Read ${words[times - 3] ?? String(times)} times`;
-}
-
 /**
  * The book has a review page: a published review, or his "Review coming" switch is on (that page
  * says the review is on its way). True for finished books and for books still being read.
@@ -259,20 +252,9 @@ export function isFeatured(book: Pick<PublicBook, TierFields>): boolean {
   return featureTier(book) !== null;
 }
 
-const TIER_ORDER: Record<Exclude<FeatureTier, null>, number> = { reviewed: 0, favorite: 1, top: 2 };
-
 function time(iso: string | null | undefined): number {
   const t = iso ? Date.parse(iso) : NaN;
   return Number.isNaN(t) ? 0 : t;
-}
-
-/** Emphasised books in editorial order: reviewed (newest review first), favourites, then top-rated; ties keep shelf order. */
-export function featuredBooks(books: readonly PublicBook[]): PublicBook[] {
-  return books
-    .map((book, i) => ({ book, i, tier: featureTier(book) }))
-    .filter((x): x is { book: PublicBook; i: number; tier: Exclude<FeatureTier, null> } => x.tier !== null)
-    .sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || (a.tier === "reviewed" ? time(b.book.review_published_at) - time(a.book.review_published_at) : 0) || a.i - b.i)
-    .map((x) => x.book);
 }
 
 /** Splits a list into the books that get emphasis and the quiet rest, each in its original order. */
@@ -376,29 +358,6 @@ export function clip(text: string | null | undefined, max = 220): string {
 export function readingMinutes(text: string | null | undefined): number {
   const words = (text ?? "").trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 230));
-}
-
-export type HeroReason = "new" | "reviewed" | "finished" | "reading";
-
-export interface HeroPick {
-  book: PublicBook;
-  reason: HeroReason;
-}
-
-/**
- * The home page's centrepiece: the newest arrival for this visitor, else the latest reviewed
- * book, else the latest finished one, else whatever is being read.
- */
-export function pickHero(site: Pick<PublicSite, "finished" | "reading_now">, since: string | null, now: number): HeroPick | null {
-  const fresh = site.finished
-    .filter((b) => isNew(b.news_at, since, now))
-    .sort((a, b) => Date.parse(b.news_at ?? "") - Date.parse(a.news_at ?? ""));
-  if (fresh[0]) return { book: fresh[0], reason: "new" };
-  const reviewed = site.finished.find(hasReview);
-  if (reviewed) return { book: reviewed, reason: "reviewed" };
-  if (site.finished[0]) return { book: site.finished[0], reason: "finished" };
-  if (site.reading_now[0]) return { book: site.reading_now[0], reason: "reading" };
-  return null;
 }
 
 /** Starter questions for "Ask my library", built only from what the payload contains. */
@@ -507,14 +466,6 @@ export function shelfStats(site: Pick<PublicSite, "stats" | "finished" | "readin
 
 function byRatingThenFavourite(a: PublicBook, b: PublicBook): number {
   return (b.rating ?? 0) - (a.rating ?? 0) || Number(b.favorite) - Number(a.favorite);
-}
-
-/** The best-rated books finished in one year (8 and up), highest first, leaving out any already shown. */
-export function favouritesOfYear(books: readonly PublicBook[], year: number, exclude: ReadonlySet<string> = new Set(), max = 4): PublicBook[] {
-  return books
-    .filter((b) => b.finished_year === year && (b.rating ?? 0) >= 8 && !exclude.has(b.slug))
-    .sort(byRatingThenFavourite)
-    .slice(0, max);
 }
 
 /**

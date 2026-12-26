@@ -73,7 +73,9 @@ export function recordCall(ledger: CostLedger, call: Omit<ModelCall, "at">): voi
 export async function monthlySpend(db: SupabaseClient, ownerId: string): Promise<number> {
   const now = new Date();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const { data } = await db.from("generation_jobs").select("cost").eq("owner_id", ownerId).gte("created_at", start);
+  const { data, error } = await db.from("generation_jobs").select("cost").eq("owner_id", ownerId).gte("created_at", start);
+  // Never read a failed lookup as "nothing spent": that would let a run past the monthly cap.
+  if (error) throw new Error(`Could not check this month's spending (temporary database error): ${error.message}`);
   let total = 0;
   for (const row of data ?? []) {
     const c = row.cost as { actualUsd?: number; actual_usd?: number } | null;
@@ -82,7 +84,7 @@ export async function monthlySpend(db: SupabaseClient, ownerId: string): Promise
   return total;
 }
 
-/** Calendar day in the owner's time zone: the daily AI cap's boundary (same rule as Ask). */
+/** Calendar day in the owner's time zone: the daily AI cap's boundary (discovery and Ask share it). */
 export function capDay(timeZone: string, now = new Date()): string {
   try {
     return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
