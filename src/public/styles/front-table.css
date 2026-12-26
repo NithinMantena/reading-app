@@ -428,6 +428,7 @@ body:has(.nn) {
 }
 .ft-paper__go {
   margin-top: 14px;
+  font-size: clamp(0.78rem, 10.5cqw, 1em);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -748,10 +749,11 @@ body:has(.nn) {
     margin-top: 48px;
   }
   .ft-next li a {
-    grid-template-columns: auto 128px 1fr;
+    grid-template-columns: auto clamp(84px, 8.9vw, 128px) minmax(0, 1fr);
+    gap: clamp(12px, 1.1vw, 16px);
   }
   .ft-next__num {
-    font-size: 6rem;
+    font-size: clamp(3.9rem, 6.6vw, 6rem);
   }
 }
 
@@ -760,6 +762,10 @@ body:has(.nn) {
 .nn-footer__in {
   max-width: none;
   padding-inline: var(--pad);
+}
+/* The shelf of spines runs to the page's edges, so it has to undo the margin used here. */
+.ft-home .nn-spines {
+  --gutter: var(--pad);
 }
 .ft-home .nn-section {
   margin-top: 0;
@@ -836,19 +842,20 @@ body:has(.nn) {
 }
 .ft-queue li a {
   display: grid;
-  grid-template-columns: 58px 104px minmax(0, 1fr);
+  grid-template-columns: clamp(50px, 18.5vw, 76px) clamp(76px, 25vw, 104px) minmax(0, 1fr);
   align-items: start;
-  gap: 14px;
+  gap: 12px;
 }
 .ft-queue__num {
-  font-size: 4.1rem;
+  font-size: clamp(2.8rem, 16vw, 4.1rem); /* "10" has to fit its column */
   font-weight: 700;
   letter-spacing: -0.08em;
   line-height: 0.8;
 }
 .ft-queue b {
   display: block;
-  font-size: 1.44rem;
+  font-size: clamp(1.05rem, 5.5vw, 1.44rem);
+  overflow-wrap: break-word;
   letter-spacing: -0.02em;
   line-height: 1.05;
 }
@@ -868,16 +875,9 @@ body:has(.nn) {
 .ft-queue__foot {
   margin-top: 44px;
 }
-@media (min-width: 900px) {
-  .ft-queue {
-    padding-top: 44px;
-  }
-  .ft-queue ol {
-    grid-template-columns: 1fr 1fr;
-    gap: 64px 56px;
-  }
+@media (min-width: 760px) {
   .ft-queue li a {
-    grid-template-columns: 116px 170px minmax(0, 1fr);
+    grid-template-columns: 140px 150px minmax(0, 1fr);
     gap: 22px;
   }
   .ft-queue__num {
@@ -888,9 +888,28 @@ body:has(.nn) {
   }
   .ft-queue__about {
     display: block;
+    max-width: 60ch;
     margin-top: 10px;
     font-size: 1rem;
     line-height: 1.4;
+  }
+}
+@media (min-width: 900px) {
+  .ft-queue {
+    padding-top: 44px;
+  }
+}
+/* Two columns only once each has room for the number, the book and the words beside it. */
+@media (min-width: 1200px) {
+  .ft-queue ol {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px 56px;
+  }
+  .ft-queue li a {
+    grid-template-columns: clamp(108px, 9.7vw, 140px) clamp(130px, 11.8vw, 170px) minmax(0, 1fr);
+  }
+  .ft-queue__num {
+    font-size: clamp(6rem, 8.6vw, 7.7rem);
   }
 }
 
@@ -952,6 +971,7 @@ body:has(.nn) {
 }
 .ft-book > .nn-pager {
   grid-column: 1 / -1;
+  padding-bottom: 28px;
 }
 @media (min-width: 900px) {
   .ft-book {

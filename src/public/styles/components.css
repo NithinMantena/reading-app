@@ -195,6 +195,7 @@
   position: absolute;
   inset: -3px -5px;
   width: calc(100% + 10px);
+  max-width: none; /* wider than its word on purpose; images are held to 100% (base.css) */
   height: calc(100% + 6px);
   overflow: visible;
 }
@@ -215,24 +216,6 @@
 .nn-grid {
   display: grid;
   gap: clamp(22px, 3.4vw, 40px) clamp(14px, 2.4vw, 28px);
-}
-.nn-grid--shelf {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-@media (min-width: 560px) {
-  .nn-grid--shelf {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-@media (min-width: 820px) {
-  .nn-grid--shelf {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1000px) {
-  .nn-grid--shelf {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
 }
 
 .nn-tile {
@@ -434,208 +417,6 @@
   transition: transform 1.3s cubic-bezier(0.3, 0.6, 0.15, 1) 0.35s;
 }
 
-/* ---------- The 3D book ---------- */
-
-.nn-arrival {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 26px 0 34px;
-}
-.nn-arrival__link {
-  display: block;
-  perspective: 1500px;
-  /* The eye sits a little above the book, so the top of the page block shows. */
-  perspective-origin: 50% -30%;
-  border-radius: 8px;
-}
-.nn-book3d {
-  --bw: clamp(158px, 44vw, 236px);
-  --bd: calc(var(--bw) * 0.14);
-  --open: -9deg;
-  position: relative;
-  display: block;
-  width: var(--bw);
-  aspect-ratio: 2 / 3;
-  transform-style: preserve-3d;
-  transform: rotateX(-6deg) rotateY(-24deg);
-  transition: transform 0.9s var(--spring);
-}
-.nn-arrival__link:hover .nn-book3d,
-.nn-arrival__link:focus-visible .nn-book3d {
-  --open: -42deg;
-  transform: rotateX(-5deg) rotateY(-18deg);
-}
-.nn-book3d > *,
-.nn-book3d__pages > *,
-.nn-book3d__cover > * {
-  position: absolute;
-  display: block;
-}
-.nn-book3d__shadow {
-  inset: 10% -10% -7% 12%;
-  transform: translateZ(calc(var(--bd) * -1 - 4px));
-  background: radial-gradient(closest-side, rgba(38, 33, 29, 0.5), rgba(38, 33, 29, 0.18) 60%, rgba(38, 33, 29, 0));
-  filter: blur(12px);
-}
-.nn-book3d__back {
-  inset: 0;
-  transform: translateZ(calc(var(--bd) * -1));
-  border-radius: 2px 5px 5px 2px;
-  background: hsl(var(--ph-h, 20) var(--ph-s, 40%) 22%);
-}
-/* The spine closes the left side, which the page's perspective shows when the book sits right of centre. */
-.nn-book3d__spine {
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: var(--bd);
-  transform-origin: 0 50%;
-  transform: rotateY(90deg);
-  border-radius: 2px;
-  background: linear-gradient(90deg, hsl(var(--ph-h, 20) var(--ph-s, 40%) 18%), hsl(var(--ph-h, 20) var(--ph-s, 40%) 27%) 45%, hsl(var(--ph-h, 20) var(--ph-s, 40%) 19%));
-}
-.nn-book3d__pages {
-  inset: 1.6% 2.4% 1.6% 0;
-  transform-style: preserve-3d;
-}
-.nn-book3d__leaf {
-  inset: 0;
-  transform: translateZ(-4px);
-  /* Hidden while the cover is closed: some renderers let the title page bleed through near the
-     hinge. It shows as soon as the cover opens (hover, focus, the arrival swing). */
-  opacity: 0;
-  transition: opacity 0.25s ease 0.1s;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 14% 12%;
-  text-align: center;
-  color: var(--ink);
-  background: linear-gradient(90deg, #e9dfcc 0, #fbf6ea 9%, #fdf9ef 100%);
-  border-radius: 0 3px 3px 0;
-}
-.nn-arrival__link:hover .nn-book3d__leaf,
-.nn-arrival__link:focus-visible .nn-book3d__leaf {
-  opacity: 1;
-  transition-delay: 0s;
-}
-.nn-book3d__leaf-title {
-  font-family: var(--serif);
-  font-size: calc(var(--bw) * 0.074);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-}
-.nn-book3d__leaf-author {
-  font-size: calc(var(--bw) * 0.04);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.nn-book3d__stamp {
-  margin-top: 10%;
-  padding: 4px 8px;
-  border: 1.5px solid var(--accent);
-  border-radius: 3px;
-  font-size: calc(var(--bw) * 0.038);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent);
-  transform: rotate(-6deg);
-  opacity: 0.85;
-}
-/* Fore-edge and top edge of the page block. */
-.nn-book3d__fore {
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: var(--bd);
-  transform-origin: 0 50%;
-  transform: rotateY(90deg);
-  background: repeating-linear-gradient(90deg, #f6efdf 0 1.5px, #e2d7c2 1.5px 3px);
-  box-shadow: inset 0 0 12px rgba(38, 33, 29, 0.1);
-}
-.nn-book3d__top {
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: var(--bd);
-  transform-origin: 50% 100%;
-  transform: rotateX(90deg);
-  background: repeating-linear-gradient(0deg, #f6efdf 0 1.5px, #e2d7c2 1.5px 3px);
-}
-.nn-book3d__cover {
-  inset: 0;
-  transform-style: preserve-3d;
-  transform-origin: 0 50%;
-  transform: rotateY(var(--open));
-  transition: transform 0.9s var(--spring-soft);
-}
-.nn-book3d__front,
-.nn-book3d__inside {
-  inset: 0;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-  border-radius: 2px 5px 5px 2px;
-}
-/* A hair apart, so the cover's two faces never fight over the same depth near the hinge. */
-.nn-book3d__front {
-  transform: translateZ(0.6px);
-}
-.nn-book3d__front .nn-cover::before {
-  box-shadow: none;
-}
-.nn-book3d__inside {
-  transform: rotateY(180deg) translateZ(0.6px);
-  background:
-    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.35), transparent 50%),
-    hsl(var(--ph-h, 20) calc(var(--ph-s, 40%) * 0.7) 84%);
-  box-shadow: inset 0 0 0 6px hsl(var(--ph-h, 20) var(--ph-s, 40%) 24%);
-}
-.nn-arrival__new {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  z-index: 3;
-  margin-left: calc(clamp(158px, 44vw, 236px) * -0.86);
-  font-size: 1.5rem;
-  padding: 8px 20px 10px;
-  transform: rotate(-11deg);
-  pointer-events: none;
-}
-@media (min-width: 900px) {
-  .nn-book3d {
-    --bw: clamp(220px, 21vw, 272px);
-  }
-  .nn-arrival__new {
-    margin-left: calc(clamp(220px, 21vw, 272px) * -0.9);
-    font-size: 1.8rem;
-  }
-}
-
-/* ---------- Bookmark ribbon (reading now) ---------- */
-
-.nn-ribbon {
-  position: absolute;
-  top: -7px;
-  right: 16%;
-  z-index: 4;
-  width: 13px;
-  height: 46%;
-  background: linear-gradient(90deg, var(--accent-deep), var(--accent) 45%, #b9573c);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%);
-  transform-origin: 50% 0;
-}
-
 /* ---------- Book chip (journal, answers) ---------- */
 
 .nn-bookchip {
@@ -726,6 +507,7 @@
 }
 .nn-note__link {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -737,10 +519,11 @@
   box-shadow: var(--shadow-card);
   transition: transform 0.45s var(--spring);
 }
-/* A faint crease where the sheet was folded. */
+/* A faint crease where the sheet was folded, behind the words. */
 .nn-note__link::before {
   content: "";
   position: absolute;
+  z-index: -1;
   left: 0;
   right: 0;
   top: 50%;

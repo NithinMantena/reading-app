@@ -131,11 +131,6 @@
   color: var(--ink-3);
   text-align: right;
 }
-.nn-shelf__foot {
-  margin-top: 40px;
-  font-size: 0.9rem;
-  color: var(--ink-3);
-}
 
 /* ---------- Book page ---------- */
 
