@@ -1,0 +1,14 @@
+# The desk and draft previews are one page of the app, whatever follows in the address. "200" shows
+# that page (dist/app.html, made by scripts/postbuild.mjs) without changing the address. Books,
+# reviews and notes have files of their own; anything else is a real 404.
+/desk /app 200
+/desk/* /app 200
+/library /app 200
+/library/* /app 200
+/queue /app 200
+/queue/* /app 200
+/discover /app 200
+/discover/* /app 200
+/preferences /app 200
+/preferences/* /app 200
+/preview/* /app 200

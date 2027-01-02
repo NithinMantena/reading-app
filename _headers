@@ -1,0 +1,23 @@
+# Response headers for Cloudflare Pages. The page's own Content-Security-Policy is a <meta> written
+# by vite.config.ts (it names the backend); a browser applies both. The desk's site editor shows
+# the public site in a frame, so framing stays open to this site itself.
+/*
+  Content-Security-Policy: frame-ancestors 'self'
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000
+
+# File names here carry a hash of their contents, so a copy never goes stale.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Book covers are named after Open Library's number for the picture.
+/covers/*
+  Cache-Control: public, max-age=2592000
+
+/desk/*
+  X-Robots-Tag: noindex
+/preview/*
+  X-Robots-Tag: noindex
